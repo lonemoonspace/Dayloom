@@ -4,7 +4,7 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
-## Unreleased
+## 0.3.4
 
 - README redone: a banner with the icon, slogan and two phones, badges and a download button, a grid of all modules with
   their woven icons, a mosaic of the home cards, install steps and data sources. The artwork is drawn by

@@ -145,6 +145,7 @@
     </plurals>
     <string name="calendar_anniv_section">纪念日</string>
     <string name="calendar_anniv_add">添加纪念日</string>
+    <string name="calendar_anniv_edit">编辑</string>
     <string name="calendar_anniv_name">名称</string>
     <string name="calendar_anniv_birthday">生日</string>
     <string name="calendar_anniv_anniversary">纪念日</string>

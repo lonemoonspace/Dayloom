@@ -59,10 +59,13 @@ internal fun headline(o: Occurrence): UiText {
     }
 }
 
-/** "Lunar 11/2 · Thu, Dec 10 · turns 61"; parts that do not apply are left out. / 「农历冬月初二 · 12月10日周四 · 61 岁」；不适用的部分省略。 */
+/**
+ * "Lunar 11/2 · Thu, Dec 10 · turns 61", with the day actually kept; parts that do not apply are left out.
+ * 「农历冬月初二 · 12月10日周四 · 61 岁」，写实际过的那天；不适用的部分省略。
+ */
 internal fun details(o: Occurrence): UiText {
     val parts = listOfNotNull(
-        if (o.entry.calendar == CalendarSystem.LUNAR) lunarDateText(o.entry.month, o.entry.day, o.entry.leapMonth) else null,
+        if (o.entry.calendar == CalendarSystem.LUNAR) lunarDateText(o.entry.month, o.day, o.leapMonth) else null,
         UiText.Day(o.date),
         yearsText(o),
     )

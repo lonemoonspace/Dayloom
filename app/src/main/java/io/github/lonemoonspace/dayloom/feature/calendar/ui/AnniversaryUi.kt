@@ -9,9 +9,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -90,7 +95,7 @@ internal fun AnniversaryLine(o: Occurrence) {
                 Text(
                     text = it.asString(),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = accent ?: MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     modifier = Modifier.padding(start = 6.dp),
                 )
@@ -100,7 +105,7 @@ internal fun AnniversaryLine(o: Occurrence) {
             text = if (today) {
                 stringResource(R.string.calendar_anniv_today)
             } else {
-                stringResource(R.string.calendar_anniv_when, dateText(o.entry), countdown(o.daysUntil))
+                stringResource(R.string.calendar_anniv_when, keptText(o), countdown(o.daysUntil))
             },
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
@@ -115,12 +120,29 @@ internal fun AnniversaryLine(o: Occurrence) {
 private fun countdown(days: Int): String =
     if (days == 1) stringResource(R.string.calendar_anniv_tomorrow) else pluralStringResource(R.plurals.calendar_anniv_in_days, days, days)
 
-/** "Dec 7" or "农历冬月初二": the date as the user entered it. / 「12月7日」或「农历冬月初二」：按用户录入的历法写日期。 */
+/**
+ * The day actually kept this time (28 Feb, a lunar 29th, the ordinary month), so it matches the countdown next to it.
+ * 这一次实际过的那天（2 月 28 日、农历廿九、平月），与旁边的倒计时一致。
+ */
 @Composable
-private fun dateText(entry: Anniversary): String = when (entry.calendar) {
-    CalendarSystem.LUNAR -> lunarDateText(entry.month, entry.day, entry.leapMonth).asString()
-    // 2000 is a leap year, so 29 February formats too. / 2000 年是闰年，2 月 29 日也能格式化。
-    CalendarSystem.SOLAR -> LocalDate.of(2000, entry.month, entry.day).format(rememberPatternFormatter("MMMd"))
+private fun keptText(o: Occurrence): String = when (o.entry.calendar) {
+    CalendarSystem.LUNAR -> lunarDateText(o.entry.month, o.day, o.leapMonth).asString()
+    CalendarSystem.SOLAR -> o.date.format(rememberPatternFormatter("MMMd"))
+}
+
+/**
+ * "Dec 7" or "农历冬月初二": the date as the user entered it, for the settings list. Out-of-range values (hand-edited data)
+ * are clamped rather than crashing the list.
+ * 「12月7日」或「农历冬月初二」：设置列表里按用户录入的写。超出范围的值（手改过的数据）夹到范围内，而不是让列表崩溃。
+ */
+@Composable
+private fun dateText(entry: Anniversary): String {
+    val month = entry.month.coerceIn(1, 12)
+    return when (entry.calendar) {
+        CalendarSystem.LUNAR -> lunarDateText(month, entry.day.coerceIn(1, 30), entry.leapMonth).asString()
+        // 2000 is a leap year, so 29 February formats too. / 2000 年是闰年，2 月 29 日也能格式化。
+        CalendarSystem.SOLAR -> LocalDate.of(2000, month, entry.day.coerceIn(1, Month.of(month).maxLength())).format(rememberPatternFormatter("MMMd"))
+    }
 }
 
 /**
@@ -142,16 +164,21 @@ internal fun AnniversarySettings(
         val upcoming = AnniversaryPolicy.upcoming(entries, today, lunar).map { it.entry }
         upcoming + (entries - upcoming.toSet())
     }
+    val editLabel = stringResource(R.string.calendar_anniv_edit)
     ordered.forEach { entry ->
         Column(
             Modifier
                 .fillMaxWidth()
-                .clickable { editing = entry.id }
+                // One button for TalkBack: name and details are read together, and it says the tap opens the editor.
+                // 对 TalkBack 是一个按钮：名称与说明一起读，并说明点击会打开编辑。
+                .semantics(mergeDescendants = true) {}
+                .clickable(role = Role.Button, onClickLabel = editLabel) { editing = entry.id }
                 .padding(vertical = 6.dp),
         ) {
             Text(entry.name, style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = listOfNotNull(dateText(entry), sinceText(entry), remindText(entry.remindDays)).joinToString(" · "),
+                text = listOfNotNull(dateText(entry), sinceText(entry), remindText(entry.remindDays))
+                    .reduce { a, b -> stringResource(R.string.calendar_anniv_join, a, b) },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -220,7 +247,9 @@ private fun Editor(
     onSave: (Anniversary) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
-    val start = initial ?: Anniversary(month = today.monthValue, day = today.dayOfMonth)
+    val stored = initial ?: Anniversary(month = today.monthValue, day = today.dayOfMonth)
+    // Clamped so hand-edited data cannot crash the editor. / 夹到范围内，手改过的数据不会让编辑面板崩溃。
+    val start = stored.copy(month = stored.month.coerceIn(1, 12), day = stored.day.coerceIn(1, 31))
     var name by rememberSaveable { mutableStateOf(start.name) }
     var kind by rememberSaveable { mutableStateOf(start.kind) }
     var calendar by rememberSaveable { mutableStateOf(start.calendar) }
@@ -243,12 +272,17 @@ private fun Editor(
         year = parsedYear ?: 0,
         remindDays = remind,
     )
-    val next = remember(draft, today) { AnniversaryPolicy.next(draft, today, lunar) }
+    // Keyed on the date fields only, so typing the name does not redo the lunar conversion. / 只依赖日期字段，输入名称时不重算农历。
+    val next = remember(calendar, draft.month, draft.day, draft.leapMonth, today) { AnniversaryPolicy.next(draft, today, lunar) }
     val valid = draft.name.isNotEmpty() && yearOk && next != null
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        // Many fields: scrolls, and keeps clear of the keyboard, so Save stays reachable on a small screen or with large text.
+        // 字段多：可滚动并避开键盘，小屏或大字号时也点得到保存。
         Column(
             Modifier
+                .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 12.dp)
                 .navigationBarsPadding(),

@@ -151,6 +151,7 @@
     </plurals>
     <string name="calendar_anniv_section">Birthdays and anniversaries</string>
     <string name="calendar_anniv_add">Add a birthday or anniversary</string>
+    <string name="calendar_anniv_edit">Edit</string>
     <string name="calendar_anniv_name">Name</string>
     <string name="calendar_anniv_birthday">Birthday</string>
     <string name="calendar_anniv_anniversary">Anniversary</string>

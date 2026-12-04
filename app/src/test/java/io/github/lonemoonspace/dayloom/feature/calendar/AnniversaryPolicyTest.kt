@@ -1,5 +1,7 @@
 package io.github.lonemoonspace.dayloom.feature.calendar
 
+import io.github.lonemoonspace.dayloom.R
+import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.feature.calendar.data.LunarJavaProvider
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.Anniversary
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.AnniversaryKind
@@ -10,6 +12,10 @@ import io.github.lonemoonspace.dayloom.feature.calendar.domain.Holiday
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.HolidayCountry
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.HolidayPolicy
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.LunarDate
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.details
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.headline
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.lunarDateText
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.yearsText
 import java.time.LocalDate
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -99,6 +105,31 @@ class AnniversaryPolicyTest {
     }
 
     @Test
+    fun `the occurrence carries the day actually kept, so the text matches the countdown`() {
+        // 2025: the 12th month of lunar 2024 has 29 days, so 12/30 is kept on the 29th. / 2025 年初的腊月只有 29 天，三十在廿九过。
+        val eve = AnniversaryPolicy.next(lunarDay(12, 30), date(2025, 1, 1), lunar)!!
+        assertEquals(lunarOf(eve.date).day, eve.day)
+        val leapBorn = AnniversaryPolicy.next(lunarDay(6, 15, leap = true), date(2026, 1, 1), lunar)!!
+        assertEquals(false, leapBorn.leapMonth)
+        assertEquals(true, AnniversaryPolicy.next(lunarDay(6, 15, leap = true), date(2025, 7, 20), lunar)!!.leapMonth)
+        assertEquals(28, AnniversaryPolicy.next(solar(2, 29), date(2027, 1, 10), lunar)!!.day)
+    }
+
+    @Test
+    fun `notification text uses the kept lunar day, the real date and the age`() {
+        val o = AnniversaryPolicy.next(lunarDay(12, 30, year = 1960), date(2025, 1, 1), lunar)!!
+        val lunarPart = lunarDateText(12, o.day, leap = false)
+        val expected = UiText.Res(
+            R.string.calendar_anniv_join,
+            listOf(UiText.Res(R.string.calendar_anniv_join, listOf(lunarPart, UiText.Day(o.date))), UiText.Plural(R.plurals.calendar_anniv_age, o.years!!)),
+        )
+        assertEquals(expected, details(o))
+        assertEquals(UiText.Res(R.string.calendar_anniv_notify_today, listOf(o.entry.name)), headline(o.copy(daysUntil = 0)))
+        assertEquals(UiText.Plural(R.plurals.calendar_anniv_notify_days, 3, listOf(o.entry.name, 3)), headline(o.copy(daysUntil = 3)))
+        assertNull(yearsText(o.copy(years = null)))
+    }
+
+    @Test
     fun `a leap-month birthday uses the leap month when the year has one, the ordinary month otherwise`() {
         // 2025 has a leap 6th month; 2026 has none. / 2025 年有闰六月，2026 年没有。
         val leapBorn = lunarDay(6, 15, leap = true)
@@ -175,6 +206,9 @@ class AnniversaryPolicyTest {
         val moved = listOf(old[0].copy(day = 8), old[1])
         assertEquals(listOf(old[0]), AnniversaryPolicy.outdated(old, moved))
         assertEquals(listOf(old[1]), AnniversaryPolicy.outdated(old, listOf(old[0])))
+        // Reminding later or never withdraws a shown reminder; earlier does not. / 改成更晚提醒或不提醒会撤下已显示的提醒；改早则不会。
+        assertEquals(listOf(old[0]), AnniversaryPolicy.outdated(old, listOf(old[0].copy(remindDays = -1), old[1])))
+        assertEquals(emptyList<Anniversary>(), AnniversaryPolicy.outdated(old, listOf(old[0].copy(remindDays = 7), old[1])))
     }
 
     @Test

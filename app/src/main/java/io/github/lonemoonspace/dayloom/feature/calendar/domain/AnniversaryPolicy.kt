@@ -50,10 +50,19 @@ data class Anniversary(
 
 /**
  * The next time an [Anniversary] comes round, [daysUntil] (≥ 0) days from today. [years] is the age or the number of years,
- * null when the first year is unknown.
- * [Anniversary] 下一次到来的日子，距今 [daysUntil]（≥ 0）天。[years] 是周岁或周年数；不知道起始年份时为 null。
+ * null when the first year is unknown. [day] and [leapMonth] are the day actually kept, which differ from the entry's in a
+ * short month or a year without the leap month, so the text always matches the countdown.
+ * [Anniversary] 下一次到来的日子，距今 [daysUntil]（≥ 0）天。[years] 是周岁或周年数；不知道起始年份时为 null。[day] 与 [leapMonth]
+ * 是实际过的那天，在小月或当年没有闰月时与条目不同，这样文字总与倒计时一致。
  */
-data class Occurrence(val entry: Anniversary, val date: LocalDate, val daysUntil: Int, val years: Int?)
+data class Occurrence(
+    val entry: Anniversary,
+    val date: LocalDate,
+    val daysUntil: Int,
+    val years: Int?,
+    val day: Int = entry.day,
+    val leapMonth: Boolean = entry.leapMonth,
+)
 
 /**
  * When birthdays and anniversaries fall, and when to remind. Pure, no Android, `today` / `now` as parameters.
@@ -91,17 +100,24 @@ object AnniversaryPolicy {
      * - 农历三十：当年这个月只有 29 天时，在廿九（月底那天）过。
      * - 2 月 29 日：平年在 2 月 28 日过。
      */
-    fun dateIn(entry: Anniversary, year: Int, lunar: LunarProvider): LocalDate? = when (entry.calendar) {
+    fun dateIn(entry: Anniversary, year: Int, lunar: LunarProvider): LocalDate? = kept(entry, year, lunar)?.date
+
+    /** The date with the day and month kind actually kept. / 带实际所过日与是否闰月的日期。 */
+    private data class Kept(val date: LocalDate, val day: Int, val leap: Boolean)
+
+    private fun kept(entry: Anniversary, year: Int, lunar: LunarProvider): Kept? = when (entry.calendar) {
         CalendarSystem.SOLAR -> if (entry.month in 1..12 && entry.day in 1..31) {
             val month = YearMonth.of(year, entry.month)
-            month.atDay(entry.day.coerceAtMost(month.lengthOfMonth()))
+            val day = entry.day.coerceAtMost(month.lengthOfMonth())
+            Kept(month.atDay(day), day, leap = false)
         } else {
             null
         }
         CalendarSystem.LUNAR -> {
             val leap = entry.leapMonth && lunar.monthLength(year, entry.month, isLeapMonth = true) != null
             lunar.monthLength(year, entry.month, leap)?.let { length ->
-                if (entry.day in 1..30) lunar.solarDate(year, entry.month, entry.day.coerceAtMost(length), leap) else null
+                val day = entry.day.coerceAtMost(length)
+                if (entry.day in 1..30) lunar.solarDate(year, entry.month, day, leap)?.let { Kept(it, day, leap) } else null
             }
         }
     }
@@ -113,9 +129,9 @@ object AnniversaryPolicy {
      */
     fun next(entry: Anniversary, today: LocalDate, lunar: LunarProvider): Occurrence? =
         (today.year - 1..today.year + 1).firstNotNullOfOrNull { year ->
-            dateIn(entry, year, lunar)?.takeIf { !it.isBefore(today) }?.let { date ->
+            kept(entry, year, lunar)?.takeIf { !it.date.isBefore(today) }?.let { k ->
                 val years = (year - entry.year).takeIf { entry.year > 0 && it > 0 }
-                Occurrence(entry, date, ChronoUnit.DAYS.between(today, date).toInt(), years)
+                Occurrence(entry, k.date, ChronoUnit.DAYS.between(today, k.date).toInt(), years, k.day, k.leap)
             }
         }
 
@@ -145,14 +161,16 @@ object AnniversaryPolicy {
     fun idNumber(id: String): Int = id.removePrefix("day").toIntOrNull() ?: 0
 
     /**
-     * Entries of [before] that were deleted or given another date in [after]; their notifications are withdrawn.
-     * [before] 里在 [after] 中被删除或改了日期的条目；撤下它们的通知。
+     * Entries of [before] that were deleted, given another date, or reminded later or not at all in [after]; their
+     * notifications are withdrawn. A rename keeps the notification, since nothing would send it again.
+     * [before] 里在 [after] 中被删除、改了日期、或改成更晚提醒/不提醒的条目；撤下它们的通知。只改名时保留通知，因为不会有人再发一次。
      */
     fun outdated(before: List<Anniversary>, after: List<Anniversary>): List<Anniversary> {
         val now = after.associateBy { it.id }
         return before.filter { old ->
             val new = now[old.id]
-            new == null || new.calendar != old.calendar || new.month != old.month || new.day != old.day || new.leapMonth != old.leapMonth
+            new == null || new.calendar != old.calendar || new.month != old.month || new.day != old.day ||
+                new.leapMonth != old.leapMonth || new.remindDays < old.remindDays
         }
     }
 

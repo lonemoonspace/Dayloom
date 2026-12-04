@@ -41,4 +41,17 @@ interface LunarProvider {
 
     /** The first solar term strictly after [date]. / 严格晚于 [date] 的第一个节气。 */
     fun nextSolarTerm(date: LocalDate): SolarTermDay?
+
+    /**
+     * Days in [month] (or its leap month) of the lunar year that starts at the Spring Festival of Gregorian [lunarYear]:
+     * 29 or 30, or null when the year has no such month or is outside the supported range.
+     * 以公历 [lunarYear] 年春节开始的那个农历年里，[month] 月（或其闰月）的天数：29 或 30；该年没有这个月或超出支持范围时为 null。
+     */
+    fun monthLength(lunarYear: Int, month: Int, isLeapMonth: Boolean): Int?
+
+    /**
+     * The Gregorian date of a lunar date; null when that day does not exist (see [monthLength]).
+     * 农历日期对应的公历日期；这一天不存在时为 null（见 [monthLength]）。
+     */
+    fun solarDate(lunarYear: Int, month: Int, day: Int, isLeapMonth: Boolean): LocalDate?
 }

@@ -11,6 +11,9 @@ import io.github.lonemoonspace.dayloom.core.ui.theme.overWeave
 import io.github.lonemoonspace.dayloom.core.ui.theme.weaveBackground
 import io.github.lonemoonspace.dayloom.core.ui.theme.weaveColor
 import io.github.lonemoonspace.dayloom.feature.calendar.data.LunarJavaProvider
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.Anniversary
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.AnniversaryKind
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.CalendarSystem
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.HolidayCountry
 import io.github.lonemoonspace.dayloom.feature.calendar.ui.CalendarHeader
 import androidx.compose.foundation.layout.Column
@@ -308,6 +311,21 @@ class CardScreenshotTest {
         shots("reminders", variants = listOf("en", "zh")) { RemindersCard(flowOf(reminders)) }
     }
 
+    /**
+     * The date header with today's anniversary and a lunar birthday five days away (2026-10-20 is lunar 9/11).
+     * 日期页头：今天的纪念日，以及五天后的农历生日（2026-10-20 是农历九月十一）。
+     */
+    @Test
+    fun `calendar header`() {
+        val days = listOf(
+            Anniversary(id = "day1", name = "Wedding anniversary", kind = AnniversaryKind.ANNIVERSARY, month = 10, day = 20, year = 2022),
+            Anniversary(id = "day2", name = "Mum's birthday", calendar = CalendarSystem.LUNAR, month = 9, day = 16, year = 1965),
+        )
+        shots("calendar-header", variants = listOf("en", "zh")) {
+            CalendarHeader(showLunar = true, countries = setOf(HolidayCountry.CN), anniversaries = days, lunar = LunarJavaProvider())
+        }
+    }
+
     private val todos = TodoSettings(
             items = listOf(
                 TodoItem("todo1", "Change to winter tyres", due = "2026-10-18", createdAt = 1),
@@ -353,7 +371,7 @@ class CardScreenshotTest {
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         TodaySummary(summary)
-                        CalendarHeader(showLunar = true, countries = setOf(HolidayCountry.CN, HolidayCountry.NO), lunar = LunarJavaProvider())
+                        CalendarHeader(showLunar = true, countries = setOf(HolidayCountry.CN, HolidayCountry.NO), anniversaries = emptyList(), lunar = LunarJavaProvider())
                         WeatherCard(snapshot(forecast), null, { _, _ -> false }, coordinates = sunSpot)
                         TrainCard()
                         BoardsCard()

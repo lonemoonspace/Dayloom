@@ -129,7 +129,7 @@
     <string name="weather_unknown">Unknown</string>
 
     <string name="calendar_title">Calendar</string>
-    <string name="calendar_summary">Clock, date, week number, lunar calendar and holidays</string>
+    <string name="calendar_summary">Clock, date, week number, lunar calendar, holidays and anniversaries</string>
     <string name="calendar_greeting_morning">Good morning</string>
     <string name="calendar_greeting_afternoon">Good afternoon</string>
     <string name="calendar_greeting_evening">Good evening</string>
@@ -148,6 +148,67 @@
     <plurals name="calendar_countdown_days">
         <item quantity="one">%1$s in %2$d day</item>
         <item quantity="other">%1$s in %2$d days</item>
+    </plurals>
+    <string name="calendar_anniv_section">Birthdays and anniversaries</string>
+    <string name="calendar_anniv_add">Add a birthday or anniversary</string>
+    <string name="calendar_anniv_name">Name</string>
+    <string name="calendar_anniv_birthday">Birthday</string>
+    <string name="calendar_anniv_anniversary">Anniversary</string>
+    <string name="calendar_anniv_solar">Gregorian</string>
+    <string name="calendar_anniv_lunar_calendar">Lunar</string>
+    <string name="calendar_anniv_leap">Leap month</string>
+    <string name="calendar_anniv_next">Next: %1$s</string>
+    <string name="calendar_anniv_year">First year (optional)</string>
+    <string name="calendar_anniv_year_lunar_hint">The lunar year, which starts at the Spring Festival</string>
+    <string name="calendar_anniv_remind">Remind</string>
+    <string name="calendar_anniv_choice_on_day">On the day</string>
+    <plurals name="calendar_anniv_choice_days">
+        <item quantity="one">%d day ahead</item>
+        <item quantity="other">%d days ahead</item>
+    </plurals>
+    <string name="calendar_anniv_remind_on_day">reminder on the day</string>
+    <plurals name="calendar_anniv_remind_ahead">
+        <item quantity="one">reminder %d day ahead</item>
+        <item quantity="other">reminder %d days ahead</item>
+    </plurals>
+    <string name="calendar_anniv_remind_never">no reminder</string>
+    <string name="calendar_anniv_delete">Delete</string>
+    <string name="calendar_anniv_born">born %1$d</string>
+    <string name="calendar_anniv_since">since %1$d</string>
+    <string name="calendar_anniv_notify_switch">Birthday and anniversary reminders</string>
+    <string name="calendar_anniv_notify_switch_summary">Ahead by each entry\'s setting and on the day, from 08:00</string>
+    <string name="calendar_anniv_channel">Birthdays and anniversaries</string>
+    <string name="calendar_anniv_channel_description">Reminders before and on your saved days</string>
+    <plurals name="calendar_anniv_count">
+        <item quantity="one">%d birthday or anniversary</item>
+        <item quantity="other">%d birthdays and anniversaries</item>
+    </plurals>
+    <plurals name="calendar_anniv_age">
+        <item quantity="one">turns %d</item>
+        <item quantity="other">turns %d</item>
+    </plurals>
+    <plurals name="calendar_anniv_years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <string name="calendar_anniv_lunar">%1$s</string>
+    <string name="calendar_anniv_when">%1$s · %2$s</string>
+    <string name="calendar_anniv_join">%1$s · %2$s</string>
+    <string name="calendar_anniv_today">Today</string>
+    <string name="calendar_anniv_tomorrow">tomorrow</string>
+    <plurals name="calendar_anniv_in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+    <string name="calendar_anniv_notify_today">%1$s is today</string>
+    <string name="calendar_anniv_notify_tomorrow">%1$s is tomorrow</string>
+    <plurals name="calendar_anniv_notify_days">
+        <item quantity="one">%1$s in %2$d day</item>
+        <item quantity="other">%1$s in %2$d days</item>
+    </plurals>
+    <plurals name="calendar_anniv_brief_more">
+        <item quantity="one">%1$s, +%2$d more</item>
+        <item quantity="other">%1$s, +%2$d more</item>
     </plurals>
     <string name="holiday_new_year">New Year\'s Day</string>
     <string name="holiday_labour_day">Labour Day</string>

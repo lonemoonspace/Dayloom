@@ -1,5 +1,7 @@
 package io.github.lonemoonspace.dayloom.feature.calendar.data
 
+import com.nlf.calendar.Lunar
+import com.nlf.calendar.LunarYear
 import com.nlf.calendar.Solar
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.LunarDate
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.LunarProvider
@@ -38,6 +40,20 @@ class LunarJavaProvider : LunarProvider {
         (1L..MAX_TERM_GAP_DAYS).asSequence()
             .map { date.plusDays(it) }
             .firstNotNullOfOrNull { day -> solarTermOn(day)?.let { SolarTermDay(it, day) } }
+
+    override fun monthLength(lunarYear: Int, month: Int, isLeapMonth: Boolean): Int? {
+        // The last lunar year in range ends in early 2101, so its months reach past the checked table. / 范围内最后一个农历年延续到 2101 年初，超出核对过的表。
+        if (lunarYear !in SUPPORTED_YEARS || lunarYear == SUPPORTED_YEARS.last || month !in 1..12) return null
+        if (isLeapMonth && LunarYear.fromYear(lunarYear).leapMonth != month) return null
+        return LunarYear.fromYear(lunarYear).getMonth(if (isLeapMonth) -month else month)?.dayCount
+    }
+
+    override fun solarDate(lunarYear: Int, month: Int, day: Int, isLeapMonth: Boolean): LocalDate? {
+        val length = monthLength(lunarYear, month, isLeapMonth) ?: return null
+        if (day !in 1..length) return null
+        val solar = Lunar.fromYmd(lunarYear, if (isLeapMonth) -month else month, day).solar
+        return LocalDate.of(solar.year, solar.month, solar.day)
+    }
 
     private companion object {
         /** The range the Observatory tables cover, which is what the library has been checked against. / 天文台对照表覆盖的范围，也就是该库经过核对的范围。 */

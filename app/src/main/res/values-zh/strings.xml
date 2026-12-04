@@ -124,7 +124,7 @@
     <string name="weather_unknown">未知</string>
 
     <string name="calendar_title">日历</string>
-    <string name="calendar_summary">时钟、日期、周数、农历与节日</string>
+    <string name="calendar_summary">时钟、日期、周数、农历、节日与纪念日</string>
     <string name="calendar_greeting_morning">早上好</string>
     <string name="calendar_greeting_afternoon">下午好</string>
     <string name="calendar_greeting_evening">晚上好</string>
@@ -142,6 +142,59 @@
     <string name="calendar_countdown_tomorrow">%1$s 明天</string>
     <plurals name="calendar_countdown_days">
         <item quantity="other">%1$s 还有 %2$d 天</item>
+    </plurals>
+    <string name="calendar_anniv_section">纪念日</string>
+    <string name="calendar_anniv_add">添加纪念日</string>
+    <string name="calendar_anniv_name">名称</string>
+    <string name="calendar_anniv_birthday">生日</string>
+    <string name="calendar_anniv_anniversary">纪念日</string>
+    <string name="calendar_anniv_solar">公历</string>
+    <string name="calendar_anniv_lunar_calendar">农历</string>
+    <string name="calendar_anniv_leap">闰月</string>
+    <string name="calendar_anniv_next">下一次：%1$s</string>
+    <string name="calendar_anniv_year">起始年份（可不填）</string>
+    <string name="calendar_anniv_year_lunar_hint">填农历年份，按春节算</string>
+    <string name="calendar_anniv_remind">提前提醒</string>
+    <string name="calendar_anniv_choice_on_day">只在当天</string>
+    <plurals name="calendar_anniv_choice_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
+    <string name="calendar_anniv_remind_on_day">当天提醒</string>
+    <plurals name="calendar_anniv_remind_ahead">
+        <item quantity="other">提前 %d 天提醒</item>
+    </plurals>
+    <string name="calendar_anniv_remind_never">不提醒</string>
+    <string name="calendar_anniv_delete">删除</string>
+    <string name="calendar_anniv_born">%1$d 年生</string>
+    <string name="calendar_anniv_since">%1$d 年起</string>
+    <string name="calendar_anniv_notify_switch">纪念日提醒</string>
+    <string name="calendar_anniv_notify_switch_summary">按每条设置的天数提前通知，当天再通知一次，08:00 后发送</string>
+    <string name="calendar_anniv_channel">纪念日</string>
+    <string name="calendar_anniv_channel_description">生日和纪念日的提前提醒与当天提醒</string>
+    <plurals name="calendar_anniv_count">
+        <item quantity="other">%d 个纪念日</item>
+    </plurals>
+    <plurals name="calendar_anniv_age">
+        <item quantity="other">%d 岁</item>
+    </plurals>
+    <plurals name="calendar_anniv_years">
+        <item quantity="other">%d 周年</item>
+    </plurals>
+    <string name="calendar_anniv_lunar">农历%1$s</string>
+    <string name="calendar_anniv_when">%1$s · %2$s</string>
+    <string name="calendar_anniv_join">%1$s · %2$s</string>
+    <string name="calendar_anniv_today">今天</string>
+    <string name="calendar_anniv_tomorrow">明天</string>
+    <plurals name="calendar_anniv_in_days">
+        <item quantity="other">还有 %d 天</item>
+    </plurals>
+    <string name="calendar_anniv_notify_today">今天是%1$s</string>
+    <string name="calendar_anniv_notify_tomorrow">明天是%1$s</string>
+    <plurals name="calendar_anniv_notify_days">
+        <item quantity="other">%1$s还有 %2$d 天</item>
+    </plurals>
+    <plurals name="calendar_anniv_brief_more">
+        <item quantity="other">%1$s，另有 %2$d 个</item>
     </plurals>
     <string name="holiday_new_year">元旦</string>
     <string name="holiday_labour_day">劳动节</string>

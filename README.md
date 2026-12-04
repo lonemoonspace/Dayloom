@@ -37,7 +37,7 @@ and Chinese.
     <td valign="top"><img src="docs/readme/tile-reminders.svg" width="44" alt=""><br><b>Expiry reminders</b><br><sub>Passes, permits and documents, with a notification before each runs out.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/readme/tile-calendar.svg" width="44" alt=""><br><b>Calendar</b><br><sub>Clock, week number, lunar date, solar terms, and Chinese and Norwegian holidays.</sub></td>
+    <td valign="top"><img src="docs/readme/tile-calendar.svg" width="44" alt=""><br><b>Calendar</b><br><sub>Clock, week number, lunar date, solar terms, Chinese and Norwegian holidays, and your own birthdays and anniversaries.</sub></td>
     <td valign="top"><img src="docs/readme/tile-football.svg" width="44" alt=""><br><b>Football</b><br><sub>Fixtures, results, tables and top scorers for your team's competitions.</sub></td>
     <td valign="top"><img src="docs/readme/tile-news.svg" width="44" alt=""><br><b>News</b><br><sub>RSS and Atom feeds or your own Miniflux, with AI summaries from an endpoint you choose.</sub></td>
   </tr>

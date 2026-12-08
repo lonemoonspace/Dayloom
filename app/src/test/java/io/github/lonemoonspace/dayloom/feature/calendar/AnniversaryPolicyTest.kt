@@ -212,6 +212,29 @@ class AnniversaryPolicyTest {
     }
 
     @Test
+    fun `a gregorian birth date converts to its lunar date and lunar year, and back`() {
+        // 1966-01-20 is before that year's Spring Festival: lunar 12/29 of lunar year 1965. / 1966-01-20 在春节前：农历 1965 年腊月廿九。
+        val solarBorn = solar(1, 20, year = 1966, kind = AnniversaryKind.BIRTHDAY)
+        val asLunar = AnniversaryPolicy.convert(solarBorn, lunar)!!
+        assertEquals(CalendarSystem.LUNAR, asLunar.calendar)
+        assertEquals(listOf(12, 29, 1965), listOf(asLunar.month, asLunar.day, asLunar.year))
+        assertEquals(false, asLunar.leapMonth)
+        assertEquals(solarBorn.copy(), AnniversaryPolicy.convert(asLunar, lunar))
+        // After the Spring Festival the lunar year is the same. / 春节后农历年份相同。
+        val spring = AnniversaryPolicy.convert(solar(3, 15, year = 1988), lunar)!!
+        assertEquals(listOf(1, 28, 1988), listOf(spring.month, spring.day, spring.year))
+        assertEquals(date(1966, 1, 20), AnniversaryPolicy.firstDate(asLunar, lunar))
+    }
+
+    @Test
+    fun `no conversion without a year or for a day that did not exist`() {
+        assertNull(AnniversaryPolicy.convert(solar(1, 20), lunar))
+        assertNull(AnniversaryPolicy.convert(solar(2, 29, year = 2023), lunar))
+        // 2026 has no leap 6th month. / 2026 年没有闰六月。
+        assertNull(AnniversaryPolicy.convert(lunarDay(6, 15, leap = true, year = 2026), lunar))
+    }
+
+    @Test
     fun `new ids take the smallest unused number`() {
         assertEquals("day1", AnniversaryPolicy.newId(emptyList()))
         assertEquals("day2", AnniversaryPolicy.newId(listOf(solar(1, 1, id = "day1"), solar(1, 1, id = "day3"))))

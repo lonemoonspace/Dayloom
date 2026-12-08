@@ -135,6 +135,38 @@ object AnniversaryPolicy {
             }
         }
 
+    /**
+     * The same first day in the other calendar, so the user can choose which one to keep: a Gregorian birth date becomes its
+     * lunar date and lunar year (a date before the Spring Festival belongs to the previous lunar year), and a lunar one its
+     * Gregorian date. Null without a first year, or when that day does not exist (29 February in a common year, a leap month
+     * or a 30th that year did not have) or is out of range.
+     * 换算成另一种历法里的同一天，让用户选按哪个过：公历出生日换成农历日期与农历年份（春节前出生属于上一个农历年），农历的换成公历日期。
+     * 没有起始年份，或那一天不存在（平年的 2 月 29 日、那年没有的闰月或三十）、超出范围时为 null。
+     */
+    fun convert(entry: Anniversary, lunar: LunarProvider): Anniversary? {
+        if (entry.year <= 0) return null
+        return when (entry.calendar) {
+            CalendarSystem.SOLAR -> {
+                val date = runCatching { LocalDate.of(entry.year, entry.month, entry.day) }.getOrNull() ?: return null
+                val day = lunar.lunarDate(date) ?: return null
+                // A lunar month later than the Gregorian one is still last lunar year (the 11th or 12th month in Jan–Feb).
+                // 农历月份大于公历月份，说明还在上一个农历年（1–2 月里的冬月、腊月）。
+                val year = if (day.month > date.monthValue) date.year - 1 else date.year
+                entry.copy(calendar = CalendarSystem.LUNAR, month = day.month, day = day.day, leapMonth = day.isLeapMonth, year = year)
+            }
+            CalendarSystem.LUNAR -> {
+                val date = lunar.solarDate(entry.year, entry.month, entry.day, entry.leapMonth) ?: return null
+                entry.copy(calendar = CalendarSystem.SOLAR, month = date.monthValue, day = date.dayOfMonth, leapMonth = false, year = date.year)
+            }
+        }
+    }
+
+    /** The first day as a Gregorian date, for the conversion prompt. / 起始那天的公历日期，给换算提示用。 */
+    fun firstDate(entry: Anniversary, lunar: LunarProvider): LocalDate? = when (entry.calendar) {
+        CalendarSystem.SOLAR -> runCatching { LocalDate.of(entry.year, entry.month, entry.day) }.getOrNull()
+        CalendarSystem.LUNAR -> lunar.solarDate(entry.year, entry.month, entry.day, entry.leapMonth)
+    }
+
     /** All entries by their next date, soonest first. / 全部条目按下一次的日期排列，最近的在前。 */
     fun upcoming(entries: List<Anniversary>, today: LocalDate, lunar: LunarProvider): List<Occurrence> =
         entries.mapNotNull { next(it, today, lunar) }.sortedWith(compareBy({ it.date }, { it.entry.name }))

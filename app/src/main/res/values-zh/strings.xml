@@ -146,6 +146,15 @@
     <string name="calendar_anniv_section">纪念日</string>
     <string name="calendar_anniv_add">添加纪念日</string>
     <string name="calendar_anniv_edit">编辑</string>
+    <string name="calendar_anniv_which_birthday">按哪个日子过生日？</string>
+    <string name="calendar_anniv_which">按哪个日子过？</string>
+    <string name="calendar_anniv_same_day">%1$s是%3$s（农历 %2$d 年）。</string>
+    <string name="calendar_anniv_keep_solar">按公历过</string>
+    <string name="calendar_anniv_keep_lunar">按农历过</string>
+    <string name="calendar_anniv_keep_both">都过</string>
+    <string name="calendar_anniv_keep_both_hint">存成公历、农历两条</string>
+    <string name="calendar_anniv_every_year">每年%1$s</string>
+    <string name="calendar_anniv_back">返回</string>
     <string name="calendar_anniv_name">名称</string>
     <string name="calendar_anniv_birthday">生日</string>
     <string name="calendar_anniv_anniversary">纪念日</string>

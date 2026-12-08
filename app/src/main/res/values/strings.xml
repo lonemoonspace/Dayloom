@@ -152,6 +152,15 @@
     <string name="calendar_anniv_section">Birthdays and anniversaries</string>
     <string name="calendar_anniv_add">Add a birthday or anniversary</string>
     <string name="calendar_anniv_edit">Edit</string>
+    <string name="calendar_anniv_which_birthday">Keep the birthday by which date?</string>
+    <string name="calendar_anniv_which">Keep the day by which date?</string>
+    <string name="calendar_anniv_same_day">%1$s is %3$s in lunar year %2$d.</string>
+    <string name="calendar_anniv_keep_solar">Gregorian date</string>
+    <string name="calendar_anniv_keep_lunar">Lunar date</string>
+    <string name="calendar_anniv_keep_both">Both</string>
+    <string name="calendar_anniv_keep_both_hint">Saved as two entries</string>
+    <string name="calendar_anniv_every_year">Every year on %1$s</string>
+    <string name="calendar_anniv_back">Back</string>
     <string name="calendar_anniv_name">Name</string>
     <string name="calendar_anniv_birthday">Birthday</string>
     <string name="calendar_anniv_anniversary">Anniversary</string>

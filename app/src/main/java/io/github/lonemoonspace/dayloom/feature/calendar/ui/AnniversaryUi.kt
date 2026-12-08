@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -203,8 +206,13 @@ internal fun AnniversarySettings(
                 onSave = { edited ->
                     editing = null
                     update { s ->
-                        val entry = edited.copy(id = existing?.id ?: AnniversaryPolicy.newId(s.anniversaries))
-                        s.copy(anniversaries = s.anniversaries.filterNot { it.id == entry.id } + entry)
+                        // The first keeps the edited entry's id; a second one ("both") gets a fresh id. / 第一条沿用原 id；「都过」的第二条用新 id。
+                        val kept = s.anniversaries.filterNot { it.id == existing?.id }
+                        val saved = edited.fold(emptyList<Anniversary>()) { acc, entry ->
+                            val id = if (acc.isEmpty() && existing != null) existing.id else AnniversaryPolicy.newId(kept + acc)
+                            acc + entry.copy(id = id)
+                        }
+                        s.copy(anniversaries = kept + saved)
                     }
                 },
                 onDelete = existing?.let { entry ->
@@ -244,7 +252,7 @@ private fun Editor(
     today: LocalDate,
     lunar: LunarProvider,
     onClose: () -> Unit,
-    onSave: (Anniversary) -> Unit,
+    onSave: (List<Anniversary>) -> Unit,
     onDelete: (() -> Unit)?,
 ) {
     val stored = initial ?: Anniversary(month = today.monthValue, day = today.dayOfMonth)
@@ -275,6 +283,18 @@ private fun Editor(
     // Keyed on the date fields only, so typing the name does not redo the lunar conversion. / 只依赖日期字段，输入名称时不重算农历。
     val next = remember(calendar, draft.month, draft.day, draft.leapMonth, today) { AnniversaryPolicy.next(draft, today, lunar) }
     val valid = draft.name.isNotEmpty() && yearOk && next != null
+    // Asked only when the first day is new or changed, so saving a rename does not ask again. / 只在起始日期是新的或改过时才问，只改名保存不会再问。
+    val dateChanged = initial == null || initial.calendar != draft.calendar || initial.month != draft.month ||
+        initial.day != draft.day || initial.leapMonth != draft.leapMonth || initial.year != draft.year
+    val other = remember(draft.calendar, draft.month, draft.day, draft.leapMonth, draft.year) { AnniversaryPolicy.convert(draft, lunar) }
+    var asking by rememberSaveable { mutableStateOf(false) }
+    val save: () -> Unit = {
+        if (other != null && dateChanged) {
+            asking = true
+        } else {
+            onSave(listOf(draft))
+        }
+    }
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         // Many fields: scrolls, and keeps clear of the keyboard, so Save stays reachable on a small screen or with large text.
@@ -360,8 +380,93 @@ private fun Editor(
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) }
-                TextButton(onClick = { onSave(draft) }, enabled = valid) { Text(stringResource(R.string.common_save)) }
+                TextButton(onClick = save, enabled = valid) { Text(stringResource(R.string.common_save)) }
             }
+        }
+    }
+    if (asking && other != null) {
+        WhichDayDialog(draft, other, today, lunar, onBack = { asking = false }, onSave = onSave)
+    }
+}
+
+/** Which calendar to keep the day by. / 按哪种历法过。 */
+private enum class Keep { SOLAR, LUNAR, BOTH }
+
+/**
+ * Asked on save when the first day is known in both calendars: keep it by the Gregorian date, the lunar date, or both (two
+ * entries). Starts on the calendar the user typed in.
+ * 保存时、起始日期在两种历法里都能换算时询问：按公历过、按农历过，还是都过（存成两条）。默认选中用户输入时用的历法。
+ */
+@Composable
+private fun WhichDayDialog(
+    draft: Anniversary,
+    other: Anniversary,
+    today: LocalDate,
+    lunar: LunarProvider,
+    onBack: () -> Unit,
+    onSave: (List<Anniversary>) -> Unit,
+) {
+    val solar = if (draft.calendar == CalendarSystem.SOLAR) draft else other
+    val lunarEntry = if (draft.calendar == CalendarSystem.LUNAR) draft else other
+    var choice by rememberSaveable { mutableStateOf(if (draft.calendar == CalendarSystem.SOLAR) Keep.SOLAR else Keep.LUNAR) }
+    val born = AnniversaryPolicy.firstDate(solar, lunar)
+    val lunarText = lunarDateText(lunarEntry.month, lunarEntry.day, lunarEntry.leapMonth).asString()
+    AlertDialog(
+        onDismissRequest = onBack,
+        title = {
+            Text(stringResource(if (draft.kind == AnniversaryKind.BIRTHDAY) R.string.calendar_anniv_which_birthday else R.string.calendar_anniv_which))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                born?.let {
+                    Text(stringResource(R.string.calendar_anniv_same_day, it.format(rememberPatternFormatter("yMMMd")), lunarEntry.year, lunarText))
+                }
+                KeepOption(choice == Keep.SOLAR, stringResource(R.string.calendar_anniv_keep_solar), everyYear(solar, today, lunar)) { choice = Keep.SOLAR }
+                KeepOption(choice == Keep.LUNAR, stringResource(R.string.calendar_anniv_keep_lunar), everyYear(lunarEntry, today, lunar)) { choice = Keep.LUNAR }
+                KeepOption(choice == Keep.BOTH, stringResource(R.string.calendar_anniv_keep_both), stringResource(R.string.calendar_anniv_keep_both_hint)) { choice = Keep.BOTH }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSave(
+                    when (choice) {
+                        Keep.SOLAR -> listOf(solar)
+                        Keep.LUNAR -> listOf(lunarEntry)
+                        // The one typed in comes first, so editing keeps its id on that one. / 输入的那条在前，编辑时原 id 留给它。
+                        Keep.BOTH -> listOf(draft, other)
+                    },
+                )
+            }) { Text(stringResource(R.string.common_save)) }
+        },
+        dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.calendar_anniv_back)) } },
+    )
+}
+
+/** "Every year on Jan 20 · next Feb 5": the date and, for lunar, where it falls next. / 「每年腊月廿九 · 下一次 2月5日」。 */
+@Composable
+private fun everyYear(entry: Anniversary, today: LocalDate, lunar: LunarProvider): String {
+    val next = AnniversaryPolicy.next(entry, today, lunar)
+    val every = stringResource(R.string.calendar_anniv_every_year, dateText(entry))
+    return if (entry.calendar == CalendarSystem.LUNAR && next != null) {
+        stringResource(R.string.calendar_anniv_join, every, stringResource(R.string.calendar_anniv_next, next.date.format(rememberPatternFormatter("MMMd"))))
+    } else {
+        every
+    }
+}
+
+@Composable
+private fun KeepOption(selected: Boolean, label: String, detail: String, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .padding(vertical = 4.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(Modifier.padding(start = 8.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -227,6 +227,62 @@ class AnniversaryPolicyTest {
     }
 
     @Test
+    fun `the lunar year switches exactly at the Spring Festival`() {
+        // The Spring Festival of 2023 was on 22 January. / 2023 年春节是 1 月 22 日。
+        fun lunarOf(y: Int, m: Int, d: Int) = AnniversaryPolicy.convert(solar(m, d, year = y), lunar)!!
+        assertEquals(listOf(12, 2022), lunarOf(2023, 1, 21).let { listOf(it.month, it.year) })
+        assertEquals(listOf(1, 1, 2023), lunarOf(2023, 1, 22).let { listOf(it.month, it.day, it.year) })
+        assertEquals(listOf(1, 2023), lunarOf(2023, 1, 25).let { listOf(it.month, it.year) })
+        // Late December is the 11th or 12th month of the same lunar year. / 12 月下旬是同一农历年的冬月或腊月。
+        assertEquals(2025, lunarOf(2025, 12, 20).year)
+        assertEquals(2025, lunarOf(2025, 12, 31).year)
+        // Every day of 1990–2030 converts back to itself. / 1990–2030 年每一天换算回来都是它自己。
+        var day = date(1990, 1, 1)
+        while (day.year <= 2030) {
+            val back = AnniversaryPolicy.convert(lunarOf(day.year, day.monthValue, day.dayOfMonth), lunar)!!
+            assertEquals("$day", day, date(back.year, back.month, back.day))
+            day = day.plusDays(1)
+        }
+    }
+
+    @Test
+    fun `first date in both calendars`() {
+        assertEquals(date(1966, 1, 20), AnniversaryPolicy.firstDate(solar(1, 20, year = 1966), lunar))
+        assertEquals(date(1966, 1, 20), AnniversaryPolicy.firstDate(lunarDay(12, 29, year = 1965), lunar))
+    }
+
+    @Test
+    fun `asks only for a new or changed first day that converts`() {
+        val born = solar(1, 20, year = 1966, kind = AnniversaryKind.BIRTHDAY)
+        assertTrue(AnniversaryPolicy.shouldAsk(null, born, lunar))
+        assertTrue(!AnniversaryPolicy.shouldAsk(born, born.copy(name = "renamed", remindDays = 7), lunar))
+        assertTrue(AnniversaryPolicy.shouldAsk(born, born.copy(day = 21), lunar))
+        assertTrue(AnniversaryPolicy.shouldAsk(born, born.copy(year = 1967), lunar))
+        assertTrue(!AnniversaryPolicy.shouldAsk(null, born.copy(year = 0), lunar))
+        // Hand-edited 31 April is clamped to 30 April in the editor; a rename must not ask. / 手改的 4 月 31 日在编辑面板里夹成 30 日；只改名不能问。
+        val odd = solar(4, 31, year = 1990)
+        assertTrue(!AnniversaryPolicy.shouldAsk(odd, AnniversaryPolicy.normalised(odd).copy(name = "x"), lunar))
+    }
+
+    @Test
+    fun `saving keeps the edited id and gives a second entry a fresh one`() {
+        val a = solar(1, 1, id = "day1")
+        val b = solar(2, 2, id = "day2")
+        val asLunar = lunarDay(12, 29, year = 1965)
+        // New, one entry. / 新增一条。
+        assertEquals(listOf("day1", "day2", "day3"), AnniversaryPolicy.save(listOf(a, b), null, listOf(asLunar)).map { it.id })
+        // New, both: two fresh ids. / 新增「都过」：两个新 id。
+        assertEquals(listOf("day1", "day2", "day3", "day4"), AnniversaryPolicy.save(listOf(a, b), null, listOf(asLunar, asLunar)).map { it.id })
+        // Edit with both: the edited id stays on the first, the second takes the smallest free id. / 编辑后「都过」：原 id 留给第一条，第二条取最小空闲 id。
+        val edited = AnniversaryPolicy.save(listOf(a, b), a, listOf(a.copy(name = "solar"), asLunar))
+        assertEquals(listOf("day2", "day1", "day3"), edited.map { it.id })
+        assertEquals("solar", edited[1].name)
+        assertEquals(edited.size, edited.map { it.id }.toSet().size)
+        // Edit with one: nothing added or lost. / 编辑保存一条：不增不减。
+        assertEquals(listOf("day2", "day1"), AnniversaryPolicy.save(listOf(a, b), a, listOf(asLunar)).map { it.id })
+    }
+
+    @Test
     fun `no conversion without a year or for a day that did not exist`() {
         assertNull(AnniversaryPolicy.convert(solar(1, 20), lunar))
         assertNull(AnniversaryPolicy.convert(solar(2, 29, year = 2023), lunar))

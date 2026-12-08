@@ -205,15 +205,7 @@ internal fun AnniversarySettings(
                 onClose = { editing = null },
                 onSave = { edited ->
                     editing = null
-                    update { s ->
-                        // The first keeps the edited entry's id; a second one ("both") gets a fresh id. / 第一条沿用原 id；「都过」的第二条用新 id。
-                        val kept = s.anniversaries.filterNot { it.id == existing?.id }
-                        val saved = edited.fold(emptyList<Anniversary>()) { acc, entry ->
-                            val id = if (acc.isEmpty() && existing != null) existing.id else AnniversaryPolicy.newId(kept + acc)
-                            acc + entry.copy(id = id)
-                        }
-                        s.copy(anniversaries = kept + saved)
-                    }
+                    update { s -> s.copy(anniversaries = AnniversaryPolicy.save(s.anniversaries, existing, edited)) }
                 },
                 onDelete = existing?.let { entry ->
                     {
@@ -283,13 +275,10 @@ private fun Editor(
     // Keyed on the date fields only, so typing the name does not redo the lunar conversion. / 只依赖日期字段，输入名称时不重算农历。
     val next = remember(calendar, draft.month, draft.day, draft.leapMonth, today) { AnniversaryPolicy.next(draft, today, lunar) }
     val valid = draft.name.isNotEmpty() && yearOk && next != null
-    // Asked only when the first day is new or changed, so saving a rename does not ask again. / 只在起始日期是新的或改过时才问，只改名保存不会再问。
-    val dateChanged = initial == null || initial.calendar != draft.calendar || initial.month != draft.month ||
-        initial.day != draft.day || initial.leapMonth != draft.leapMonth || initial.year != draft.year
     val other = remember(draft.calendar, draft.month, draft.day, draft.leapMonth, draft.year) { AnniversaryPolicy.convert(draft, lunar) }
     var asking by rememberSaveable { mutableStateOf(false) }
     val save: () -> Unit = {
-        if (other != null && dateChanged) {
+        if (other != null && AnniversaryPolicy.shouldAsk(initial, draft, lunar)) {
             asking = true
         } else {
             onSave(listOf(draft))
@@ -419,7 +408,7 @@ private fun WhichDayDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 born?.let {
-                    Text(stringResource(R.string.calendar_anniv_same_day, it.format(rememberPatternFormatter("yMMMd")), lunarEntry.year, lunarText))
+                    Text(stringResource(R.string.calendar_anniv_same_day, it.format(rememberPatternFormatter("yMMMd")), lunarText, lunarEntry.year))
                 }
                 KeepOption(choice == Keep.SOLAR, stringResource(R.string.calendar_anniv_keep_solar), everyYear(solar, today, lunar)) { choice = Keep.SOLAR }
                 KeepOption(choice == Keep.LUNAR, stringResource(R.string.calendar_anniv_keep_lunar), everyYear(lunarEntry, today, lunar)) { choice = Keep.LUNAR }

@@ -88,20 +88,6 @@ object AnniversaryPolicy {
     const val NOTIFY_FROM_HOUR = 8
     const val NOTIFY_UNTIL_HOUR = 21
 
-    /**
-     * The date in the year [year] of the entry's own calendar (for a lunar entry, the lunar year that starts at that
-     * Gregorian year's Spring Festival); null when it cannot be computed.
-     * - A leap-month birthday is kept in the leap month when that year has one, otherwise in the ordinary month of the
-     *   same number; an ordinary-month birthday never moves to a leap month.
-     * - The 30th of a lunar month that has only 29 days that year falls on the 29th, the last day of the month.
-     * - 29 February falls on 28 February in a common year.
-     * 该条目自身历法下 [year] 年里的日期（农历条目指公历 [year] 年春节开始的那个农历年）；无法计算时为 null。
-     * - 闰月生日：当年有这个闰月就在闰月过，没有就在同数字的平月过；平月生日永远不挪到闰月。
-     * - 农历三十：当年这个月只有 29 天时，在廿九（月底那天）过。
-     * - 2 月 29 日：平年在 2 月 28 日过。
-     */
-    fun dateIn(entry: Anniversary, year: Int, lunar: LunarProvider): LocalDate? = kept(entry, year, lunar)?.date
-
     /** The date with the day and month kind actually kept. / 带实际所过日与是否闰月的日期。 */
     private data class Kept(val date: LocalDate, val day: Int, val leap: Boolean)
 
@@ -159,6 +145,40 @@ object AnniversaryPolicy {
                 entry.copy(calendar = CalendarSystem.SOLAR, month = date.monthValue, day = date.dayOfMonth, leapMonth = false, year = date.year)
             }
         }
+    }
+
+    /**
+     * Whether saving [draft] should ask which calendar to keep: only when it converts, and the first day is new or changed
+     * from [initial] (compared after clamping, so hand-edited out-of-range data does not ask on a rename).
+     * 保存 [draft] 时是否要问按哪种历法过：只有能换算、且起始日期是新的或与 [initial] 不同时才问（夹取后再比，手改过的越界数据只改名不会问）。
+     */
+    fun shouldAsk(initial: Anniversary?, draft: Anniversary, lunar: LunarProvider): Boolean {
+        if (convert(draft, lunar) == null) return false
+        if (initial == null) return true
+        val a = normalised(initial)
+        val b = normalised(draft)
+        return a.calendar != b.calendar || a.month != b.month || a.day != b.day || a.leapMonth != b.leapMonth || a.year != b.year
+    }
+
+    /** Month and day clamped to what the editor can hold. / 月和日夹到编辑面板能表示的范围。 */
+    fun normalised(entry: Anniversary): Anniversary {
+        val month = entry.month.coerceIn(1, 12)
+        val maxDay = if (entry.calendar == CalendarSystem.LUNAR) 30 else java.time.Month.of(month).maxLength()
+        return entry.copy(month = month, day = entry.day.coerceIn(1, maxDay), leapMonth = entry.leapMonth && entry.calendar == CalendarSystem.LUNAR)
+    }
+
+    /**
+     * The list after saving [edited] (one entry, or two for "both") over [existing] (null for a new one): the first keeps the
+     * existing id, every other one gets a fresh unused id.
+     * 保存 [edited]（一条，或「都过」的两条）后的列表，[existing] 为被编辑的条目（新增时为 null）：第一条沿用原 id，其余各用一个未用过的新 id。
+     */
+    fun save(all: List<Anniversary>, existing: Anniversary?, edited: List<Anniversary>): List<Anniversary> {
+        val kept = all.filterNot { it.id == existing?.id }
+        val saved = edited.fold(emptyList<Anniversary>()) { acc, entry ->
+            val id = if (acc.isEmpty() && existing != null) existing.id else newId(kept + acc)
+            acc + entry.copy(id = id)
+        }
+        return kept + saved
     }
 
     /** The first day as a Gregorian date, for the conversion prompt. / 起始那天的公历日期，给换算提示用。 */

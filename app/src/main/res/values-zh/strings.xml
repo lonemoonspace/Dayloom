@@ -148,7 +148,7 @@
     <string name="calendar_anniv_edit">编辑</string>
     <string name="calendar_anniv_which_birthday">按哪个日子过生日？</string>
     <string name="calendar_anniv_which">按哪个日子过？</string>
-    <string name="calendar_anniv_same_day">%1$s是%3$s（农历 %2$d 年）。</string>
+    <string name="calendar_anniv_same_day">%1$s是%2$s（农历 %3$d 年）。</string>
     <string name="calendar_anniv_keep_solar">按公历过</string>
     <string name="calendar_anniv_keep_lunar">按农历过</string>
     <string name="calendar_anniv_keep_both">都过</string>

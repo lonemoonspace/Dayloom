@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +34,8 @@ import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.Anniversary
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.AnniversaryPolicy
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.Greeting
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.GreetingPolicy
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.Holiday
@@ -49,13 +52,19 @@ import java.time.temporal.IsoFields
  * the date and week and, on the right, the stem-branch year and lunar date. The card is an [InfoCard], so its edges line up
  * with the cards below.
  * 时钟页头：问候语在时间上方，右侧上下排列节日和节气；下面一张卡片放日期、周数，右侧是干支年和农历日期。这张卡片就是
- * [InfoCard]，左右边缘与下面的卡片对齐。
+ * [InfoCard]，左右边缘与下面的卡片对齐。快到的生日与纪念日在同一张卡片里、日期下面各占一行。
  */
 @Composable
-internal fun CalendarHeader(showLunar: Boolean, countries: Set<HolidayCountry>, lunar: LunarProvider) {
+internal fun CalendarHeader(
+    showLunar: Boolean,
+    countries: Set<HolidayCountry>,
+    anniversaries: List<Anniversary>,
+    lunar: LunarProvider,
+) {
     val now = rememberMinuteTick()
     val date = now.toLocalDate()
     val day = remember(date, showLunar) { if (showLunar) lunar.lunarDate(date) else null }
+    val coming = remember(date, anniversaries) { AnniversaryPolicy.header(anniversaries, date, lunar) }
     Column(Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -126,6 +135,10 @@ internal fun CalendarHeader(showLunar: Boolean, countries: Set<HolidayCountry>, 
                             .alignByBaseline(),
                     )
                 }
+            }
+            if (coming.isNotEmpty()) {
+                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { coming.forEach { AnniversaryLine(it) } }
             }
         }
     }

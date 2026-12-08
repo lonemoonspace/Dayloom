@@ -35,7 +35,7 @@
     <td valign="top"><img src="docs/readme/tile-reminders.svg" width="44" alt=""><br><b>到期提醒</b><br><sub>月票、停车证、护照，快到期前发通知。</sub></td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/readme/tile-calendar.svg" width="44" alt=""><br><b>日历</b><br><sub>时钟、周数、农历、节气，以及中国和挪威的节日。</sub></td>
+    <td valign="top"><img src="docs/readme/tile-calendar.svg" width="44" alt=""><br><b>日历</b><br><sub>时钟、周数、农历、节气、中国和挪威的节日，以及你自己的生日和纪念日。</sub></td>
     <td valign="top"><img src="docs/readme/tile-football.svg" width="44" alt=""><br><b>足球</b><br><sub>主队所在赛事的赛程、比分、积分榜和射手榜。</sub></td>
     <td valign="top"><img src="docs/readme/tile-news.svg" width="44" alt=""><br><b>新闻</b><br><sub>RSS、Atom 订阅或自己的 Miniflux，可用你选的接口生成 AI 摘要。</sub></td>
   </tr>

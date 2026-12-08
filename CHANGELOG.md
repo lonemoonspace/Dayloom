@@ -4,6 +4,25 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
+## Unreleased
+
+- Birthdays and anniversaries: add your own days in Settings › Calendar, by Gregorian or lunar date (a lunar birthday
+  comes round on its lunar date every year, which Google Calendar cannot do). Up to two within the next two weeks show
+  under the date in the header, with the age or number of years and a countdown; on the day the line turns red. A
+  leap-month birthday is kept in the leap month when the year has one, otherwise in the ordinary month; a lunar 30th
+  falls on the 29th in a short month; 29 February falls on 28 February in a common year. Optional reminders, a few days
+  ahead and on the day (off by default), and a line in "Today" and the morning brief.
+- When a birthday or anniversary is saved with its year, the app works out the same day in the other calendar and asks
+  which to keep: the Gregorian date, the lunar date, or both (saved as two entries). A date before the Spring Festival
+  belongs to the previous lunar year.
+
+- 纪念日：在「设置 › 日历」里添加自己的日子，按公历或农历记（农历生日每年按农历日期重复，Google 日历做不到）。未来两周内的
+  最多两条显示在页头日期下面，带周岁或周年和倒计时；当天那一行变红。生在闰月的，当年有闰月就在闰月过，没有就在平月过；
+  农历三十在小月过廿九；2 月 29 日在平年过 2 月 28 日。可选提醒：提前几天和当天各一次（默认关闭）；「今天」和早间简报里
+  也有一行。
+- 保存填了年份的生日或纪念日时，App 会换算出另一种历法里的同一天，并问按哪个过：按公历、按农历，或都过（存成两条）。
+  春节前的日子属于上一个农历年。
+
 ## 0.3.4
 
 - README redone: a banner with the icon, slogan and two phones, badges and a download button, a grid of all modules with

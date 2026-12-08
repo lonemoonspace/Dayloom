@@ -2,6 +2,7 @@ package io.github.lonemoonspace.dayloom.core.i18n
 
 import android.content.res.Resources
 import android.text.format.DateFormat
+import androidx.annotation.ArrayRes
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -9,6 +10,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -50,6 +52,12 @@ sealed interface UiText {
      */
     data class Weekday(val day: DayOfWeek) : UiText
 
+    /** A date with its weekday, e.g. "Thu, Dec 10" / "12月10日周四". / 日期加星期，如「12月10日周四」。 */
+    data class Day(val date: LocalDate) : UiText
+
+    /** One entry of a string array, such as a lunar month name. / 字符串数组里的一项，比如农历月名。 */
+    data class Item(@param:ArrayRes val id: Int, val index: Int) : UiText
+
     /** Several texts, one per line (the morning brief). / 多段文字，每段一行（早间简报）。 */
     data class Lines(val lines: List<UiText>) : UiText
 }
@@ -66,6 +74,8 @@ fun UiText.resolve(resources: Resources, clock24: Boolean = true): String = when
     is UiText.Plural -> resources.getQuantityString(id, count, *resolveArgs(args, resources, clock24))
     is UiText.Time -> time.format(formatter(resources, if (clock24) "Hm" else "hm"))
     is UiText.DateTime -> at.format(formatter(resources, if (clock24) "yMMMdHm" else "yMMMdhm"))
+    is UiText.Day -> date.format(formatter(resources, "MMMEd"))
+    is UiText.Item -> resources.getStringArray(id)[index]
     is UiText.Weekday -> day.getDisplayName(TextStyle.SHORT, resources.configuration.locales[0] ?: Locale.ROOT)
     is UiText.Lines -> lines.joinToString("\n") { it.resolve(resources, clock24) }
 }

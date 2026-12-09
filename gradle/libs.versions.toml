@@ -1,13 +1,13 @@
 # Dependency version catalog. / 依赖版本目录。
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 
 coreKtx = "1.19.1"
 lifecycle = "2.11.1"
 activityCompose = "1.13.0"
 coreSplashscreen = "1.2.0"
-composeBom = "2026.11.01"
+composeBom = "2026.12.00"
 # navigation-compose is released separately from the Compose BOM, so it is pinned here.
 # navigation-compose 与 Compose BOM 不同步发布，这里单独固定版本。
 navigationCompose = "2.10.2"
@@ -18,19 +18,19 @@ work = "2.12.0"
 coroutines = "1.11.0"
 serializationJson = "1.13.0"
 okhttp = "5.5.1"
-haze = "2.1.0"
+haze = "2.2.0"
 reorderable = "3.1.0"
 # Chinese lunar calendar and solar terms (MIT); see design §11.5. / 农历与节气（MIT），见设计文档 §11.5。
 lunar = "1.7.8"
 # Room for the news module only (design §6.1); KSP generates its code. / Room 只给新闻模块用（设计文档 §6.1）；由 KSP 生成代码。
 room = "2.8.5"
-ksp = "2.3.14"
+ksp = "2.3.15"
 
 junit = "4.13.2"
 # Only for Room migration tests and card screenshots on the JVM (design §17). / 只用于在 JVM 上跑 Room 迁移测试与卡片截图（设计文档 §17）。
 robolectric = "4.18.1"
 # Card screenshots drawn on the JVM by Robolectric; see CardScreenshotTest. / 在 JVM 上由 Robolectric 画出的卡片截图，见 CardScreenshotTest。
-roborazzi = "1.79.0"
+roborazzi = "1.81.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }

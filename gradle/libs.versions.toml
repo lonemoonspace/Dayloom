@@ -21,7 +21,7 @@ okhttp = "5.5.1"
 haze = "2.2.0"
 reorderable = "3.1.0"
 # Chinese lunar calendar and solar terms (MIT); see design §11.5. / 农历与节气（MIT），见设计文档 §11.5。
-lunar = "1.7.8"
+lunar = "1.7.9"
 # Room for the news module only (design §6.1); KSP generates its code. / Room 只给新闻模块用（设计文档 §6.1）；由 KSP 生成代码。
 room = "2.8.5"
 ksp = "2.3.15"

@@ -11,7 +11,7 @@ looks it up literally.
   under the date in the header, with the age or number of years and a countdown; on the day the line turns red. A
   leap-month birthday is kept in the leap month when the year has one, otherwise in the ordinary month; a lunar 30th
   falls on the 29th in a short month; 29 February falls on 28 February in a common year. Optional reminders, a few days
-  ahead and on the day (off by default), and a line in "Today" and the morning brief.
+  ahead and on the day (off by default), and a line in the morning brief.
 - When a birthday or anniversary is saved with its year, the app works out the same day in the other calendar and asks
   which to keep: the Gregorian date, the lunar date, or both (saved as two entries). A date before the Spring Festival
   belongs to the previous lunar year.
@@ -26,13 +26,14 @@ looks it up literally.
   dark mode: light blue on a clear day, lavender at night, grey when overcast, grey-blue in rain, icy blue in snow. The
   temperature curve keeps the theme colour.
 - Clothing advice is gone: no "A warm coat and a scarf" pill on the weather card, and the weather line of the morning
-  brief and the Today summary is just the sky and the temperature (plus the umbrella reminder when rain is due). Tips
-  such as strong wind or icy roads stay.
+  brief is just the sky and the temperature (plus the umbrella reminder when rain is due). Tips such as strong wind or
+  icy roads stay.
+- The "Today" lines at the top of Home are gone, along with their switch in Settings › Appearance: they repeated the
+  cards right below them. The same lines still come as the morning brief notification.
 
 - 纪念日：在「设置 › 日历」里添加自己的日子，按公历或农历记（农历生日每年按农历日期重复，Google 日历做不到）。未来两周内的
   最多两条显示在页头日期下面，带周岁或周年和倒计时；当天那一行变红。生在闰月的，当年有闰月就在闰月过，没有就在平月过；
-  农历三十在小月过廿九；2 月 29 日在平年过 2 月 28 日。可选提醒：提前几天和当天各一次（默认关闭）；「今天」和早间简报里
-  也有一行。
+  农历三十在小月过廿九；2 月 29 日在平年过 2 月 28 日。可选提醒：提前几天和当天各一次（默认关闭）；早间简报里也有一行。
 - 保存填了年份的生日或纪念日时，App 会换算出另一种历法里的同一天，并问按哪个过：按公历、按农历，或都过（存成两条）。
   春节前的日子属于上一个农历年。
 - 温度织毯：12 月 20 日到 1 月 10 日，日期下面多一张卡片，把家所在位置的这一年按天织出来：每天一小段线，按当天的平均气温
@@ -41,8 +42,9 @@ looks it up literally.
   Open-Meteo（无需 Key；只发送家的坐标，精确到约一公里，而且只在那几周或你打开织毯之后才发）。
 - 天气卡不再是整块主题色。它现在和其他卡片一样（半透明、同样的圆角和文字色），只是顶部按此刻的天空染一层颜色，浅色时很淡、
   深色时很深：晴天淡蓝、夜里淡紫、阴天灰、雨天灰蓝、雪天冰蓝。温度曲线仍用主题色。
-- 去掉了穿衣建议：天气卡上不再有「厚外套，加条围巾」这类胶囊，早间简报和「今天」里的天气一行只说天气和气温（要下雨时仍提醒
-  带伞）。大风、路滑这类提示保留。
+- 去掉了穿衣建议：天气卡上不再有「厚外套，加条围巾」这类胶囊，早间简报里的天气一行只说天气和气温（要下雨时仍提醒带伞）。
+  大风、路滑这类提示保留。
+- 去掉了首页最上面的「今天」几行和「设置 › 外观」里它的开关：内容和下面的卡片重复。同样的几行仍会作为早间简报通知送达。
 
 ## 0.3.4
 

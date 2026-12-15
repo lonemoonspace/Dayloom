@@ -71,8 +71,7 @@ object MorningBriefPolicy {
 
 /**
  * Each contributor's line at [now], in the given order; a contributor that fails is reported to [onError] and left out.
- * Shared by the morning brief and the summary at the top of the home screen, so both always say the same.
- * 各模块在 [now] 时的那一行，按给定顺序；出错的模块交给 [onError] 并跳过。早间简报和首页顶部的摘要共用它，两处说的总是一样。
+ * 各模块在 [now] 时的那一行，按给定顺序；出错的模块交给 [onError] 并跳过。
  */
 suspend fun briefLines(contributors: List<BriefContributor>, now: ZonedDateTime, onError: (Exception) -> Unit = {}): List<UiText> =
     contributors.mapNotNull { contributor ->

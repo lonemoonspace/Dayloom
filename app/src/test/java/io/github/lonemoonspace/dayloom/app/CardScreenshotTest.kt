@@ -28,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.lonemoonspace.dayloom.R
-import io.github.lonemoonspace.dayloom.app.home.TodaySummary
 import io.github.lonemoonspace.dayloom.app.settings.ModuleStatus
 import io.github.lonemoonspace.dayloom.app.settings.ModuleToggle
 import io.github.lonemoonspace.dayloom.app.settings.SettingsPage
@@ -57,7 +56,6 @@ import io.github.lonemoonspace.dayloom.feature.transit.DeparturesModule
 import io.github.lonemoonspace.dayloom.feature.transit.TrainModule
 import io.github.lonemoonspace.dayloom.feature.weather.WeatherModule
 import io.github.lonemoonspace.dayloom.feature.weather.data.WeatherParams
-import io.github.lonemoonspace.dayloom.feature.weather.domain.WarningText
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherWarning
 import io.github.lonemoonspace.dayloom.feature.news.domain.SyncSummary
 import io.github.lonemoonspace.dayloom.feature.news.ui.NewsCard
@@ -89,7 +87,6 @@ import io.github.lonemoonspace.dayloom.feature.weather.domain.Forecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.ui.WeatherCard
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.math.PI
@@ -284,20 +281,6 @@ class CardScreenshotTest {
     }
 
     @Test
-    fun `home summary`() {
-        // The morning brief's lines as the weather, train, traffic and reminders modules word them.
-        // 天气、火车、路况和到期提醒模块各自给出的早间简报那一行。
-        val lines = listOf(
-            WarningText.line(windWarning, now),
-            UiText.Res(R.string.weather_brief_umbrella, listOf(UiText.Res(R.string.weather_partly_cloudy), 6)),
-            UiText.Res(R.string.transit_brief, listOf("L1", UiText.Time(LocalTime.of(8, 24)), UiText.Plural(R.plurals.transit_late, 6))),
-            UiText.Res(R.string.traffic_brief, listOf("Nordby", UiText.Plural(R.plurals.traffic_minutes, 26), UiText.Res(R.string.traffic_slight))),
-            UiText.Res(R.string.reminders_notify_tomorrow, listOf("Monthly ticket")),
-        )
-        shots("home-summary", variants = listOf("en", "zh")) { TodaySummary(lines) }
-    }
-
-    @Test
     fun `traffic card`() {
         val status = TrafficStatus(durationSec = 1_560, staticDurationSec = 1_260, delaySec = 300, distanceMeters = 23_400, level = TrafficLevel.SLIGHT, direction = Direction.TO_WORK)
         val home = Place(id = Place.HOME, name = "Lindvik", lat = 60.0, lon = 10.0)
@@ -385,18 +368,13 @@ class CardScreenshotTest {
     @Test
     @Config(qualifiers = "w384dp-h2400dp-xhdpi")
     fun `home page`() {
-        val summary = listOf(
-            UiText.Res(R.string.weather_brief_umbrella, listOf(UiText.Res(R.string.weather_partly_cloudy), 6)),
-            UiText.Res(R.string.transit_brief, listOf("L1", UiText.Time(LocalTime.of(8, 24)), UiText.Plural(R.plurals.transit_late, 6))),
-            UiText.Res(R.string.reminders_notify_tomorrow, listOf("Monthly ticket")),
-        )
         val forecast = forecast()
         for ((variant, file) in listOf("en" to "home-en", "zh" to "home-zh", "zh-night" to "home-zh-dark")) {
             shot(variant, "../docs/screenshots/$file.png") {
                 val scheme = MaterialTheme.colorScheme
                 val dark = scheme.background.luminance() < 0.5f
-                // The app's Scaffold gives the page its text colour; without it the summary is drawn black on the dark page.
-                // App 里的 Scaffold 会给页面设置文字颜色；少了它，深色页面上的摘要会画成黑字。
+                // The app's Scaffold gives the page its text colour; do the same so nothing on the dark page falls back to black.
+                // App 里的 Scaffold 会给页面设置文字颜色；这里照做，深色页面上就不会有文字退回成黑色。
                 CompositionLocalProvider(
                     LocalAppSurfaces provides MaterialTheme.appSurfaces.overWeave(),
                     LocalContentColor provides scheme.onBackground,
@@ -408,7 +386,6 @@ class CardScreenshotTest {
                             .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        TodaySummary(summary)
                         CalendarHeader(showLunar = true, countries = setOf(HolidayCountry.CN, HolidayCountry.NO), anniversaries = emptyList(), lunar = LunarJavaProvider())
                         WeatherCard(snapshot(forecast), null, { _, _ -> false }, coordinates = sunSpot)
                         TrainCard()
@@ -492,7 +469,6 @@ class CardScreenshotTest {
                 onMorningBriefTime = {},
                 onThemePreset = {},
                 onWeaveBackground = {},
-                onHomeSummary = {},
             )
         }
     }

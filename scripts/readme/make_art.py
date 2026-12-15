@@ -151,8 +151,8 @@ body{{width:1280px;height:600px;overflow:hidden;font-family:{t['body']};-webkit-
 MOSAIC = {
     # Three columns of cards, picked so the columns end close together. The page colour is the cards' own, so their margins
     # disappear into it. / 三列卡片，挑得让三列底部差不多齐。底色就是卡片图片自己的页面颜色，图片的留边就融进去了。
-    "en": [["weather-en", "home-summary-en", "reminders-en"], ["train-en", "boards-en", "traffic-en"], ["todo-en", "news-en"]],
-    "zh": [["weather-zh", "home-summary-zh", "reminders-zh"], ["train-zh", "boards-zh", "traffic-zh"], ["todo-zh", "news-zh"]],
+    "en": [["weather-en", "reminders-en"], ["train-en", "boards-en", "traffic-en"], ["todo-en", "news-en"]],
+    "zh": [["weather-zh", "reminders-zh"], ["train-zh", "boards-zh", "traffic-zh"], ["todo-zh", "news-zh"]],
 }
 
 

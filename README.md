@@ -43,15 +43,15 @@ and Chinese.
   </tr>
 </table>
 
-Above the cards, a few lines under **Today** sum up the day, and the same lines can arrive as a morning notification.
-Around New Year a **temperature blanket** joins them: the year at Home woven day by day, one thread per day, dyed by
+A morning notification can sum up the day in a few lines.
+Around New Year a **temperature blanket** joins the cards: the year at Home woven day by day, one thread per day, dyed by
 that day's mean temperature.
 Cards can be reordered, themes change the colours, and a woven background runs behind it all.
 
 ## A closer look
 
 <p align="center">
-  <img src="docs/readme/cards-en.png" width="100%" alt="The home cards: weather with an hourly curve and the next days, the Today summary, expiry reminders, a train commute with a late opposing train, a departure board, traffic, to-dos and news">
+  <img src="docs/readme/cards-en.png" width="100%" alt="The home cards: weather with an hourly curve and the next days, expiry reminders, a train commute with a late opposing train, a departure board, traffic, to-dos and news">
 </p>
 
 <p align="center"><sub>Drawn from sample data by <code>CardScreenshotTest</code>, so these pictures follow every layout change.

@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.lonemoonspace.dayloom.R
@@ -41,6 +42,9 @@ import io.github.lonemoonspace.dayloom.core.time.FixedClock
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.theme.DayloomTheme
 import io.github.lonemoonspace.dayloom.core.ui.theme.ThemePreset
+import io.github.lonemoonspace.dayloom.feature.blanket.domain.YearTemps
+import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketCard
+import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketYear
 import io.github.lonemoonspace.dayloom.feature.calendar.CalendarModule
 import io.github.lonemoonspace.dayloom.feature.football.FootballModule
 import io.github.lonemoonspace.dayloom.feature.news.NewsModule
@@ -83,11 +87,13 @@ import io.github.lonemoonspace.dayloom.feature.transit.ui.CommuteCard
 import io.github.lonemoonspace.dayloom.feature.weather.domain.Forecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.ui.WeatherCard
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -337,6 +343,32 @@ class CardScreenshotTest {
                 TodoItem("todo7", "Return the library books", createdAt = 7, doneAt = fetchedAt),
             ),
         )
+
+    /**
+     * A made-up year: a seasonal swing from about −4 °C in January to 18 °C in July with some day-to-day wobble, woven to
+     * 9 December, so every band and the bare warp at the end all show.
+     * 虚构的一年：从一月约 −4 °C 到七月 18 °C 的季节起伏，加上一些逐日波动，织到 12 月 9 日，于是每个色档和末尾露出的经线都看得到。
+     */
+    private val blanketYear = YearTemps(
+        year = 2026,
+        means = List(LocalDate.of(2026, 12, 9).dayOfYear) { i ->
+            val season = 7.0 - 11.0 * cos(2 * PI * (i - 20) / 365.0)
+            Math.round((season + 4.0 * sin(i * 1.7) + 2.5 * sin(i * 0.37)) * 10.0) / 10.0
+        },
+        archivedDays = LocalDate.of(2026, 12, 3).dayOfYear,
+    )
+
+    @Test
+    fun `blanket card`() {
+        shots("blanket") { BlanketCard(snapshot(blanketYear), null, { _, _ -> false }) {} }
+    }
+
+    /** The whole year as the sheet shows it. / 面板里显示的全年。 */
+    @Test
+    @Config(qualifiers = "w384dp-h760dp-xhdpi")
+    fun `blanket year`() {
+        shots("blanket-year", variants = listOf("en", "zh")) { BlanketYear(snapshot(blanketYear), null, placeLabel = stringResource(R.string.place_home)) }
+    }
 
     @Test
     fun `todo card`() {

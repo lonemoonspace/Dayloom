@@ -42,6 +42,7 @@
 </table>
 
 卡片上方「今天」下面几行字概括这一天，同样的内容也可以每天早上以通知送达。卡片可以拖动排序，主题可以换颜色，背景是一层织纹。
+年底年初还会多一张**温度织毯**：把家所在位置的这一年按天织出来，每天一根线，按当天的平均气温染色。
 
 ## 细看
 
@@ -79,6 +80,7 @@
 | 地点搜索 | Entur、[OpenStreetMap Nominatim](https://nominatim.org/)，或用你的 Key 调 Google Places |
 | 路况 | 用你的 Key 调 Google Routes API |
 | 足球 | 用你的 Key 调 [football-data.org](https://www.football-data.org/) |
+| 温度织毯 | [Open-Meteo](https://open-meteo.com/)（CC BY 4.0） |
 | 农历 | [lunar-java](https://github.com/6tail/lunar-java)（MIT） |
 
 <details>

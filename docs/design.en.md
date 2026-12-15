@@ -405,6 +405,13 @@ Three modules in one package (`feature/transit`), each with its own switch. They
 - **Source**: none (local data only).
 - **Notifications**: none; moving to the top stands in for a reminder.
 
+### 11.9 Temperature blanket `blanket`
+
+- **Function**: the year at Home woven like a cloth: 12 rows (months) × up to 31 short floats (days), crossing over and under like the app's plain-weave background; each float is dyed by that day's mean temperature in 5 °C bands, 9 in all (dark blue below −10 °C to dark red at 25 °C and above), and days not woven yet show a faint warp. The home card appears only from 20 December to 10 January (`CardPlacement.HIDDEN` otherwise), placed under the date card by default; 1–10 January show the year just finished. Tapping it opens a bottom sheet: the whole year with month and day labels, a tap or a slide along a row to see a day's date and temperature, then the colour key, the average, the coldest and warmest days, the days below zero, and the Open-Meteo attribution. A share image is the next step.
+- **Settings**: an explanation and an "Open the blanket" button, so it can be seen any time of year.
+- **Source** `blanket.year`: Open-Meteo, no key, data under CC BY 4.0. The historical archive (ERA5, about five days behind) gives 1 January to six days ago, and the forecast service's `past_days` fills the days after it; coordinates go out with two decimals, and `timezone=auto` cuts days at local midnight. The snapshot records how many days the archive has given (`archivedDays`), so later refreshes ask the archive for the new days only, and the forecast values are replaced once the archive has them. The input is only `Ready` in the card's weeks or once the blanket has been opened in this run of the app; otherwise nothing goes out. Every 6 hours, never in the background.
+- **Notifications**: none.
+
 ## 12. Background work
 
 - One generic periodic refresh worker (unique work name `dayloom.refresh`): picks the sources due according to their `RefreshCadence` → refreshes them → hands the result to `NotificationEngine` to evaluate the rules of all enabled modules.
@@ -441,6 +448,7 @@ Three modules in one package (`feature/transit`), each with its own switch. They
 | Traffic | Google Routes | User's own key, subject to Google's terms |
 | Football | football-data.org | User's own key, subject to its terms |
 | Lunar calendar | lunar-java (`cn.6tail:lunar`) | MIT, copyright notice required; not the Hong Kong Observatory table |
+| Temperature blanket | Open-Meteo (historical archive and forecast) | CC BY 4.0, attribution required; free for non-commercial use, no key |
 
 ---
 
@@ -527,6 +535,7 @@ Check every file before porting: remove personal information from defaults, test
 | Visual design (2026-10-09) | Direction B of three mockups: Material 3 Expressive with colours from the wallpaper (Material You), 20 dp cards, one weather card in the scheme's primary colour that does not change with the weather, cards with a line icon, title, route and "updated" time in one row, one dense row per trip option (departure, lines, arrival, duration, transfers, platform, status pill), three options per commute window by default |
 | News sync (M6) | No separate `news.sync` WorkManager work; it runs as a source in the shared refresh round (§12). Room comes through `ModuleContext.database()`, and only one module may own `dayloom.db` |
 | Football and news implementation (M5, M6) | The PersonalAssistant code was not available at implementation time; both were rewritten from the public API documentation and tested against a mock server. They need one real test with real keys |
+| Temperature blanket (2026-12-15) | Of three layouts, the "month grid" was picked: one row per month and one cell per day, so cold and warm days are easy to find and the whole year fits one card; "the whole year as one cloth" gives each day only 1.5 dp and was not picked. It is on the home screen only around the turn of the year, taking no room otherwise; the data comes from Open-Meteo because MET has no historical daily means (§11.9) |
 
 ### Rationale (archived)
 

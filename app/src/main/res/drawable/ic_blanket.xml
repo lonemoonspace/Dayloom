@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Temperature blanket icon: a patch of plain weave, short floats crossing over and under, tinted by the Icon. / 温度织毯图标：一小块平纹，短浮线一横一竖交替，由 Icon 着色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:pathData="M3.5,5h3M12,3.5v3M17.5,5h3M5,10.5v3M10.5,12h3M19,10.5v3M3.5,19h3M12,17.5v3M17.5,19h3" />
+</vector>

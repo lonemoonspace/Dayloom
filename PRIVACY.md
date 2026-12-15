@@ -18,6 +18,7 @@ The app only contacts the services of the modules you turn on, and sends each on
 | Module | Service | What is sent |
 |---|---|---|
 | Weather | MET Norway (api.met.no) | The coordinates of Home, rounded to four decimals |
+| Temperature blanket | Open-Meteo (open-meteo.com) | The coordinates of Home, rounded to two decimals (about a kilometre); only from 20 December to 10 January, or after you open the blanket |
 | Public transport | Entur | The stops you chose; what you type into stop search |
 | Places | Google Places API with your key, otherwise Entur and OpenStreetMap (Nominatim) | What you type into place search |
 | Traffic | Google Routes API with your key | The coordinates of the two places you chose |

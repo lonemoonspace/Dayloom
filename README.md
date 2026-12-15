@@ -44,6 +44,8 @@ and Chinese.
 </table>
 
 Above the cards, a few lines under **Today** sum up the day, and the same lines can arrive as a morning notification.
+Around New Year a **temperature blanket** joins them: the year at Home woven day by day, one thread per day, dyed by
+that day's mean temperature.
 Cards can be reordered, themes change the colours, and a woven background runs behind it all.
 
 ## A closer look
@@ -82,6 +84,7 @@ Signed builds come only from this repository's GitHub Actions.
 | Place search | Entur, [OpenStreetMap Nominatim](https://nominatim.org/), or Google Places with your key |
 | Traffic | Google Routes API with your key |
 | Football | [football-data.org](https://www.football-data.org/) with your key |
+| Temperature blanket | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) |
 | Lunar calendar | [lunar-java](https://github.com/6tail/lunar-java) (MIT) |
 
 <details>

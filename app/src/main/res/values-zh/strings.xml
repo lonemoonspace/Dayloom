@@ -793,8 +793,9 @@
     <string name="about_source_google">有 Key 时的地点搜索与路况：Google Maps Platform（Places API、Routes API），遵循 Google 的条款。</string>
     <string name="about_source_football">足球：football-data.org，使用你自己的 Key，遵循其条款。</string>
     <string name="about_source_news">新闻：你自己的 Miniflux 服务器。AI 摘要：你配置的接口。</string>
+    <string name="about_source_blanket">温度织毯：Open-Meteo.com（历史存档与预报），CC BY 4.0 许可。</string>
     <string name="about_source_lunar">农历与节气：用 lunar-java（MIT）在手机上计算。</string>
-    <string name="about_privacy_body">Dayloom 没有自己的服务器，也不收集任何数据：没有统计、没有崩溃上报、没有广告。\n\n你的设置、地点与 Key 只保存在本机。不做云备份；换机迁移会复制设置，但不复制 Key——Key 用本机的 Android Keystore 加密。\n\nApp 只联系你打开的模块对应的服务，并且只发送它需要的内容：家的坐标发给挪威气象局，你的站点发给 Entur，地点搜索里输入的文字发给 Google，没有 Key 时发给 Entur 与 OpenStreetMap，已保存的地点发给 Google Routes，关注的球队发给 football-data.org，令牌发给你自己的 Miniflux 服务器。只有在你点「生成摘要」时，文章正文才会发给你配置的 AI 接口。\n\nApp 不申请定位权限。只有在你打开某个通知时，才会申请通知权限。</string>
+    <string name="about_privacy_body">Dayloom 没有自己的服务器，也不收集任何数据：没有统计、没有崩溃上报、没有广告。\n\n你的设置、地点与 Key 只保存在本机。不做云备份；换机迁移会复制设置，但不复制 Key——Key 用本机的 Android Keystore 加密。\n\nApp 只联系你打开的模块对应的服务，并且只发送它需要的内容：家的坐标发给挪威气象局（温度织毯另把精确到约一公里的坐标发给 Open-Meteo），你的站点发给 Entur，地点搜索里输入的文字发给 Google，没有 Key 时发给 Entur 与 OpenStreetMap，已保存的地点发给 Google Routes，关注的球队发给 football-data.org，令牌发给你自己的 Miniflux 服务器。只有在你点「生成摘要」时，文章正文才会发给你配置的 AI 接口。\n\nApp 不申请定位权限。只有在你打开某个通知时，才会申请通知权限。</string>
     <!-- To-do / 待办 -->
     <string name="todo_title">待办</string>
     <string name="todo_summary">随手记下要做的事，截止日期可选</string>
@@ -826,5 +827,33 @@
     </plurals>
     <plurals name="todo_keep_done">
         <item quantity="other">已完成的条目保留 %d 天。</item>
+    </plurals>
+    <!-- Temperature blanket / 温度织毯 -->
+    <string name="blanket_title">温度织毯</string>
+    <string name="blanket_summary">把一年的气温按天织成一块布，年底年初出现在首页</string>
+    <string name="blanket_card_title">%1$d 温度织毯</string>
+    <string name="blanket_woven_to">织到 %1$s</string>
+    <string name="blanket_finished">织完了</string>
+    <string name="blanket_see_year">点开看全年</string>
+    <string name="blanket_sheet_subtitle">%1$s · 每天的平均气温</string>
+    <string name="blanket_tap_hint">点任意一天，看日期和气温。</string>
+    <string name="blanket_day_temperature">%1$s · %2$s</string>
+    <string name="blanket_day_unwoven">%1$s · 还没织</string>
+    <string name="blanket_day_missing">%1$s · 没有数据</string>
+    <string name="blanket_temperature">%1$.1f °C</string>
+    <string name="blanket_unit">°C</string>
+    <string name="blanket_stat_mean_year">全年平均</string>
+    <string name="blanket_stat_mean_so_far">今年至今平均</string>
+    <string name="blanket_stat_coldest">最冷的一天</string>
+    <string name="blanket_stat_warmest">最热的一天</string>
+    <string name="blanket_stat_frost">零下的日子</string>
+    <string name="blanket_legend_description">色卡：每 5 °C 换一种颜色，从 −10 °C 以下的深蓝到 25 °C 及以上的红</string>
+    <string name="blanket_attribution">气温数据：Open-Meteo.com，CC BY 4.0 许可。</string>
+    <string name="blanket_setup_home">家的位置</string>
+    <string name="blanket_off_season">12 月 20 日起显示</string>
+    <string name="blanket_settings_body">每年 12 月 20 日到次年 1 月 10 日，日期下面会多一张卡片，把这一年按天织出来：每天一小段线，按家所在位置当天的平均气温染色，每 5 °C 换一种颜色。1 月 10 日之前显示刚过完的那一年。气温来自 Open-Meteo，只发送家的坐标，精确到约一公里。</string>
+    <string name="blanket_open">打开织毯</string>
+    <plurals name="blanket_days">
+        <item quantity="other">%d 天</item>
     </plurals>
 </resources>

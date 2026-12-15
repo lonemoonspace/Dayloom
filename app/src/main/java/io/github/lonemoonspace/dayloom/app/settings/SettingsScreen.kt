@@ -589,6 +589,7 @@ private fun AboutDialog(page: AboutPage, onDismiss: () -> Unit) {
             R.string.about_source_google,
             R.string.about_source_football,
             R.string.about_source_news,
+            R.string.about_source_blanket,
             R.string.about_source_lunar,
         ).map { stringResource(it) }.joinToString("\n\n")
         AboutPage.PRIVACY -> stringResource(R.string.about_privacy_body)

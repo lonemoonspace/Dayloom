@@ -15,6 +15,12 @@ looks it up literally.
 - When a birthday or anniversary is saved with its year, the app works out the same day in the other calendar and asks
   which to keep: the Gregorian date, the lunar date, or both (saved as two entries). A date before the Spring Festival
   belongs to the previous lunar year.
+- Temperature blanket: from 20 December to 10 January a card under the date shows the year at Home woven day by day,
+  one short thread per day dyed by that day's mean temperature, a new colour every 5 °C. Until 10 January it shows the
+  year just finished. Tap it for the whole year with month and day labels: tap or slide along a row to see a day's date
+  and temperature, plus the colour key, the average, the coldest and warmest days and the days below zero. Settings ›
+  Temperature blanket opens it the rest of the year. Temperatures come from Open-Meteo (no key; only Home's coordinates,
+  rounded to about a kilometre, are sent, and only in those weeks or after you open it).
 
 - 纪念日：在「设置 › 日历」里添加自己的日子，按公历或农历记（农历生日每年按农历日期重复，Google 日历做不到）。未来两周内的
   最多两条显示在页头日期下面，带周岁或周年和倒计时；当天那一行变红。生在闰月的，当年有闰月就在闰月过，没有就在平月过；
@@ -22,6 +28,10 @@ looks it up literally.
   也有一行。
 - 保存填了年份的生日或纪念日时，App 会换算出另一种历法里的同一天，并问按哪个过：按公历、按农历，或都过（存成两条）。
   春节前的日子属于上一个农历年。
+- 温度织毯：12 月 20 日到 1 月 10 日，日期下面多一张卡片，把家所在位置的这一年按天织出来：每天一小段线，按当天的平均气温
+  染色，每 5 °C 换一种颜色。1 月 10 日之前显示刚过完的那一年。点开是带月份和日期的全年：点一下或沿着一行滑动，看某一天的
+  日期和气温，下面还有色卡、平均气温、最冷和最热的一天、零下的日子。其他时候可以在「设置 › 温度织毯」里打开。气温来自
+  Open-Meteo（无需 Key；只发送家的坐标，精确到约一公里，而且只在那几周或你打开织毯之后才发）。
 
 ## 0.3.4
 

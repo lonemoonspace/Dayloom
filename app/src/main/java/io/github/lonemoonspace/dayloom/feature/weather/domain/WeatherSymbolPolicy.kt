@@ -10,6 +10,13 @@ enum class WeatherIcon {
 }
 
 /**
+ * The kind of sky the weather card is tinted with: a clear or fair day, a clear or fair night, an overcast sky, rain, or
+ * snow and sleet.
+ * 天气卡底色所取的天空种类：晴或少云的白天、晴或少云的夜里、阴天、雨天、雪和雨夹雪。
+ */
+enum class SkyTone { DAY, NIGHT, OVERCAST, RAIN, SNOW }
+
+/**
  * What the weather text says; each value has one string resource. Finer than [WeatherIcon] (showers vs. rain) but coarser
  * than MET's codes, whose thunder variants all read as "thunder".
  * 天气文字描述的种类，每个值对应一个字符串资源。比 [WeatherIcon] 细（区分阵雨与雨），比 MET 符号粗（各种雷暴都叫「雷暴」）。
@@ -51,6 +58,18 @@ object WeatherSymbolPolicy {
             "rain" in key -> WeatherIcon.RAIN
             else -> WeatherIcon.CLOUDY
         }
+    }
+
+    /**
+     * Follows the icon, so the tint and the picture never disagree; thunder counts as rain, fog and wind as overcast.
+     * 跟着图标走，底色和图案不会对不上；雷暴算雨天，雾和大风算阴天。
+     */
+    fun sky(code: String): SkyTone = when (icon(code)) {
+        WeatherIcon.CLEAR_DAY, WeatherIcon.PARTLY_DAY -> SkyTone.DAY
+        WeatherIcon.CLEAR_NIGHT, WeatherIcon.PARTLY_NIGHT -> SkyTone.NIGHT
+        WeatherIcon.CLOUDY, WeatherIcon.FOG, WeatherIcon.WIND -> SkyTone.OVERCAST
+        WeatherIcon.LIGHT_RAIN, WeatherIcon.RAIN, WeatherIcon.HEAVY_RAIN, WeatherIcon.THUNDER -> SkyTone.RAIN
+        WeatherIcon.SLEET, WeatherIcon.SNOW -> SkyTone.SNOW
     }
 
     fun condition(code: String): WeatherCondition {

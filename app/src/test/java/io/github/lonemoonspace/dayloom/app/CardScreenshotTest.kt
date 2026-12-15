@@ -18,6 +18,7 @@ import io.github.lonemoonspace.dayloom.feature.calendar.domain.HolidayCountry
 import io.github.lonemoonspace.dayloom.feature.calendar.ui.CalendarHeader
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -394,7 +395,12 @@ class CardScreenshotTest {
             shot(variant, "../docs/screenshots/$file.png") {
                 val scheme = MaterialTheme.colorScheme
                 val dark = scheme.background.luminance() < 0.5f
-                CompositionLocalProvider(LocalAppSurfaces provides MaterialTheme.appSurfaces.overWeave()) {
+                // The app's Scaffold gives the page its text colour; without it the summary is drawn black on the dark page.
+                // App 里的 Scaffold 会给页面设置文字颜色；少了它，深色页面上的摘要会画成黑字。
+                CompositionLocalProvider(
+                    LocalAppSurfaces provides MaterialTheme.appSurfaces.overWeave(),
+                    LocalContentColor provides scheme.onBackground,
+                ) {
                     Column(
                         Modifier
                             .background(scheme.background)

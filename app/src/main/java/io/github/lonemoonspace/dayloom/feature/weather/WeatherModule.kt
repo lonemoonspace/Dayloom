@@ -36,7 +36,6 @@ import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherBriefPolicy
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherWarning
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherWarnings
 import io.github.lonemoonspace.dayloom.feature.weather.ui.WeatherCard
-import io.github.lonemoonspace.dayloom.feature.weather.ui.clothingText
 import io.github.lonemoonspace.dayloom.feature.weather.ui.conditionText
 import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -187,13 +186,7 @@ private class WeatherInstance(private val ctx: ModuleContext) : ModuleInstance {
         val snapshot = source.current()?.takeUnless { source.isStale(it, now.toInstant()) } ?: return null
         val brief = WeatherBriefPolicy.brief(snapshot.value, now) ?: return null
         val condition = UiText.Res(conditionText(brief.condition))
-        // Without an outlook for the day there is no clothing advice, but the reading itself is still worth a line.
-        // 没有当天概况就没有穿衣建议，但当前读数本身仍值得一行。
-        val clothing = brief.clothing ?: return UiText.Res(R.string.weather_brief_short, listOf(condition, brief.temperature))
-        return UiText.Res(
-            if (brief.umbrella) R.string.weather_brief_umbrella else R.string.weather_brief,
-            listOf(condition, brief.temperature, UiText.Res(clothingText(clothing))),
-        )
+        return UiText.Res(if (brief.umbrella) R.string.weather_brief_umbrella else R.string.weather_brief, listOf(condition, brief.temperature))
     }
 
     @Composable

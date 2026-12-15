@@ -1,6 +1,5 @@
 package io.github.lonemoonspace.dayloom.feature.weather
 
-import io.github.lonemoonspace.dayloom.feature.weather.domain.ClothingLevel
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DayOutlookPolicy
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.domain.OutlookDay
@@ -63,16 +62,6 @@ class DayOutlookPolicyTest {
         val outlook = DayOutlookPolicy.outlook(drizzle, at(5, 7))!!
         assertTrue(outlook.rainSpells.isEmpty())
         assertFalse(WeatherTip.UMBRELLA in outlook.tips)
-    }
-
-    @Test
-    fun `clothing follows the coldest feels-like temperature`() {
-        val chilly = points { t, p -> p.copy(apparentTemperature = if (t.hour == 7) -2.0 else 12.0) }
-        assertEquals(ClothingLevel.FREEZING, DayOutlookPolicy.outlook(chilly, at(5, 6))!!.clothing)
-        assertEquals("without feels-like the air temperature counts", ClothingLevel.COOL, DayOutlookPolicy.outlook(points(), at(5, 6))!!.clothing)
-        assertEquals(ClothingLevel.HOT, DayOutlookPolicy.clothing(26.0))
-        assertEquals(ClothingLevel.WARM, DayOutlookPolicy.clothing(25.9))
-        assertEquals(ClothingLevel.COLD, DayOutlookPolicy.clothing(0.0))
     }
 
     @Test

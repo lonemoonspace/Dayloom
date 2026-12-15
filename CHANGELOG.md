@@ -25,6 +25,9 @@ looks it up literally.
   (translucent, same corners and text colour), with its top tinted by the sky right now, pale in light mode and deep in
   dark mode: light blue on a clear day, lavender at night, grey when overcast, grey-blue in rain, icy blue in snow. The
   temperature curve keeps the theme colour.
+- Clothing advice is gone: no "A warm coat and a scarf" pill on the weather card, and the weather line of the morning
+  brief and the Today summary is just the sky and the temperature (plus the umbrella reminder when rain is due). Tips
+  such as strong wind or icy roads stay.
 
 - 纪念日：在「设置 › 日历」里添加自己的日子，按公历或农历记（农历生日每年按农历日期重复，Google 日历做不到）。未来两周内的
   最多两条显示在页头日期下面，带周岁或周年和倒计时；当天那一行变红。生在闰月的，当年有闰月就在闰月过，没有就在平月过；
@@ -38,6 +41,8 @@ looks it up literally.
   Open-Meteo（无需 Key；只发送家的坐标，精确到约一公里，而且只在那几周或你打开织毯之后才发）。
 - 天气卡不再是整块主题色。它现在和其他卡片一样（半透明、同样的圆角和文字色），只是顶部按此刻的天空染一层颜色，浅色时很淡、
   深色时很深：晴天淡蓝、夜里淡紫、阴天灰、雨天灰蓝、雪天冰蓝。温度曲线仍用主题色。
+- 去掉了穿衣建议：天气卡上不再有「厚外套，加条围巾」这类胶囊，早间简报和「今天」里的天气一行只说天气和气温（要下雨时仍提醒
+  带伞）。大风、路滑这类提示保留。
 
 ## 0.3.4
 

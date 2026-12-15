@@ -76,7 +76,6 @@ import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.weather.data.WeatherParams
-import io.github.lonemoonspace.dayloom.feature.weather.domain.ClothingLevel
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DailyForecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DailyForecastBuilder
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DayOutlook
@@ -105,9 +104,9 @@ import kotlin.math.roundToInt
 /**
  * The weather card for Home, a card like the others whose top is tinted by the sky right now (clear day, night, overcast,
  * rain, snow): the weather now, the day's temperature curve with rain bars (today, or tomorrow from the evening on), one row
- * of advice pills for rain, clothing and tips, and the next four days.
+ * of advice pills for rain and tips, and the next four days.
  * 家所在地的天气卡，和其他卡片一样，只是顶部按此刻的天空染色（晴天、夜里、阴天、雨天、雪天）：现在的天气、这一天（今天；
- * 入夜后为明天）的温度曲线与雨量柱、一行降雨、穿衣与提示的建议胶囊，以及之后四天。
+ * 入夜后为明天）的温度曲线与雨量柱、一行降雨与提示的建议胶囊，以及之后四天。
  */
 @Composable
 internal fun WeatherCard(
@@ -298,7 +297,6 @@ private fun AdvicePills(outlook: DayOutlook, amountsInChart: Boolean) {
         } else {
             HeroPill(stringResource(R.string.weather_no_rain))
         }
-        HeroPill(stringResource(clothingText(outlook.clothing)))
         // The rain pill already says to take an umbrella. / 雨的那颗胶囊已经说了要带伞。
         outlook.tips.filterNot { it == WeatherTip.UMBRELLA && wet }.forEach { tip ->
             HeroPill(stringResource(tipText(tip)), strong = tip in WARNING_TIPS)
@@ -665,16 +663,6 @@ private fun WeatherIcon.drawable(): Int = when (this) {
     WeatherIcon.SLEET -> R.drawable.ic_wx_sleet
     WeatherIcon.SNOW -> R.drawable.ic_wx_snow
     WeatherIcon.THUNDER -> R.drawable.ic_wx_thunder
-}
-
-@StringRes
-internal fun clothingText(level: ClothingLevel): Int = when (level) {
-    ClothingLevel.HOT -> R.string.weather_clothing_hot
-    ClothingLevel.WARM -> R.string.weather_clothing_warm
-    ClothingLevel.MILD -> R.string.weather_clothing_mild
-    ClothingLevel.COOL -> R.string.weather_clothing_cool
-    ClothingLevel.COLD -> R.string.weather_clothing_cold
-    ClothingLevel.FREEZING -> R.string.weather_clothing_freezing
 }
 
 @StringRes

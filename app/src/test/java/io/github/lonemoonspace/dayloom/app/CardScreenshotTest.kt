@@ -289,7 +289,7 @@ class CardScreenshotTest {
         // 天气、火车、路况和到期提醒模块各自给出的早间简报那一行。
         val lines = listOf(
             WarningText.line(windWarning, now),
-            UiText.Res(R.string.weather_brief_umbrella, listOf(UiText.Res(R.string.weather_partly_cloudy), 6, UiText.Res(R.string.weather_clothing_cold))),
+            UiText.Res(R.string.weather_brief_umbrella, listOf(UiText.Res(R.string.weather_partly_cloudy), 6)),
             UiText.Res(R.string.transit_brief, listOf("L1", UiText.Time(LocalTime.of(8, 24)), UiText.Plural(R.plurals.transit_late, 6))),
             UiText.Res(R.string.traffic_brief, listOf("Nordby", UiText.Plural(R.plurals.traffic_minutes, 26), UiText.Res(R.string.traffic_slight))),
             UiText.Res(R.string.reminders_notify_tomorrow, listOf("Monthly ticket")),
@@ -386,7 +386,7 @@ class CardScreenshotTest {
     @Config(qualifiers = "w384dp-h2400dp-xhdpi")
     fun `home page`() {
         val summary = listOf(
-            UiText.Res(R.string.weather_brief_umbrella, listOf(UiText.Res(R.string.weather_partly_cloudy), 6, UiText.Res(R.string.weather_clothing_cold))),
+            UiText.Res(R.string.weather_brief_umbrella, listOf(UiText.Res(R.string.weather_partly_cloudy), 6)),
             UiText.Res(R.string.transit_brief, listOf("L1", UiText.Time(LocalTime.of(8, 24)), UiText.Plural(R.plurals.transit_late, 6))),
             UiText.Res(R.string.reminders_notify_tomorrow, listOf("Monthly ticket")),
         )

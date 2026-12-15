@@ -39,12 +39,6 @@
     <string name="weather_day_rain_chance">%1$d%%</string>
     <string name="weather_day_rain_chance_description">Chance of rain %1$d%%</string>
     <string name="weather_no_rain">No rain expected</string>
-    <string name="weather_clothing_hot">Short sleeves and breathable clothes</string>
-    <string name="weather_clothing_warm">T-shirt, maybe a thin layer</string>
-    <string name="weather_clothing_mild">Long sleeves or a light jacket</string>
-    <string name="weather_clothing_cool">A jacket or a jumper</string>
-    <string name="weather_clothing_cold">A warm coat and a scarf</string>
-    <string name="weather_clothing_freezing">Down jacket, hat and gloves</string>
     <string name="weather_tip_thunder">Thunder possible</string>
     <string name="weather_tip_heavy_rain">Heavy rain</string>
     <string name="weather_tip_heavy_snow">Heavy snow</string>
@@ -102,9 +96,8 @@
     <string name="weather_polar_night_until">sun returns %1$s</string>
     <string name="weather_midnight_sun">Midnight sun</string>
     <string name="weather_midnight_sun_until">first sunset %1$s</string>
-    <string name="weather_brief_short">%1$s, %2$d°</string>
-    <string name="weather_brief">%1$s, %2$d° · %3$s</string>
-    <string name="weather_brief_umbrella">%1$s, %2$d° · %3$s · rain later, take an umbrella</string>
+    <string name="weather_brief">%1$s, %2$d°</string>
+    <string name="weather_brief_umbrella">%1$s, %2$d° · rain later, take an umbrella</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_fair">Fair</string>
     <string name="weather_partly_cloudy">Partly cloudy</string>

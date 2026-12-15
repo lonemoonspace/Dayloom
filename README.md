@@ -18,7 +18,7 @@
   <a href="https://github.com/lonemoonspace/Dayloom/releases/latest"><img src="https://img.shields.io/badge/Download%20the%20APK-F6B73C?style=for-the-badge&logo=android&logoColor=1E4E5F&labelColor=F6B73C" height="40" alt="Download the APK"></a>
 </p>
 
-Dayloom weaves the things you check every morning into one quiet page: the weather and what to wear, your train or bus
+Dayloom weaves the things you check every morning into one quiet page: the weather and when it will rain, your train or bus
 and whether it is late, the drive to work, today's to-dos, what expires soon, the date in two calendars, your team's
 next match and the news you follow. Every part is a module you can switch on or off, and the whole app speaks English
 and Chinese.
@@ -27,7 +27,7 @@ and Chinese.
 
 <table>
   <tr>
-    <td width="33%" valign="top"><img src="docs/readme/tile-weather.svg" width="44" alt=""><br><b>Weather</b><br><sub>MET Norway forecast, when the rain comes, what to wear, and each day's chance of rain.</sub></td>
+    <td width="33%" valign="top"><img src="docs/readme/tile-weather.svg" width="44" alt=""><br><b>Weather</b><br><sub>MET Norway forecast, when the rain comes, warnings and daylight, and each day's chance of rain.</sub></td>
     <td width="33%" valign="top"><img src="docs/readme/tile-train.svg" width="44" alt=""><br><b>Train and bus commutes</b><br><sub>Live Entur departures to work and home, changes, platforms, and warnings when a late opposing train holds yours.</sub></td>
     <td width="33%" valign="top"><img src="docs/readme/tile-transit.svg" width="44" alt=""><br><b>Departure boards</b><br><sub>Your favourite stops with the next departures, delays and cancellations.</sub></td>
   </tr>

@@ -9,9 +9,6 @@ import kotlin.math.roundToInt
 /** Which day the weather card describes. / 天气卡片说的是哪一天。 */
 enum class OutlookDay { TODAY, TOMORROW }
 
-/** What to wear, from the coldest feels-like temperature of the day. / 穿什么，按当天最低的体感温度判断。 */
-enum class ClothingLevel { HOT, WARM, MILD, COOL, COLD, FREEZING }
-
 /**
  * Friendly tips, most important first. The UI maps each to one sentence.
  * 温馨提示，按重要性排序；界面把每一项映射为一句话。
@@ -45,7 +42,6 @@ data class DayOutlook(
     val maxWind: Double,
     val maxGust: Double?,
     val uvMax: Double?,
-    val clothing: ClothingLevel,
     val tips: List<WeatherTip>,
     /** Every hour of the window, for the temperature curve and rain bars. / 时间窗内的每个小时，用于温度曲线与雨量柱。 */
     val hours: List<HourWeather>,
@@ -124,7 +120,6 @@ object DayOutlookPolicy {
             maxWind = summary.maxWind,
             maxGust = summary.maxGust,
             uvMax = summary.uvMax,
-            clothing = clothing(summary.feelsMin),
             tips = tips(summary),
             hours = hours.map { (t, p) -> HourWeather(t, p.symbol1h, p.temperature, p.precipMm) },
         )
@@ -133,19 +128,6 @@ object DayOutlookPolicy {
     /** The hours labelled under the chart: every [TIMELINE_STEP_HOURS] hours from 06:00. / 图表下方标注的钟点：从 06:00 起每 [TIMELINE_STEP_HOURS] 小时一个。 */
     fun ticks(hours: List<HourWeather>): List<HourWeather> =
         hours.filter { (it.time.hour - DAY_START_HOUR) % TIMELINE_STEP_HOURS == 0L }
-
-    /**
-     * People dress for the coldest part of the day they are out in, so the lowest feels-like temperature decides.
-     * 人们按出门时最冷的时段穿衣，所以由最低体感温度决定。
-     */
-    fun clothing(feelsLike: Double): ClothingLevel = when {
-        feelsLike >= 26 -> ClothingLevel.HOT
-        feelsLike >= 20 -> ClothingLevel.WARM
-        feelsLike >= 14 -> ClothingLevel.MILD
-        feelsLike >= 7 -> ClothingLevel.COOL
-        feelsLike >= 0 -> ClothingLevel.COLD
-        else -> ClothingLevel.FREEZING
-    }
 
     internal data class Summary(
         val symbols: List<String>,

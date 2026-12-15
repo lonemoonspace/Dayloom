@@ -34,12 +34,6 @@
     <string name="weather_day_rain_chance">%1$d%%</string>
     <string name="weather_day_rain_chance_description">降水概率 %1$d%%</string>
     <string name="weather_no_rain">预计无雨</string>
-    <string name="weather_clothing_hot">短袖、透气的衣服</string>
-    <string name="weather_clothing_warm">T 恤，可备一件薄外套</string>
-    <string name="weather_clothing_mild">长袖或薄外套</string>
-    <string name="weather_clothing_cool">夹克或毛衣</string>
-    <string name="weather_clothing_cold">厚外套，加条围巾</string>
-    <string name="weather_clothing_freezing">羽绒服、帽子和手套</string>
     <string name="weather_tip_thunder">可能有雷暴</string>
     <string name="weather_tip_heavy_rain">雨势较大</string>
     <string name="weather_tip_heavy_snow">雪势较大</string>
@@ -97,9 +91,8 @@
     <string name="weather_polar_night_until">%1$s 太阳回来</string>
     <string name="weather_midnight_sun">极昼</string>
     <string name="weather_midnight_sun_until">%1$s 起有日落</string>
-    <string name="weather_brief_short">%1$s，%2$d°</string>
-    <string name="weather_brief">%1$s，%2$d° · %3$s</string>
-    <string name="weather_brief_umbrella">%1$s，%2$d° · %3$s · 稍后有雨，记得带伞</string>
+    <string name="weather_brief">%1$s，%2$d°</string>
+    <string name="weather_brief_umbrella">%1$s，%2$d° · 稍后有雨，记得带伞</string>
     <string name="weather_clear">晴</string>
     <string name="weather_fair">少云</string>
     <string name="weather_partly_cloudy">多云</string>

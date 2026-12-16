@@ -1,6 +1,5 @@
 package io.github.lonemoonspace.dayloom.feature.weather
 
-import io.github.lonemoonspace.dayloom.feature.weather.domain.ClothingLevel
 import io.github.lonemoonspace.dayloom.feature.weather.domain.Forecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherBrief
@@ -33,9 +32,9 @@ class WeatherBriefPolicyTest {
     )
 
     @Test
-    fun `current reading, rounded, with what to wear`() {
+    fun `current reading, rounded`() {
         assertEquals(
-            WeatherBrief(WeatherCondition.PARTLY_CLOUDY, 8, umbrella = false, clothing = ClothingLevel.COOL),
+            WeatherBrief(WeatherCondition.PARTLY_CLOUDY, 8, umbrella = false),
             WeatherBriefPolicy.brief(forecast(), now),
         )
     }

@@ -18,7 +18,7 @@
   <a href="https://github.com/lonemoonspace/Dayloom/releases/latest"><img src="https://img.shields.io/badge/Download%20the%20APK-F6B73C?style=for-the-badge&logo=android&logoColor=1E4E5F&labelColor=F6B73C" height="40" alt="Download the APK"></a>
 </p>
 
-Dayloom weaves the things you check every morning into one quiet page: the weather and what to wear, your train or bus
+Dayloom weaves the things you check every morning into one quiet page: the weather and when it will rain, your train or bus
 and whether it is late, the drive to work, today's to-dos, what expires soon, the date in two calendars, your team's
 next match and the news you follow. Every part is a module you can switch on or off, and the whole app speaks English
 and Chinese.
@@ -27,7 +27,7 @@ and Chinese.
 
 <table>
   <tr>
-    <td width="33%" valign="top"><img src="docs/readme/tile-weather.svg" width="44" alt=""><br><b>Weather</b><br><sub>MET Norway forecast, when the rain comes, what to wear, and each day's chance of rain.</sub></td>
+    <td width="33%" valign="top"><img src="docs/readme/tile-weather.svg" width="44" alt=""><br><b>Weather</b><br><sub>MET Norway forecast, when the rain comes, warnings and daylight, and each day's chance of rain.</sub></td>
     <td width="33%" valign="top"><img src="docs/readme/tile-train.svg" width="44" alt=""><br><b>Train and bus commutes</b><br><sub>Live Entur departures to work and home, changes, platforms, and warnings when a late opposing train holds yours.</sub></td>
     <td width="33%" valign="top"><img src="docs/readme/tile-transit.svg" width="44" alt=""><br><b>Departure boards</b><br><sub>Your favourite stops with the next departures, delays and cancellations.</sub></td>
   </tr>
@@ -43,13 +43,15 @@ and Chinese.
   </tr>
 </table>
 
-Above the cards, a few lines under **Today** sum up the day, and the same lines can arrive as a morning notification.
+A morning notification can sum up the day in a few lines.
+Around New Year a **temperature blanket** joins the cards: the year at Home woven day by day, one thread per day, dyed by
+that day's mean temperature.
 Cards can be reordered, themes change the colours, and a woven background runs behind it all.
 
 ## A closer look
 
 <p align="center">
-  <img src="docs/readme/cards-en.png" width="100%" alt="The home cards: weather with an hourly curve and the next days, the Today summary, expiry reminders, a train commute with a late opposing train, a departure board, traffic, to-dos and news">
+  <img src="docs/readme/cards-en.png" width="100%" alt="The home cards: weather with an hourly curve and the next days, expiry reminders, a train commute with a late opposing train, a departure board, traffic, to-dos and news">
 </p>
 
 <p align="center"><sub>Drawn from sample data by <code>CardScreenshotTest</code>, so these pictures follow every layout change.
@@ -82,6 +84,7 @@ Signed builds come only from this repository's GitHub Actions.
 | Place search | Entur, [OpenStreetMap Nominatim](https://nominatim.org/), or Google Places with your key |
 | Traffic | Google Routes API with your key |
 | Football | [football-data.org](https://www.football-data.org/) with your key |
+| Temperature blanket | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) |
 | Lunar calendar | [lunar-java](https://github.com/6tail/lunar-java) (MIT) |
 
 <details>

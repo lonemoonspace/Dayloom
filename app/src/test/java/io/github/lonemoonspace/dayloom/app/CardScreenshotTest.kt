@@ -18,15 +18,16 @@ import io.github.lonemoonspace.dayloom.feature.calendar.domain.HolidayCountry
 import io.github.lonemoonspace.dayloom.feature.calendar.ui.CalendarHeader
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.lonemoonspace.dayloom.R
-import io.github.lonemoonspace.dayloom.app.home.TodaySummary
 import io.github.lonemoonspace.dayloom.app.settings.ModuleStatus
 import io.github.lonemoonspace.dayloom.app.settings.ModuleToggle
 import io.github.lonemoonspace.dayloom.app.settings.SettingsPage
@@ -41,6 +42,9 @@ import io.github.lonemoonspace.dayloom.core.time.FixedClock
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.theme.DayloomTheme
 import io.github.lonemoonspace.dayloom.core.ui.theme.ThemePreset
+import io.github.lonemoonspace.dayloom.feature.blanket.domain.YearTemps
+import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketCard
+import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketYear
 import io.github.lonemoonspace.dayloom.feature.calendar.CalendarModule
 import io.github.lonemoonspace.dayloom.feature.football.FootballModule
 import io.github.lonemoonspace.dayloom.feature.news.NewsModule
@@ -52,7 +56,6 @@ import io.github.lonemoonspace.dayloom.feature.transit.DeparturesModule
 import io.github.lonemoonspace.dayloom.feature.transit.TrainModule
 import io.github.lonemoonspace.dayloom.feature.weather.WeatherModule
 import io.github.lonemoonspace.dayloom.feature.weather.data.WeatherParams
-import io.github.lonemoonspace.dayloom.feature.weather.domain.WarningText
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherWarning
 import io.github.lonemoonspace.dayloom.feature.news.domain.SyncSummary
 import io.github.lonemoonspace.dayloom.feature.news.ui.NewsCard
@@ -83,11 +86,12 @@ import io.github.lonemoonspace.dayloom.feature.transit.ui.CommuteCard
 import io.github.lonemoonspace.dayloom.feature.weather.domain.Forecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.ui.WeatherCard
-import java.time.LocalTime
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.sin
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -277,20 +281,6 @@ class CardScreenshotTest {
     }
 
     @Test
-    fun `home summary`() {
-        // The morning brief's lines as the weather, train, traffic and reminders modules word them.
-        // 天气、火车、路况和到期提醒模块各自给出的早间简报那一行。
-        val lines = listOf(
-            WarningText.line(windWarning, now),
-            UiText.Res(R.string.weather_brief_umbrella, listOf(UiText.Res(R.string.weather_partly_cloudy), 6, UiText.Res(R.string.weather_clothing_cold))),
-            UiText.Res(R.string.transit_brief, listOf("L1", UiText.Time(LocalTime.of(8, 24)), UiText.Plural(R.plurals.transit_late, 6))),
-            UiText.Res(R.string.traffic_brief, listOf("Nordby", UiText.Plural(R.plurals.traffic_minutes, 26), UiText.Res(R.string.traffic_slight))),
-            UiText.Res(R.string.reminders_notify_tomorrow, listOf("Monthly ticket")),
-        )
-        shots("home-summary", variants = listOf("en", "zh")) { TodaySummary(lines) }
-    }
-
-    @Test
     fun `traffic card`() {
         val status = TrafficStatus(durationSec = 1_560, staticDurationSec = 1_260, delaySec = 300, distanceMeters = 23_400, level = TrafficLevel.SLIGHT, direction = Direction.TO_WORK)
         val home = Place(id = Place.HOME, name = "Lindvik", lat = 60.0, lon = 10.0)
@@ -338,6 +328,32 @@ class CardScreenshotTest {
             ),
         )
 
+    /**
+     * A made-up year: a seasonal swing from about −4 °C in January to 18 °C in July with some day-to-day wobble, woven to
+     * 9 December, so every band and the bare warp at the end all show.
+     * 虚构的一年：从一月约 −4 °C 到七月 18 °C 的季节起伏，加上一些逐日波动，织到 12 月 9 日，于是每个色档和末尾露出的经线都看得到。
+     */
+    private val blanketYear = YearTemps(
+        year = 2026,
+        means = List(LocalDate.of(2026, 12, 9).dayOfYear) { i ->
+            val season = 7.0 - 11.0 * cos(2 * PI * (i - 20) / 365.0)
+            Math.round((season + 4.0 * sin(i * 1.7) + 2.5 * sin(i * 0.37)) * 10.0) / 10.0
+        },
+        archivedDays = LocalDate.of(2026, 12, 3).dayOfYear,
+    )
+
+    @Test
+    fun `blanket card`() {
+        shots("blanket") { BlanketCard(snapshot(blanketYear), null, { _, _ -> false }) {} }
+    }
+
+    /** The whole year as the sheet shows it. / 面板里显示的全年。 */
+    @Test
+    @Config(qualifiers = "w384dp-h760dp-xhdpi")
+    fun `blanket year`() {
+        shots("blanket-year", variants = listOf("en", "zh")) { BlanketYear(snapshot(blanketYear), null, placeLabel = stringResource(R.string.place_home)) }
+    }
+
     @Test
     fun `todo card`() {
         shots("todo") { TodoCard(flowOf(todos)) {} }
@@ -352,17 +368,17 @@ class CardScreenshotTest {
     @Test
     @Config(qualifiers = "w384dp-h2400dp-xhdpi")
     fun `home page`() {
-        val summary = listOf(
-            UiText.Res(R.string.weather_brief_umbrella, listOf(UiText.Res(R.string.weather_partly_cloudy), 6, UiText.Res(R.string.weather_clothing_cold))),
-            UiText.Res(R.string.transit_brief, listOf("L1", UiText.Time(LocalTime.of(8, 24)), UiText.Plural(R.plurals.transit_late, 6))),
-            UiText.Res(R.string.reminders_notify_tomorrow, listOf("Monthly ticket")),
-        )
         val forecast = forecast()
         for ((variant, file) in listOf("en" to "home-en", "zh" to "home-zh", "zh-night" to "home-zh-dark")) {
             shot(variant, "../docs/screenshots/$file.png") {
                 val scheme = MaterialTheme.colorScheme
                 val dark = scheme.background.luminance() < 0.5f
-                CompositionLocalProvider(LocalAppSurfaces provides MaterialTheme.appSurfaces.overWeave()) {
+                // The app's Scaffold gives the page its text colour; do the same so nothing on the dark page falls back to black.
+                // App 里的 Scaffold 会给页面设置文字颜色；这里照做，深色页面上就不会有文字退回成黑色。
+                CompositionLocalProvider(
+                    LocalAppSurfaces provides MaterialTheme.appSurfaces.overWeave(),
+                    LocalContentColor provides scheme.onBackground,
+                ) {
                     Column(
                         Modifier
                             .background(scheme.background)
@@ -370,7 +386,6 @@ class CardScreenshotTest {
                             .padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        TodaySummary(summary)
                         CalendarHeader(showLunar = true, countries = setOf(HolidayCountry.CN, HolidayCountry.NO), anniversaries = emptyList(), lunar = LunarJavaProvider())
                         WeatherCard(snapshot(forecast), null, { _, _ -> false }, coordinates = sunSpot)
                         TrainCard()
@@ -454,7 +469,6 @@ class CardScreenshotTest {
                 onMorningBriefTime = {},
                 onThemePreset = {},
                 onWeaveBackground = {},
-                onHomeSummary = {},
             )
         }
     }

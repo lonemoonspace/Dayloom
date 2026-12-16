@@ -156,7 +156,6 @@ fun SettingsPageScreen(
     onMorningBriefTime: (Int) -> Unit,
     onThemePreset: (String) -> Unit,
     onWeaveBackground: (Boolean) -> Unit,
-    onHomeSummary: (Boolean) -> Unit,
     sharedData: @Composable () -> Unit = {},
 ) {
     LazyColumn(
@@ -167,16 +166,6 @@ fun SettingsPageScreen(
         when (page) {
             SettingsPage.APPEARANCE -> {
                 item(key = "theme") { ThemeCard(state.themePreset, onThemePreset, state.weaveBackground, onWeaveBackground) }
-                item(key = "home") {
-                    InfoCard(title = stringResource(R.string.settings_home)) {
-                        SwitchRow(
-                            label = stringResource(R.string.home_summary_switch),
-                            checked = state.homeSummary,
-                            onCheckedChange = onHomeSummary,
-                            summary = stringResource(R.string.home_summary_switch_summary),
-                        )
-                    }
-                }
             }
             SettingsPage.LANGUAGE -> {
                 item(key = "language") { LanguageCard(state.language, onLanguage) }
@@ -589,6 +578,7 @@ private fun AboutDialog(page: AboutPage, onDismiss: () -> Unit) {
             R.string.about_source_google,
             R.string.about_source_football,
             R.string.about_source_news,
+            R.string.about_source_blanket,
             R.string.about_source_lunar,
         ).map { stringResource(it) }.joinToString("\n\n")
         AboutPage.PRIVACY -> stringResource(R.string.about_privacy_body)

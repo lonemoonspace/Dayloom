@@ -71,10 +71,11 @@ import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
+import io.github.lonemoonspace.dayloom.core.ui.theme.CARD_BORDER_WIDTH
+import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.weather.data.WeatherParams
-import io.github.lonemoonspace.dayloom.feature.weather.domain.ClothingLevel
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DailyForecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DailyForecastBuilder
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DayOutlook
@@ -83,6 +84,7 @@ import io.github.lonemoonspace.dayloom.feature.weather.domain.Daylight
 import io.github.lonemoonspace.dayloom.feature.weather.domain.Forecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.domain.OutlookDay
+import io.github.lonemoonspace.dayloom.feature.weather.domain.SkyTone
 import io.github.lonemoonspace.dayloom.feature.weather.domain.SunDay
 import io.github.lonemoonspace.dayloom.feature.weather.domain.SunPolicy
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WarningLevel
@@ -100,11 +102,11 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * The weather card for Home, one block in the theme's primary colour (the same on every day, whatever the weather): the
- * weather now, the day's temperature curve with rain bars (today, or tomorrow from the evening on), one row of advice
- * pills for rain, clothing and tips, and the next four days.
- * 家所在地的天气卡，一整块主题主色（不随天气变色）：现在的天气、这一天（今天；入夜后为明天）的温度曲线与雨量柱、
- * 一行降雨、穿衣与提示的建议胶囊，以及之后四天。
+ * The weather card for Home, a card like the others whose top is tinted by the sky right now (clear day, night, overcast,
+ * rain, snow): the weather now, the day's temperature curve with rain bars (today, or tomorrow from the evening on), one row
+ * of advice pills for rain and tips, and the next four days.
+ * 家所在地的天气卡，和其他卡片一样，只是顶部按此刻的天空染色（晴天、夜里、阴天、雨天、雪天）：现在的天气、这一天（今天；
+ * 入夜后为明天）的温度曲线与雨量柱、一行降雨与提示的建议胶囊，以及之后四天。
  */
 @Composable
 internal fun WeatherCard(
@@ -141,14 +143,17 @@ internal fun WeatherCard(
     val strip = remember(forecast, stripStart, now.zone) {
         DailyForecastBuilder.build(forecast.points, stripStart, now.zone, days = STRIP_DAYS)
     }
-    val colors = heroColors()
-    CompositionLocalProvider(LocalContentColor provides colors.content) {
+    val tint = skyTint(WeatherSymbolPolicy.sky(current.symbol))
+    val surfaces = MaterialTheme.appSurfaces
+    val shape = MaterialTheme.shapes.medium
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
-                .background(Brush.linearGradient(listOf(colors.container, lerp(colors.container, Color.Black, GRADIENT_DARKEN))))
-                .border(0.5.dp, colors.content.copy(alpha = 0.22f), MaterialTheme.shapes.large)
+                .clip(shape)
+                // The sky at the top fades into the same fill as every other card. / 顶部的天色渐渐过渡成与其他卡片相同的底色。
+                .background(Brush.verticalGradient(listOf(tint.copy(alpha = SKY_ALPHA), surfaces.card)))
+                .then(if (surfaces.cardBorder != Color.Transparent) Modifier.border(CARD_BORDER_WIDTH, surfaces.cardBorder, shape) else Modifier)
                 .animateContentSize()
                 .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
         ) {
@@ -197,17 +202,21 @@ internal fun WeatherCard(
     }
 }
 
-private data class HeroColors(val container: Color, val content: Color)
-
 /**
- * The wallpaper's primary in light mode, its primary container in dark mode, so the card is the brightest block on the
- * page in both and its text keeps the scheme's own contrast pair.
- * 浅色时用壁纸主色，深色时用主色容器色，两种模式下这张卡都是页面上最醒目的一块，文字沿用配色自带的对比色。
+ * The card is tinted by the sky it describes rather than by the theme, kept pale in light mode and deep in dark mode so it
+ * sits among the other cards instead of outshining them; the temperature curve carries the theme colour.
+ * 卡片按所描述的天空着色，而不是按主题色；浅色时压得很淡、深色时压得很深，和其他卡片站在一起而不是盖过它们；温度曲线用主题色。
  */
 @Composable
-private fun heroColors(): HeroColors {
-    val scheme = MaterialTheme.colorScheme
-    return if (isSystemInDarkTheme()) HeroColors(scheme.primaryContainer, scheme.onPrimaryContainer) else HeroColors(scheme.primary, scheme.onPrimary)
+private fun skyTint(sky: SkyTone): Color {
+    val dark = isSystemInDarkTheme()
+    return when (sky) {
+        SkyTone.DAY -> if (dark) Color(0xFF15334F) else Color(0xFFCDE4F8)
+        SkyTone.NIGHT -> if (dark) Color(0xFF181F3D) else Color(0xFFD6DAEE)
+        SkyTone.OVERCAST -> if (dark) Color(0xFF1D242D) else Color(0xFFDDE3EA)
+        SkyTone.RAIN -> if (dark) Color(0xFF17232F) else Color(0xFFD3DDE8)
+        SkyTone.SNOW -> if (dark) Color(0xFF1B2634) else Color(0xFFE4ECF5)
+    }
 }
 
 @Composable
@@ -288,7 +297,6 @@ private fun AdvicePills(outlook: DayOutlook, amountsInChart: Boolean) {
         } else {
             HeroPill(stringResource(R.string.weather_no_rain))
         }
-        HeroPill(stringResource(clothingText(outlook.clothing)))
         // The rain pill already says to take an umbrella. / 雨的那颗胶囊已经说了要带伞。
         outlook.tips.filterNot { it == WeatherTip.UMBRELLA && wet }.forEach { tip ->
             HeroPill(stringResource(tipText(tip)), strong = tip in WARNING_TIPS)
@@ -470,7 +478,7 @@ private fun rainAmounts(outlook: DayOutlook): List<String> = listOfNotNull(
 private fun DayChart(outlook: DayOutlook) {
     val hours = outlook.hours.filter { it.temperature != null }
     val content = LocalContentColor.current
-    val rainColor = lerp(content, RAIN_TINT, RAIN_TINT_AMOUNT)
+    val accent = MaterialTheme.colorScheme.primary
     val measurer = rememberTextMeasurer()
     val hourFormat = rememberPatternFormatter("HH")
     val time = rememberTimeFormatter()
@@ -545,17 +553,17 @@ private fun DayChart(outlook: DayOutlook) {
         drawPath(
             area,
             Brush.verticalGradient(
-                listOf(content.copy(alpha = 0.28f), content.copy(alpha = 0.02f)),
+                listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0.02f)),
                 startY = tempTop,
                 endY = tempBottom,
             ),
         )
-        drawPath(line, content, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(line, accent, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
         // High above its point; low too, unless it sits right next to the high. / 最高温标在点上方；最低温同样，除非紧挨着最高温。
         val highHour = hours[temps.indexOf(high)]
         val lowHour = hours[temps.indexOf(low)]
-        drawCircle(content, radius = 3.dp.toPx(), center = Offset(x(highHour.time), y(high)))
+        drawCircle(accent, radius = 3.dp.toPx(), center = Offset(x(highHour.time), y(high)))
         fun label(text: String, at: Offset, style: androidx.compose.ui.text.TextStyle, above: Boolean = true) {
             val layout = measurer.measure(text, style)
             val left = (at.x - layout.size.width / 2).coerceIn(0f, size.width - layout.size.width)
@@ -572,7 +580,7 @@ private fun DayChart(outlook: DayOutlook) {
         hours.filter { it.precipMm >= DayOutlookPolicy.UMBRELLA_MM }.forEach { h ->
             val height = (h.precipMm / maxRain * (rainBottom - rainTop)).toFloat().coerceAtLeast(2.dp.toPx())
             drawRoundRect(
-                color = rainColor,
+                color = RAIN_COLOR,
                 topLeft = Offset(x(h.time) - barWidth / 2, rainBottom - height),
                 size = Size(barWidth, height),
                 cornerRadius = CornerRadius(2.dp.toPx()),
@@ -658,16 +666,6 @@ private fun WeatherIcon.drawable(): Int = when (this) {
 }
 
 @StringRes
-internal fun clothingText(level: ClothingLevel): Int = when (level) {
-    ClothingLevel.HOT -> R.string.weather_clothing_hot
-    ClothingLevel.WARM -> R.string.weather_clothing_warm
-    ClothingLevel.MILD -> R.string.weather_clothing_mild
-    ClothingLevel.COOL -> R.string.weather_clothing_cool
-    ClothingLevel.COLD -> R.string.weather_clothing_cold
-    ClothingLevel.FREEZING -> R.string.weather_clothing_freezing
-}
-
-@StringRes
 private fun tipText(tip: WeatherTip): Int = when (tip) {
     WeatherTip.THUNDER -> R.string.weather_tip_thunder
     WeatherTip.HEAVY_RAIN -> R.string.weather_tip_heavy_rain
@@ -711,8 +709,11 @@ internal fun conditionText(condition: WeatherCondition): Int = when (condition) 
     WeatherCondition.UNKNOWN -> R.string.weather_unknown
 }
 
-/** How much darker the bottom-right corner is than the top-left. / 右下角比左上角暗多少。 */
-private const val GRADIENT_DARKEN = 0.22f
+/**
+ * The sky colour at the top edge; a little of the weave still shows through, as on the other cards.
+ * 顶边的天色不透明度；和其他卡片一样，仍能透出一点织纹。
+ */
+private const val SKY_ALPHA = 0.95f
 
 /** Fewer hours than this (late in the evening window) make no curve worth drawing. / 少于这么多小时（时间窗快结束时）画不出有意义的曲线。 */
 private const val MIN_CHART_HOURS = 3
@@ -727,9 +728,8 @@ private const val MIN_RANGE_C = 6.0
 /** An hour this wet fills the rain band; heavier hours rescale it. / 一小时达到这个雨量就占满雨量带；更大的雨会重新按比例缩放。 */
 private const val RAIN_SCALE_MM = 1.5
 
-/** Rain bars are the card's text colour pulled towards blue, so they read on any wallpaper colour. / 雨量柱是卡片文字色向蓝色偏移，任何壁纸色上都看得清。 */
-private val RAIN_TINT = Color(0xFF8AB4F8)
-private const val RAIN_TINT_AMOUNT = 0.55f
+/** One mid blue for rain bars, readable on every sky tint in light and dark. / 雨量柱统一用中蓝色，在浅色和深色的各种天色上都看得清。 */
+private val RAIN_COLOR = Color(0xFF5B9BE8)
 
 /** More rain spells than this do not fit one line. / 降雨时段超过这个数一行放不下。 */
 private const val MAX_SPELLS = 2

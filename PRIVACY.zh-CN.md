@@ -17,6 +17,7 @@ App 只联系你打开的模块对应的服务，并且只发送它需要的内�
 | 模块 | 服务 | 发送的内容 |
 |---|---|---|
 | 天气 | 挪威气象局（api.met.no） | 家的坐标，保留四位小数 |
+| 温度织毯 | Open-Meteo（open-meteo.com） | 家的坐标，保留两位小数（约一公里）；只在 12 月 20 日到 1 月 10 日之间，或你打开织毯之后 |
 | 公共交通 | Entur | 你选的站点；站点搜索里输入的文字 |
 | 地点 | 有 Key 时用 Google Places API，否则用 Entur 与 OpenStreetMap（Nominatim） | 地点搜索里输入的文字 |
 | 路况 | 用你的 Key 调 Google Routes API | 你选的两个地点的坐标 |

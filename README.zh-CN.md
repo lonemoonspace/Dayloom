@@ -18,14 +18,14 @@
   <a href="https://github.com/lonemoonspace/Dayloom/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20APK-F6B73C?style=for-the-badge&logo=android&logoColor=1E4E5F&labelColor=F6B73C" height="40" alt="下载 APK"></a>
 </p>
 
-织日把每天早上要看的几样东西织进一个安静的页面：天气和该穿什么，火车、公交准不准点，开车上班要多久，今天的待办，
+织日把每天早上要看的几样东西织进一个安静的页面：天气和几点下雨，火车、公交准不准点，开车上班要多久，今天的待办，
 快到期的证件，公历和农历的日子，主队的下一场比赛，还有你关注的新闻。每一项都是可以单独开关的模块，整个 App 中英双语。
 
 ## 一天的千丝万缕
 
 <table>
   <tr>
-    <td width="33%" valign="top"><img src="docs/readme/tile-weather.svg" width="44" alt=""><br><b>天气</b><br><sub>MET 挪威气象局预报，几点下雨、穿什么，以及每天的降水概率。</sub></td>
+    <td width="33%" valign="top"><img src="docs/readme/tile-weather.svg" width="44" alt=""><br><b>天气</b><br><sub>MET 挪威气象局预报，几点下雨、天气预警和日照，以及每天的降水概率。</sub></td>
     <td width="33%" valign="top"><img src="docs/readme/tile-train.svg" width="44" alt=""><br><b>火车与公交通勤</b><br><sub>Entur 实时班次，上班下班两个方向，换乘、站台，对向车晚点拖住你这班时也会提醒。</sub></td>
     <td width="33%" valign="top"><img src="docs/readme/tile-transit.svg" width="44" alt=""><br><b>发车板</b><br><sub>收藏的站点，接下来的班次、晚点和取消一目了然。</sub></td>
   </tr>
@@ -41,12 +41,13 @@
   </tr>
 </table>
 
-卡片上方「今天」下面几行字概括这一天，同样的内容也可以每天早上以通知送达。卡片可以拖动排序，主题可以换颜色，背景是一层织纹。
+每天早上可以收到一条通知，用几行字概括这一天。卡片可以拖动排序，主题可以换颜色，背景是一层织纹。
+年底年初还会多一张**温度织毯**：把家所在位置的这一年按天织出来，每天一根线，按当天的平均气温染色。
 
 ## 细看
 
 <p align="center">
-  <img src="docs/readme/cards-zh.png" width="100%" alt="首页卡片：带逐时曲线和未来几天的天气、「今天」摘要、到期提醒、对向车晚点的火车通勤、发车板、路况、待办和新闻">
+  <img src="docs/readme/cards-zh.png" width="100%" alt="首页卡片：带逐时曲线和未来几天的天气、到期提醒、对向车晚点的火车通勤、发车板、路况、待办和新闻">
 </p>
 
 <p align="center"><sub>由 <code>CardScreenshotTest</code> 用示例数据画出，界面一改，这些图片跟着更新。
@@ -79,6 +80,7 @@
 | 地点搜索 | Entur、[OpenStreetMap Nominatim](https://nominatim.org/)，或用你的 Key 调 Google Places |
 | 路况 | 用你的 Key 调 Google Routes API |
 | 足球 | 用你的 Key 调 [football-data.org](https://www.football-data.org/) |
+| 温度织毯 | [Open-Meteo](https://open-meteo.com/)（CC BY 4.0） |
 | 农历 | [lunar-java](https://github.com/6tail/lunar-java)（MIT） |
 
 <details>

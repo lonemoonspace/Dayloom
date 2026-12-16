@@ -39,12 +39,6 @@
     <string name="weather_day_rain_chance">%1$d%%</string>
     <string name="weather_day_rain_chance_description">Chance of rain %1$d%%</string>
     <string name="weather_no_rain">No rain expected</string>
-    <string name="weather_clothing_hot">Short sleeves and breathable clothes</string>
-    <string name="weather_clothing_warm">T-shirt, maybe a thin layer</string>
-    <string name="weather_clothing_mild">Long sleeves or a light jacket</string>
-    <string name="weather_clothing_cool">A jacket or a jumper</string>
-    <string name="weather_clothing_cold">A warm coat and a scarf</string>
-    <string name="weather_clothing_freezing">Down jacket, hat and gloves</string>
     <string name="weather_tip_thunder">Thunder possible</string>
     <string name="weather_tip_heavy_rain">Heavy rain</string>
     <string name="weather_tip_heavy_snow">Heavy snow</string>
@@ -102,9 +96,8 @@
     <string name="weather_polar_night_until">sun returns %1$s</string>
     <string name="weather_midnight_sun">Midnight sun</string>
     <string name="weather_midnight_sun_until">first sunset %1$s</string>
-    <string name="weather_brief_short">%1$s, %2$d°</string>
-    <string name="weather_brief">%1$s, %2$d° · %3$s</string>
-    <string name="weather_brief_umbrella">%1$s, %2$d° · %3$s · rain later, take an umbrella</string>
+    <string name="weather_brief">%1$s, %2$d°</string>
+    <string name="weather_brief_umbrella">%1$s, %2$d° · rain later, take an umbrella</string>
     <string name="weather_clear">Clear</string>
     <string name="weather_fair">Fair</string>
     <string name="weather_partly_cloudy">Partly cloudy</string>
@@ -514,10 +507,6 @@
     <string name="home_move_down">Move down</string>
     <string name="home_drag_handle">Drag to reorder</string>
     <string name="home_empty_title">No modules turned on yet</string>
-    <string name="home_summary_title">Today</string>
-    <string name="settings_home">Home</string>
-    <string name="home_summary_switch">"Today" summary</string>
-    <string name="home_summary_switch_summary">A few lines above the cards: the same as the morning brief, as of now</string>
     <string name="home_empty_body">Turn on the modules you want in Settings.</string>
     <string name="home_open_settings">Open settings</string>
 
@@ -829,8 +818,9 @@
     <string name="about_source_google">Place search and traffic with your key: Google Maps Platform (Places API, Routes API), under Google\'s terms.</string>
     <string name="about_source_football">Football: football-data.org, with your own key, under its terms.</string>
     <string name="about_source_news">News: your own Miniflux server. AI summaries: the endpoint you configure.</string>
+    <string name="about_source_blanket">Temperature blanket: Open-Meteo.com (historical archive and forecast), under CC BY 4.0.</string>
     <string name="about_source_lunar">Lunar calendar and solar terms: computed on the phone with lunar-java (MIT).</string>
-    <string name="about_privacy_body">Dayloom has no server of its own and collects nothing: no analytics, no crash reports, no ads.\n\nYour settings, places and keys stay on this phone. There is no cloud backup; moving to a new phone copies your settings but not your keys, which are encrypted with this phone\'s Android Keystore.\n\nThe app only contacts the services of the modules you turn on, and sends each only what it needs: the coordinates of Home to MET Norway, your stops to Entur, what you type into place search to Google, or else to Entur and OpenStreetMap, your saved places to Google Routes, your team to football-data.org, and your token to your own Miniflux server. An article\'s text goes to your AI endpoint only when you tap Summarize.\n\nThe app asks for no location permission. It asks for the notification permission only when you turn on a notification.</string>
+    <string name="about_privacy_body">Dayloom has no server of its own and collects nothing: no analytics, no crash reports, no ads.\n\nYour settings, places and keys stay on this phone. There is no cloud backup; moving to a new phone copies your settings but not your keys, which are encrypted with this phone\'s Android Keystore.\n\nThe app only contacts the services of the modules you turn on, and sends each only what it needs: the coordinates of Home to MET Norway (and, rounded to about a kilometre, to Open-Meteo for the temperature blanket), your stops to Entur, what you type into place search to Google, or else to Entur and OpenStreetMap, your saved places to Google Routes, your team to football-data.org, and your token to your own Miniflux server. An article\'s text goes to your AI endpoint only when you tap Summarize.\n\nThe app asks for no location permission. It asks for the notification permission only when you turn on a notification.</string>
     <!-- To-do / 待办 -->
     <string name="todo_title">To-do</string>
     <string name="todo_summary">Things to do, with an optional due day</string>
@@ -866,5 +856,34 @@
     <plurals name="todo_keep_done">
         <item quantity="one">Done items are kept for %d day.</item>
         <item quantity="other">Done items are kept for %d days.</item>
+    </plurals>
+    <!-- Temperature blanket / 温度织毯 -->
+    <string name="blanket_title">Temperature blanket</string>
+    <string name="blanket_summary">The year\'s temperatures woven day by day, shown around New Year</string>
+    <string name="blanket_card_title">%1$d temperature blanket</string>
+    <string name="blanket_woven_to">Woven to %1$s</string>
+    <string name="blanket_finished">Finished</string>
+    <string name="blanket_see_year">See the whole year</string>
+    <string name="blanket_sheet_subtitle">%1$s · daily mean temperature</string>
+    <string name="blanket_tap_hint">Tap a day to see its date and temperature.</string>
+    <string name="blanket_day_temperature">%1$s · %2$s</string>
+    <string name="blanket_day_unwoven">%1$s · not woven yet</string>
+    <string name="blanket_day_missing">%1$s · no reading</string>
+    <string name="blanket_temperature">%1$.1f °C</string>
+    <string name="blanket_unit">°C</string>
+    <string name="blanket_stat_mean_year">Average for the year</string>
+    <string name="blanket_stat_mean_so_far">Average so far</string>
+    <string name="blanket_stat_coldest">Coldest day</string>
+    <string name="blanket_stat_warmest">Warmest day</string>
+    <string name="blanket_stat_frost">Days below zero</string>
+    <string name="blanket_legend_description">Colour key: a new colour every 5 °C, from dark blue below −10 °C to red at 25 °C and above</string>
+    <string name="blanket_attribution">Temperatures: Open-Meteo.com, under CC BY 4.0.</string>
+    <string name="blanket_setup_home">Home location</string>
+    <string name="blanket_off_season">shown from 20 December</string>
+    <string name="blanket_settings_body">From 20 December to 10 January, a card under the date shows the year woven day by day: one short thread per day, dyed by that day\'s mean temperature at Home, a new colour every 5 °C. Until 10 January it shows the year just finished. Temperatures come from Open-Meteo; only Home\'s coordinates, rounded to about a kilometre, are sent.</string>
+    <string name="blanket_open">Open the blanket</string>
+    <plurals name="blanket_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
     </plurals>
 </resources>

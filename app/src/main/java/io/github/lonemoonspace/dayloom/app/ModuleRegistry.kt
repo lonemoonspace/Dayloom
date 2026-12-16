@@ -1,6 +1,7 @@
 package io.github.lonemoonspace.dayloom.app
 
 import io.github.lonemoonspace.dayloom.core.module.FeatureModule
+import io.github.lonemoonspace.dayloom.feature.blanket.BlanketModule
 import io.github.lonemoonspace.dayloom.feature.calendar.CalendarModule
 import io.github.lonemoonspace.dayloom.feature.football.FootballModule
 import io.github.lonemoonspace.dayloom.feature.news.NewsModule
@@ -30,5 +31,6 @@ object ModuleRegistry {
         RemindersModule,
         FootballModule,
         NewsModule,
+        BlanketModule,
     ) + variantModules
 }

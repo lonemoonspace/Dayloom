@@ -1,5 +1,6 @@
 package io.github.lonemoonspace.dayloom.feature.weather
 
+import io.github.lonemoonspace.dayloom.feature.weather.domain.SkyTone
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherCondition
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherIcon
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherSymbolPolicy
@@ -58,6 +59,22 @@ class WeatherSymbolPolicyTest {
         assertEquals(WeatherIcon.PARTLY_NIGHT, WeatherSymbolPolicy.icon("fair_night"))
         assertEquals(WeatherIcon.PARTLY_DAY, WeatherSymbolPolicy.icon("partlycloudy_day"))
         assertEquals(WeatherIcon.RAIN, WeatherSymbolPolicy.icon("rainshowers_night"))
+    }
+
+    @Test
+    fun `the card's sky follows the icon`() {
+        assertEquals(SkyTone.DAY, WeatherSymbolPolicy.sky("fair_day"))
+        assertEquals(SkyTone.DAY, WeatherSymbolPolicy.sky("partlycloudy_polartwilight"))
+        assertEquals(SkyTone.NIGHT, WeatherSymbolPolicy.sky("clearsky_night"))
+        assertEquals("overcast has no night variant", SkyTone.OVERCAST, WeatherSymbolPolicy.sky("cloudy"))
+        assertEquals(SkyTone.OVERCAST, WeatherSymbolPolicy.sky("fog"))
+        assertEquals(SkyTone.RAIN, WeatherSymbolPolicy.sky("heavyrainshowersandthunder_night"))
+        assertEquals(SkyTone.SNOW, WeatherSymbolPolicy.sky("lightsleet"))
+        assertEquals("an unknown code is overcast, like its icon", SkyTone.OVERCAST, WeatherSymbolPolicy.sky("somethingnew_day"))
+        // Every MET code lands somewhere sensible: wet codes never get a dry sky. / 每个 MET 符号都有合理的天色：有降水的符号不会得到晴空。
+        metCodes.filter { "rain" in it || "sleet" in it || "snow" in it }.forEach {
+            assertEquals(it, true, WeatherSymbolPolicy.sky("${it}_day") in setOf(SkyTone.RAIN, SkyTone.SNOW))
+        }
     }
 
     @Test

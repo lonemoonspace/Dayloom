@@ -4,7 +4,7 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
-## Unreleased
+## 0.3.5
 
 - Birthdays and anniversaries: add your own days in Settings › Calendar, by Gregorian or lunar date (a lunar birthday
   comes round on its lunar date every year, which Google Calendar cannot do). Up to two within the next two weeks show
@@ -30,6 +30,8 @@ looks it up literally.
   icy roads stay.
 - The "Today" lines at the top of Home are gone, along with their switch in Settings › Appearance: they repeated the
   cards right below them. The same lines still come as the morning brief notification.
+- Build: Kotlin 2.5.0, Compose BOM 2026.12.00, Haze 2.2.0, lunar 1.7.9, KSP 2.3.15, Roborazzi 1.81.0, Gradle 9.9.4,
+  setup-gradle 6.5.0.
 
 - 纪念日：在「设置 › 日历」里添加自己的日子，按公历或农历记（农历生日每年按农历日期重复，Google 日历做不到）。未来两周内的
   最多两条显示在页头日期下面，带周岁或周年和倒计时；当天那一行变红。生在闰月的，当年有闰月就在闰月过，没有就在平月过；
@@ -45,6 +47,8 @@ looks it up literally.
 - 去掉了穿衣建议：天气卡上不再有「厚外套，加条围巾」这类胶囊，早间简报里的天气一行只说天气和气温（要下雨时仍提醒带伞）。
   大风、路滑这类提示保留。
 - 去掉了首页最上面的「今天」几行和「设置 › 外观」里它的开关：内容和下面的卡片重复。同样的几行仍会作为早间简报通知送达。
+- 构建：Kotlin 2.5.0、Compose BOM 2026.12.00、Haze 2.2.0、lunar 1.7.9、KSP 2.3.15、Roborazzi 1.81.0、Gradle 9.9.4、
+  setup-gradle 6.5.0。
 
 ## 0.3.4
 

@@ -172,6 +172,23 @@ object NewsSyncPolicy {
     fun isPlainHttp(text: String): Boolean = text.trim().startsWith("http://", ignoreCase = true)
 
     /**
+     * A link from a feed that may go to the browser: http or https with a host, else null. Feeds are written by others and
+     * other schemes are useless or harmful: opening a file:// link crashes the app, intent: and content:// links start
+     * whatever the feed chose. The scheme comes back lower case, since Android matches schemes exactly.
+     * 订阅源给的、可以交给浏览器的链接：带主机名的 http 或 https，否则为 null。订阅源是别人写的，其他协议要么没用、要么有害：
+     * 打开 file:// 链接会让 App 崩溃，intent: 与 content:// 会拉起订阅源指定的任何东西。协议转成小写，因为 Android 按字面匹配协议。
+     */
+    fun webLink(text: String): String? {
+        val link = text.trim()
+        val scheme = link.substringBefore("://", missingDelimiterValue = "").lowercase()
+        if (scheme != "http" && scheme != "https") return null
+        val rest = link.substring(scheme.length + "://".length)
+        val host = rest.substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@').substringBefore(':')
+        if (host.isBlank() || host.any { it.isWhitespace() }) return null
+        return "$scheme://$rest"
+    }
+
+    /**
      * Decodes numeric character references and the named ones feeds actually use, in one pass so `&amp;lt;` becomes `&lt;`
      * and not `<`. An unknown name is left as written.
      * 解码数字字符引用与订阅源常用的命名实体；一次扫描完成，所以 `&amp;lt;` 变成 `&lt;` 而不是 `<`。不认识的名字原样保留。

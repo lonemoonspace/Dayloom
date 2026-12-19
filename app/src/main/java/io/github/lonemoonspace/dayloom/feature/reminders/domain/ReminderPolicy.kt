@@ -19,7 +19,10 @@ data class ReminderItem(
     val id: String = "",
     val name: String = "",
     val until: String = "",
-    /** Warn from this many calendar days before the last day (3 = the last three days). / 截止日前多少个自然日开始提醒（3 = 最后三天）。 */
+    /**
+     * Warn from this many calendar days before the last day: 3 = from three days before it, as anniversaries count.
+     * 截止日前多少个自然日开始提醒：3 = 从截止日前三天开始，与纪念日的算法相同。
+     */
     val warnDays: Int = ReminderPolicy.DEFAULT_WARN_DAYS,
 )
 
@@ -33,7 +36,7 @@ object ReminderPolicy {
     enum class State {
         ACTIVE,
 
-        /** The last day is fewer than `warnDays` calendar days away and the item has not expired. / 截止日距今少于 `warnDays` 个自然日且尚未过期。 */
+        /** The last day is at most `warnDays` calendar days away and the item has not expired. / 截止日距今不超过 `warnDays` 个自然日且尚未过期。 */
         EXPIRING,
         EXPIRED,
     }
@@ -77,7 +80,7 @@ object ReminderPolicy {
         val state = when {
             // Valid during the whole last minute: at 23:59:30 an item until 23:59 has not expired. / 截止那一分钟内仍有效。
             now.truncatedTo(ChronoUnit.MINUTES).isAfter(until) -> State.EXPIRED
-            daysUntil < item.warnDays.coerceIn(WARN_DAYS_RANGE) -> State.EXPIRING
+            daysUntil <= item.warnDays.coerceIn(WARN_DAYS_RANGE) -> State.EXPIRING
             else -> State.ACTIVE
         }
         return Status(item, state, until, daysUntil)

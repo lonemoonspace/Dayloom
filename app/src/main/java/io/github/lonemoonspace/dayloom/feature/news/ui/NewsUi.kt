@@ -45,11 +45,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextOverflow
@@ -343,6 +345,21 @@ private fun moment(millis: Long, now: ZonedDateTime): String {
     return if (at.toLocalDate() == now.toLocalDate()) time else at.format(rememberPatternFormatter("MMMd")) + " " + time
 }
 
+/**
+ * Opens a link from a feed in the browser, only if it is http or https ([NewsSyncPolicy.webLink]); a link the system cannot
+ * open is dropped instead of crashing the app.
+ * 在浏览器里打开订阅源给的链接，只开 http 或 https（[NewsSyncPolicy.webLink]）；系统打不开的链接直接忽略，不让 App 崩溃。
+ */
+private fun UriHandler.openWebLink(url: String) {
+    val link = NewsSyncPolicy.webLink(url) ?: return
+    try {
+        openUri(link)
+    } catch (_: IllegalArgumentException) {
+        // Compose rethrows "no app can open this" as IllegalArgumentException; there is nothing to open with.
+        // 没有 App 能打开链接时，Compose 会抛出 IllegalArgumentException；此时什么也打不开，忽略即可。
+    }
+}
+
 @Composable
 private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boolean, canSummarize: Boolean, onClose: () -> Unit, actions: NewsActions) {
     val uri = LocalUriHandler.current
@@ -350,7 +367,14 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
     val scope = rememberCoroutineScope()
     var summarizing by remember(article.id) { mutableStateOf(false) }
     var summaryError by remember(article.id) { mutableStateOf<AppError?>(null) }
-    val content = remember(article.contentHtml) { AnnotatedString.fromHtml(article.contentHtml) }
+    // Links inside the text get the same check as the button. / 正文里的链接与按钮走同样的检查。
+    val content = remember(article.contentHtml, uri) {
+        AnnotatedString.fromHtml(
+            article.contentHtml,
+            linkInteractionListener = { annotation -> (annotation as? LinkAnnotation.Url)?.let { uri.openWebLink(it.url) } },
+        )
+    }
+    val link = remember(article.url) { NewsSyncPolicy.webLink(article.url) }
     // An excerpt asks for the full text once when opened; the text updates as soon as it is saved. / 只有摘要的文章打开时请求一次全文，保存后正文随即更新。
     val clock = LocalAppClock.current
     LaunchedEffect(article.id) { if (NewsSyncPolicy.fetchOnOpen(article, clock.now().toInstant().toEpochMilli())) actions.fetchFullText(article) }
@@ -373,16 +397,8 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
                 ).joinToString(" · "),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (article.url.isNotBlank()) {
-                    Button(onClick = {
-                        // Compose rethrows "no app can open this" as IllegalArgumentException; then there is nothing to open.
-                        // 没有 App 能打开链接时，Compose 会抛出 IllegalArgumentException；此时什么也打不开，忽略即可。
-                        try {
-                            uri.openUri(article.url)
-                        } catch (_: IllegalArgumentException) {
-                            // Nothing to open with. / 没有可以打开的 App。
-                        }
-                    }) { Text(stringResource(R.string.news_open_original)) }
+                if (link != null) {
+                    Button(onClick = { uri.openWebLink(link) }) { Text(stringResource(R.string.news_open_original)) }
                 }
                 TextButton(onClick = { actions.setStarred(article.id, !article.starred) }) {
                     Text(stringResource(if (article.starred) R.string.news_unstar else R.string.news_star))

@@ -128,6 +128,20 @@ class NewsSyncPolicyTest {
     }
 
     @Test
+    fun `only http and https links with a host may be opened`() {
+        assertEquals("https://news.example.org/a?b=1#c", NewsSyncPolicy.webLink(" https://news.example.org/a?b=1#c "))
+        assertEquals("http://news.example.org", NewsSyncPolicy.webLink("http://news.example.org"))
+        // Android matches schemes exactly, so the scheme is lower-cased. / Android 按字面匹配协议，所以协议转成小写。
+        assertEquals("https://News.example.org/A", NewsSyncPolicy.webLink("HTTPS://News.example.org/A"))
+        // Whatever else a feed carries stays closed; a file:// link would even crash the app. / 订阅源里的其他链接一律不打开；file:// 甚至会让 App 崩溃。
+        val closed = listOf(
+            "file:///sdcard/Download/x.apk", "content://media/external/file/1", "intent://scan/#Intent;scheme=zxing;end",
+            "javascript:alert(1)", "market://details?id=x", "/2026/12/relative", "https://", "https:///path", "https://?q", "", "   ",
+        )
+        for (link in closed) assertNull(link, NewsSyncPolicy.webLink(link))
+    }
+
+    @Test
     fun `plain text for the summarizer drops markup and scripts and is capped`() {
         val html = "<h1>Head</h1><p>One &amp; two<br>three</p><script>alert(1)</script><style>p{}</style>"
         assertEquals("Head\nOne & two\nthree", NewsSyncPolicy.plainText(html))

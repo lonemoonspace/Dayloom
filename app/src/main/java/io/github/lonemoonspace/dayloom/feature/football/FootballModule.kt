@@ -9,15 +9,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
@@ -243,9 +244,9 @@ private class FootballInstance(private val ctx: ModuleContext) : ModuleInstance 
     }
 
     /**
-     * The tab: fixtures, the table and the top scorers. While it is open the due sources are refreshed every minute, which
-     * during a match means a live score.
-     * 标签页：赛程、积分榜与射手榜。页面打开期间每分钟刷新到期的来源，比赛进行中即为实时比分。
+     * The tab: fixtures, the table and the top scorers. While it is open and the app is in the foreground the due sources are
+     * refreshed every minute, which during a match means a live score.
+     * 标签页：赛程、积分榜与射手榜。页面打开且 App 在前台时，每分钟刷新到期的来源，比赛进行中即为实时比分。
      */
     @Composable
     private fun Tab() {
@@ -255,19 +256,26 @@ private class FootballInstance(private val ctx: ModuleContext) : ModuleInstance 
         val scorersSnapshot by scorers.observe().collectAsStateWithLifecycle(initialValue = null)
         val status by ctx.coordinator.status.collectAsStateWithLifecycle()
         val now = rememberMinuteTick()
-        LaunchedEffect(Unit) {
-            var trigger = Trigger.AUTO
-            while (true) {
-                try {
-                    ctx.coordinator.refreshDue(setOf(matches.id, standings.id, scorers.id), trigger, daytime = false, throttleFailures = true)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Errors are in the coordinator's status and shown in the tab. / 错误记录在协调器状态里，标签页里会显示。
+        // The tab stays composed while the app is in the background, so polling stops with the app, as on Home; coming back
+        // starts with an ordinary refresh, as opening the tab does.
+        // App 切到后台后标签页仍在组合树里，所以轮询随 App 停止，与首页一致；回到前台时像打开标签页一样先做一次普通刷新。
+        val scope = rememberCoroutineScope()
+        LifecycleStartEffect(ctx.coordinator) {
+            val polling = scope.launch {
+                var trigger = Trigger.AUTO
+                while (true) {
+                    try {
+                        ctx.coordinator.refreshDue(setOf(matches.id, standings.id, scorers.id), trigger, daytime = false, throttleFailures = true)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Errors are in the coordinator's status and shown in the tab. / 错误记录在协调器状态里，标签页里会显示。
+                    }
+                    trigger = Trigger.LIVE_POLL
+                    delay(POLL_MS)
                 }
-                trigger = Trigger.LIVE_POLL
-                delay(POLL_MS)
             }
+            onStopOrDispose { polling.cancel() }
         }
         val s = settings ?: return
         if (s.team.id <= 0) {

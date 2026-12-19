@@ -61,6 +61,7 @@ import io.github.lonemoonspace.dayloom.app.settings.SettingsPageScreen
 import io.github.lonemoonspace.dayloom.app.settings.SettingsScreen
 import io.github.lonemoonspace.dayloom.app.settings.SettingsViewModel
 import io.github.lonemoonspace.dayloom.app.settings.SharedDataViewModel
+import io.github.lonemoonspace.dayloom.app.update.UpdateSection
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshCoordinator
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
 import io.github.lonemoonspace.dayloom.core.ui.CompactNavBar
@@ -75,6 +76,7 @@ import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.overWeave
 import io.github.lonemoonspace.dayloom.core.ui.theme.weaveBackground
 import io.github.lonemoonspace.dayloom.core.ui.theme.weaveColor
+import io.github.lonemoonspace.dayloom.core.update.UpdateState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -227,7 +229,16 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean) {
 
     val homeVm: HomeViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { HomeViewModel(graph.host.active, graph.appSettings, graph.coordinator, graph.clock) }
+            initializer {
+                HomeViewModel(
+                    graph.host.active,
+                    graph.appSettings,
+                    graph.coordinator,
+                    graph.clock,
+                    extraDue = graph.updates::dueIds,
+                    updateCard = graph.updates.homeCard,
+                )
+            }
         },
     )
     val homeState by homeVm.state.collectAsStateWithLifecycle()
@@ -359,18 +370,22 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean) {
                                     editing = reordering,
                                     onSaveOrder = homeVm::saveOrder,
                                     onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) },
+                                    currentVersion = graph.updates.currentVersion,
+                                    onDismissUpdate = graph.updates::dismiss,
                                 )
                             }
                         }
                         composable(Routes.SETTINGS) {
                             val state by settingsVm.state.collectAsStateWithLifecycle()
                             val places by sharedVm.placeList.collectAsStateWithLifecycle()
+                            val update by graph.updates.available.collectAsStateWithLifecycle(initialValue = null)
                             SettingsScreen(
                                 state = state,
                                 places = places,
                                 onOpenPage = { navController.navigate(Routes.settingsPage(it)) { launchSingleTop = true } },
                                 onOpenModule = { navController.navigate(Routes.settingsModule(it)) { launchSingleTop = true } },
                                 onModuleEnabled = settingsVm::setModuleEnabled,
+                                updateVersion = update?.version,
                             )
                         }
                         SettingsPage.entries.forEach { page ->
@@ -385,6 +400,17 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean) {
                                     onMorningBriefTime = settingsVm::setMorningBriefTime,
                                     onThemePreset = settingsVm::setThemePreset,
                                     onWeaveBackground = settingsVm::setWeaveBackground,
+                                    aboutUpdate = {
+                                        val updateState by graph.updates.state.collectAsStateWithLifecycle(initialValue = UpdateState.Unchecked)
+                                        val autoCheck by graph.updates.autoCheck.collectAsStateWithLifecycle(initialValue = true)
+                                        UpdateSection(
+                                            state = updateState,
+                                            autoCheck = autoCheck,
+                                            currentVersion = graph.updates.currentVersion,
+                                            onCheck = graph.updates::checkNow,
+                                            onAutoCheck = graph.updates::setAutoCheck,
+                                        )
+                                    },
                                 ) {
                                     val places by sharedVm.placeList.collectAsStateWithLifecycle()
                                     val editor by sharedVm.editor.collectAsStateWithLifecycle()

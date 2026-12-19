@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,9 +35,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
+import io.github.lonemoonspace.dayloom.app.update.UpdateCard
+import io.github.lonemoonspace.dayloom.app.update.UpdateSheet
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
+import io.github.lonemoonspace.dayloom.core.update.Release
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -52,30 +56,49 @@ fun HomeScreen(
     editing: Boolean,
     onSaveOrder: (List<String>) -> Unit,
     onOpenSettings: () -> Unit,
+    currentVersion: String = "",
+    onDismissUpdate: (String) -> Unit = {},
 ) {
     when {
         !state.loaded -> HomeSkeleton()
         // userOrder, not cards: a module whose card is only hidden for now is not an empty home. / 看 userOrder 而不是 cards：卡片只是暂时隐藏的模块不算首页为空。
         state.userOrder.isEmpty() -> EmptyHome(onOpenSettings)
         editing -> EditableCardList(state.userOrder, onSaveOrder)
-        else -> CardList(state.cards)
+        else -> CardList(state.cards, state.update, currentVersion, onDismissUpdate)
     }
 }
 
 private val ListPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
 
 @Composable
-private fun CardList(cards: List<HomeCardEntry>) {
+private fun CardList(cards: List<HomeCardEntry>, update: Release?, currentVersion: String, onDismissUpdate: (String) -> Unit) {
+    var showingUpdate by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = ListPadding.plusBars(top = true),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(cards, key = { it.key }) { entry ->
+        // The update card goes under the first card, which is usually the date header with the clock.
+        // 更新卡片放在第一张卡片下面，第一张通常是带时钟的日期页头。
+        items(cards.take(1), key = { it.key }) { entry ->
+            Box(Modifier.animateItem()) { entry.card.content() }
+        }
+        if (update != null) {
+            item(key = UPDATE_CARD_KEY) {
+                Box(Modifier.animateItem()) {
+                    UpdateCard(update, onOpen = { showingUpdate = true }, onDismiss = { onDismissUpdate(update.version) })
+                }
+            }
+        }
+        items(cards.drop(1), key = { it.key }) { entry ->
             Box(Modifier.animateItem()) { entry.card.content() }
         }
     }
+    if (showingUpdate && update != null) UpdateSheet(update, currentVersion) { showingUpdate = false }
 }
+
+/** Not a module card key (`<moduleId>.<card>`): no module is called "app". / 不是模块卡片的键（`<模块id>.<卡片>`）：没有模块叫「app」。 */
+private const val UPDATE_CARD_KEY = "app.update"
 
 @Composable
 private fun EditableCardList(cards: List<HomeCardEntry>, onSaveOrder: (List<String>) -> Unit) {

@@ -18,11 +18,14 @@ import io.github.lonemoonspace.dayloom.feature.calendar.domain.HolidayCountry
 import io.github.lonemoonspace.dayloom.feature.calendar.ui.CalendarHeader
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,6 +37,10 @@ import io.github.lonemoonspace.dayloom.app.settings.SettingsPage
 import io.github.lonemoonspace.dayloom.app.settings.SettingsPageScreen
 import io.github.lonemoonspace.dayloom.app.settings.SettingsScreen
 import io.github.lonemoonspace.dayloom.app.settings.SettingsState
+import io.github.lonemoonspace.dayloom.app.update.UpdateCard
+import io.github.lonemoonspace.dayloom.app.update.UpdateDetails
+import io.github.lonemoonspace.dayloom.app.update.UpdateSection
+import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.i18n.uiText
 import io.github.lonemoonspace.dayloom.core.location.Place
@@ -42,6 +49,9 @@ import io.github.lonemoonspace.dayloom.core.time.FixedClock
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.theme.DayloomTheme
 import io.github.lonemoonspace.dayloom.core.ui.theme.ThemePreset
+import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.update.Release
+import io.github.lonemoonspace.dayloom.core.update.UpdateState
 import io.github.lonemoonspace.dayloom.feature.blanket.domain.YearTemps
 import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketCard
 import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketYear
@@ -411,6 +421,75 @@ class CardScreenshotTest {
             ),
         )
         shots("news", variants = listOf("en", "zh")) { NewsCard(summary, configured = true, feeds = true, error = null, stale = false, pushRejected = false) }
+    }
+
+    /** A newer version as GitHub would describe it; the notes follow the CHANGELOG layout. / GitHub 描述的新版本；说明按 CHANGELOG 的格式。 */
+    private val update = Release(
+        version = "0.3.6",
+        publishedAt = now.minusDays(1).withHour(18).withMinute(30).toInstant().toEpochMilli(),
+        notes = """
+            - Expiry reminders: "Remind this many days ahead" now means what it says: with 3 days the first reminder comes
+              three days before the last day.
+            - News: links in an article only open web pages.
+            - Build: Kotlin 2.5.0, Gradle 9.9.4.
+
+            - 到期提醒：「提前几天提醒」现在名副其实：设 3 天时，第一条提醒在截止日前
+              三天到。
+            - 新闻：文章里的链接只打开网页。
+            - 构建：Kotlin 2.5.0、Gradle 9.9.4。
+
+
+            SHA256: 0000000000000000000000000000000000000000000000000000000000000000
+        """.trimIndent(),
+        apkUrl = "https://example.com/Dayloom-v0.3.6.apk",
+        apkBytes = 5_449_467,
+        pageUrl = "https://example.com/releases/v0.3.6",
+    )
+
+    @Test
+    fun `update card`() {
+        shots("update-card") { UpdateCard(update, onOpen = {}, onDismiss = {}) }
+    }
+
+    /**
+     * The new version's details as the bottom sheet shows them, drawn without the sheet's own window.
+     * 底部面板里的新版本详情，不带面板自己的窗口画出。
+     */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    @Config(qualifiers = "w384dp-h640dp-xhdpi")
+    fun `update sheet`() {
+        shots("update-sheet", variants = listOf("en", "zh"), margin = false) {
+            Surface(color = BottomSheetDefaults.ContainerColor, shape = BottomSheetDefaults.ExpandedShape) {
+                Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp)) {
+                    BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+                    UpdateDetails(update, currentVersion = "0.3.5", onDismiss = {})
+                }
+            }
+        }
+    }
+
+    /**
+     * The update part of the About card: a newer version, up to date, and a failed check.
+     * 「关于」卡片里的更新部分：有新版本、已是最新、检查失败。
+     */
+    @Test
+    @Config(qualifiers = "w384dp-h560dp-xhdpi")
+    fun `update about`() {
+        val states = listOf(
+            UpdateState.Available(update),
+            UpdateState.UpToDate(checkedAt = now.withHour(7).withMinute(12).toInstant().toEpochMilli()),
+            UpdateState.Failed(AppError.Http("GitHub", 403)),
+        )
+        shots("update-about", variants = listOf("en", "zh")) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (state in states) {
+                    InfoCard(title = null) {
+                        UpdateSection(state, autoCheck = true, currentVersion = "0.3.5", onCheck = {}, onAutoCheck = {})
+                    }
+                }
+            }
+        }
     }
 
     /**

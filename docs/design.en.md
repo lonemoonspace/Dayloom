@@ -199,6 +199,8 @@ Port the core semantics of `CachedSource` and `RefreshCoordinator` from Personal
 
 Snapshot files: `snapshot_<sourceId>` (dots replaced by underscores). Snapshots carry a `schemaVersion`; incompatible snapshots are discarded and refetched.
 
+Sources that belong to no module are registered by the app shell (`AppGraph`) with ids starting with `app.` (no module is called `app`). The only one so far is the update check `app.update`: the latest release on GitHub, once a day and never in the background; it refreshes with Home's due check while Home is visible and automatic checks are on, and at once when the user taps "Check for updates" under About (`Trigger.USER`).
+
 ---
 
 ## 6. Settings and storage
@@ -207,7 +209,7 @@ Snapshot files: `snapshot_<sourceId>` (dots replaced by underscores). Snapshots 
 
 | File | Type | Contents |
 |---|---|---|
-| `app_settings` | DataStore (JSON) | Global settings: language, time zone override, enabled modules, card order, onboarding done, morning brief switch |
+| `app_settings` | DataStore (JSON) | Global settings: language, time zone override, enabled modules, card order, onboarding done, morning brief switch, automatic update check switch and the version whose Home card was closed |
 | `module_settings` | DataStore Preferences | One key per module (= module id); the value is that module's settings as JSON |
 | `shared_data` | DataStore (JSON) | Saved places (home / work / custom) |
 | `secrets` | DataStore Preferences | All credentials, encrypted with `SecretBox`; key = `<moduleId>.<name>` |
@@ -434,7 +436,8 @@ Three modules in one package (`feature/transit`), each with its own switch. They
 ## 14. Security, privacy and data sources
 
 - The APK contains no API keys; credentials stay on the phone, encrypted with the Keystore.
-- No analytics, no crash reporting, no ads; network requests only go to the services of modules the user enabled.
+- No analytics, no crash reporting, no ads; network requests only go to the services of modules the user enabled, plus GitHub for the update check.
+- Update check: while Home is open, at most one request a day to `api.github.com/repos/lonemoonspace/dayloom/releases/latest`, with no key and nothing but the User-Agent; it can be turned off under Settings › About. A new version is downloaded by the browser, so the app asks for no permission to install packages.
 - Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS` (runtime permission, requested only when the user turns on a notification switch). No location permission.
 - The About page also lists every third-party library and its license (MIT and similar licenses require the copyright notice to ship with the software).
 - Credentials are only sent to the service they belong to; `CredentialRedirectGuard` is kept to prevent leaks through redirects.
@@ -449,6 +452,7 @@ Three modules in one package (`feature/transit`), each with its own switch. They
 | Football | football-data.org | User's own key, subject to its terms |
 | Lunar calendar | lunar-java (`cn.6tail:lunar`) | MIT, copyright notice required; not the Hong Kong Observatory table |
 | Temperature blanket | Open-Meteo (historical archive and forecast) | CC BY 4.0, attribution required; free for non-commercial use, no key |
+| Update check | GitHub REST API (this repository's latest release) | No key; 60 requests an hour per address without authentication |
 
 ---
 
@@ -538,6 +542,7 @@ Check every file before porting: remove personal information from defaults, test
 | Weather card colours (2026-12-15) | The weather card filled with the theme colour stood out too much on the home screen (a saturated primary in light mode, far brighter than the other cards in dark mode). Of four mockups, "sky" was picked: the card is translucent like the others, with 20 dp corners and the same text colour, and its top is tinted by the sky right now, pale in light mode and deep in dark mode, fading into the normal card: a clear or fair day light blue, night lavender, overcast grey, rain grey-blue, snow icy blue (`WeatherSymbolPolicy.sky`); the temperature curve uses the theme's primary colour and the rain bars a fixed blue. Replaces October's "does not change with the weather" |
 | Clothing advice and the Today summary (2026-12-15) | Both removed. The clothing level was only a rule on the day's lowest feels-like temperature and added little; the "Today" lines on Home repeated the cards below them. The morning brief notification stays, its weather line without clothing |
 | Temperature blanket (2026-12-15) | Of three layouts, the "month grid" was picked: one row per month and one cell per day, so cold and warm days are easy to find and the whole year fits one card; "the whole year as one cloth" gives each day only 1.5 dp and was not picked. It is on the home screen only around the turn of the year, taking no room otherwise; the data comes from Open-Meteo because MET has no historical daily means (§11.9) |
+| Update check (2026-12-19) | Of three approaches, "check once a day" was picked: while Home is open the app asks GitHub for the latest release at most once a day; when a newer version is out, a card under the first card opens the notes (the reader's half of the release text) and downloads the APK in the browser; the card can be closed, and a closed version is not offered on Home again. Settings › About shows the last result, a button to check now and the automatic-check switch (on by default: people who install the APK by hand get no other word of updates). No notification; no in-app download and install, which would need the permission to install packages. Test builds (`-rc.N`) are offered the release of the same number or later |
 
 ### Rationale (archived)
 

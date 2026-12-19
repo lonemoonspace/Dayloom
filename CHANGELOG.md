@@ -13,12 +13,20 @@ looks it up literally.
   link that crashed the app when tapped, or a link that started some other app. Without a web link the button is hidden.
 - Football: the tab stops refreshing every minute once the app is in the background. It used to keep asking
   football-data.org during a match until the app was closed.
+- Update check: once a day, while Home is open, the app asks GitHub whether a newer version is out. If one is, a card
+  near the top of Home says so; tap it for what's new and a button that downloads the APK in your browser (it installs over
+  the version you have and keeps your settings). Close the card and that version is not offered on Home again.
+  Settings › About shows the last check, a button to check now and a switch to turn the automatic check off. Nothing is
+  sent but the request itself.
 
 - 到期提醒：「提前几天提醒」现在名副其实。设 3 天时，第一条提醒在截止日前三天到（以前剩两天时才到）；设 1 天时也会收到
   「明天到期」。纪念日本来就是这样算的。已保存的条目天数不变，所以第一条提醒比以前早一天。
 - 新闻：「打开原文」和文章里的链接只打开网页（http 和 https）。以前订阅源里的 file:// 链接一点就会让 App 崩溃，别的链接
   还可能拉起其他 App。文章没有网页链接时不显示这个按钮。
 - 足球：App 切到后台后，标签页不再每分钟刷新。以前比赛进行中会一直请求 football-data.org，直到 App 被关掉。
+- 检查更新：首页打开时，App 每天向 GitHub 问一次有没有新版本。有的话，首页上方会出一张卡片；点开能看更新内容，按钮会用
+  浏览器下载 APK（直接覆盖安装，设置都保留）。关掉卡片后，这个版本不再在首页提示。「设置 › 关于」里能看到上次检查的结果，
+  可以立即检查，也可以关掉自动检查。除了请求本身什么都不发。
 
 ## 0.3.5
 

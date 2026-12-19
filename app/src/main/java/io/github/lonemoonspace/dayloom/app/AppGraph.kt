@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import io.github.lonemoonspace.dayloom.BuildConfig
+import io.github.lonemoonspace.dayloom.app.update.Updates
 import io.github.lonemoonspace.dayloom.app.work.BackgroundRound
 import io.github.lonemoonspace.dayloom.core.i18n.AppLanguage
 import io.github.lonemoonspace.dayloom.core.i18n.SystemAppLanguage
@@ -46,6 +47,9 @@ import io.github.lonemoonspace.dayloom.core.time.SystemAppClock
 import io.github.lonemoonspace.dayloom.core.time.ZonePolicy
 import io.github.lonemoonspace.dayloom.core.time.currentDeviceZone
 import io.github.lonemoonspace.dayloom.core.time.deviceZoneFlow
+import io.github.lonemoonspace.dayloom.core.update.GitHubReleaseApi
+import io.github.lonemoonspace.dayloom.core.update.Release
+import io.github.lonemoonspace.dayloom.core.update.UpdateSource
 import java.time.ZoneId
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineScope
@@ -189,6 +193,19 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         briefMinute = { appSettings.get().morningBriefMinute },
         briefLastSent = { LocalDateStateCodec.decode(notificationState.read(CoreNotifications.BRIEF_STATE_KEY)) },
         onBriefError = { Log.w(TAG, "a morning brief line failed", it) },
+    )
+
+    /** The update check belongs to the app, not to a module, so it is registered here. / 检查更新属于 App 而不是某个模块，所以在这里注册。 */
+    private val updateSource = UpdateSource(snapshotFactory.create(UpdateSource.ID, Release.serializer()), clock, GitHubReleaseApi(http))
+        .also { coordinator.register(listOf(it)) }
+
+    val updates = Updates(
+        source = updateSource,
+        coordinator = coordinator,
+        settings = appSettings,
+        scope = appScope,
+        currentVersion = BuildConfig.VERSION_NAME,
+        onError = { Log.w(TAG, "an update check action failed", it) },
     )
 
     private companion object {

@@ -7,11 +7,13 @@ import io.github.lonemoonspace.dayloom.app.ModuleHost
 import io.github.lonemoonspace.dayloom.core.module.CardPlacement
 import io.github.lonemoonspace.dayloom.core.module.HomeCard
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshCoordinator
+import io.github.lonemoonspace.dayloom.core.refresh.SourceId
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
 import io.github.lonemoonspace.dayloom.core.routine.RoutinePolicy
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
 import io.github.lonemoonspace.dayloom.core.time.AppClock
+import io.github.lonemoonspace.dayloom.core.update.Release
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -42,6 +44,8 @@ data class HomeState(
     /** In the user's order, for edit mode. / 按用户顺序，供编辑模式使用。 */
     val userOrder: List<HomeCardEntry> = emptyList(),
     val refreshing: Boolean = false,
+    /** A newer version to offer in a card under the first one. / 在第一张卡片下面提示的新版本。 */
+    val update: Release? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,6 +54,12 @@ class HomeViewModel(
     private val settings: ValueStore<AppSettings>,
     private val coordinator: RefreshCoordinator,
     private val clock: AppClock,
+    /**
+     * Sources Home also keeps current that belong to no module (the update check), checked on the same cadence rules.
+     * 首页顺带保持更新、但不属于任何模块的来源（检查更新），按同样的节奏规则检查。
+     */
+    private val extraDue: suspend () -> Set<SourceId> = { emptySet() },
+    updateCard: Flow<Release?> = flowOf(null),
 ) : ViewModel() {
 
     private var polling: Job? = null
@@ -78,7 +88,7 @@ class HomeViewModel(
         ids.any { status[it]?.refreshing == true }
     }
 
-    val state: StateFlow<HomeState> = combine(placedCards, settings.flow, refreshing) { placed, s, busy ->
+    val state: StateFlow<HomeState> = combine(placedCards, settings.flow, refreshing, updateCard) { placed, s, busy, update ->
         if (placed == null) return@combine HomeState(refreshing = busy)
         val byKey = placed.associate { (entry, _) -> entry.key to entry }
         val hidden = placed.filter { (_, placement) -> placement == CardPlacement.HIDDEN }.mapTo(mutableSetOf()) { (entry, _) -> entry.key }
@@ -92,6 +102,7 @@ class HomeViewModel(
             cards = CardOrderPolicy.displayOrder(cards, s.cardOrder).filterNot { it in hidden }.map(byKey::getValue),
             userOrder = CardOrderPolicy.userOrder(cards, s.cardOrder).map(byKey::getValue),
             refreshing = busy,
+            update = update,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
@@ -139,7 +150,7 @@ class HomeViewModel(
         // 冷启动时可能还不知道开启了哪些模块；等一等，而不是什么都不刷。
         val ids = ModuleHost.sourceIds(active.filterNotNull().first())
         try {
-            coordinator.refreshDue(ids, trigger, RoutinePolicy.isDaytime(clock.now()), throttleFailures = true)
+            coordinator.refreshDue(ids + extraDue(), trigger, RoutinePolicy.isDaytime(clock.now()), throttleFailures = true)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {

@@ -198,6 +198,8 @@ val allModules: List<FeatureModule> = listOf(
 
 快照文件：`snapshot_<sourceId>`（点号替换为下划线），快照带 `schemaVersion`，不兼容时直接作废重拉。
 
+不属于任何模块的来源由 App 外壳（`AppGraph`）注册，id 以 `app.` 开头（没有模块叫 `app`）。目前只有检查更新 `app.update`：GitHub 上最新的发布，一天一次，不在后台刷新；首页可见且开着自动检查时随首页的到期检查一起刷新，在「关于」里点「检查更新」时立即刷新（`Trigger.USER`）。
+
 ---
 
 ## 6. 设置与存储
@@ -206,7 +208,7 @@ val allModules: List<FeatureModule> = listOf(
 
 | 文件 | 类型 | 内容 |
 |---|---|---|
-| `app_settings` | DataStore（JSON） | 全局设置：语言、时区覆盖、已启用模块、卡片顺序、引导是否完成、早间简报开关 |
+| `app_settings` | DataStore（JSON） | 全局设置：语言、时区覆盖、已启用模块、卡片顺序、引导是否完成、早间简报开关、自动检查更新开关与首页上关掉提示的版本 |
 | `module_settings` | DataStore Preferences | 每个模块一个键（= 模块 id），值是该模块设置的 JSON |
 | `shared_data` | DataStore（JSON） | 常用地点（家/公司/自定义） |
 | `secrets` | DataStore Preferences | 所有凭据，`SecretBox` 加密；键 = `<moduleId>.<name>` |
@@ -433,7 +435,8 @@ val allModules: List<FeatureModule> = listOf(
 ## 14. 安全、隐私与数据来源
 
 - APK 不含任何 API Key；凭据只存在手机上，用 Keystore 加密。
-- 无统计、无崩溃上报、无广告；网络请求只发往用户启用的模块对应的服务。
+- 无统计、无崩溃上报、无广告；网络请求只发往用户启用的模块对应的服务，另外就是检查更新时的 GitHub。
+- 检查更新：首页打开时每天最多向 `api.github.com/repos/lonemoonspace/dayloom/releases/latest` 发一次请求，不带 Key，除 User-Agent 外什么都不发；「设置 › 关于」里可以关掉。新版本用浏览器下载，App 不申请安装应用的权限。
 - 权限：`INTERNET`、`ACCESS_NETWORK_STATE`、`POST_NOTIFICATIONS`（运行时申请，用户打开任一通知开关时才请求）。不申请定位权限。
 - 「关于」页同时列出所有第三方库及其许可证（MIT 等许可要求随软件附上版权声明）。
 - 凭据只随请求发往其所属服务；沿用 `CredentialRedirectGuard` 防止重定向泄露。
@@ -448,6 +451,7 @@ val allModules: List<FeatureModule> = listOf(
 | 足球 | football-data.org | 用户自己的 Key，受其条款约束 |
 | 农历 | lunar-java（`cn.6tail:lunar`） | MIT，需附版权声明；不使用香港天文台对照表 |
 | 温度织毯 | Open-Meteo（历史存档与预报） | CC BY 4.0，需注明来源；非商业免费，无需 Key |
+| 检查更新 | GitHub REST API（本仓库的最新发布） | 无需 Key；不认证时每个地址每小时 60 次 |
 
 ---
 
@@ -537,6 +541,7 @@ val allModules: List<FeatureModule> = listOf(
 | 天气卡配色（2026-12-15） | 整块主题色的天气卡在首页上太跳（浅色是饱和的主色，深色也比其他卡亮一大截）。四个样稿里选了「天色」：卡片和其他卡一样半透明、20 dp 圆角、文字同色，顶部按此刻天空染一层很淡（深色时很深）的颜色再渐变成普通卡片：晴或少云的白天淡蓝、夜里淡紫、阴天灰、雨天灰蓝、雪天冰蓝（`WeatherSymbolPolicy.sky`）；温度曲线用主题主色，雨量柱固定用蓝色。取代 10 月「不随天气变色」那一条 |
 | 穿衣建议与「今天」摘要（2026-12-15） | 都去掉了。穿衣档位只是按当天最低体感温度套的规则，用处不大；首页「今天」几行与下面的卡片重复。早间简报通知照旧，只是天气一行不再带穿衣 |
 | 温度织毯（2026-12-15） | 三种织法里选了「月历格」：一行一个月、一格一天，哪天冷哪天热一眼找得到，整块正好放进一张卡片；「整年一块布」每天只有 1.5 dp 高，没选。只在年底年初上首页，平时不占位置；数据用 Open-Meteo，因为 MET 没有历史日平均（§11.9） |
+| 检查更新（2026-12-19） | 三种做法里选了「每天自动查一次」：首页打开时每天最多问一次 GitHub 的最新发布；有新版本时在第一张卡片下面出一张卡片，点开看更新内容（发布说明里读者语言的那一半），用浏览器下载 APK；卡片可以关掉，关掉的版本不再在首页出现。「设置 › 关于」里显示上次检查的结果，有立即检查的按钮和自动检查开关（默认打开：手动装 APK 的人没有别的途径知道有更新）。不发通知；不在 App 里下载安装，免得申请安装应用的权限。测试版（`-rc.N`）也会提示同号或更新的正式版 |
 
 ### 决策依据（存档）
 

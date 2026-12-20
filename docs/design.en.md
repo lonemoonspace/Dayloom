@@ -219,11 +219,12 @@ The update check is the app's own feature, not a module, so Home and Settings kn
 | `notify_state` | DataStore Preferences | Notification rule state; key = `<moduleId>.<rule>` |
 | `snapshot_*` | DataStore (JSON) | Data source snapshots |
 | `dayloom.db` | Room | Used only by the news module; schema exported to `app/schemas/` from v1 |
+| `unreadable/` | Folder | Copies of data that could not be read (up to 3 per item) and "whole file started over" markers; no cloud backup, not moved to a new phone |
 
 ### 6.2 Module settings
 
 - Each module has one `@Serializable` settings class; **every field has a default value**; it carries a `version: Int` field reserved for migrations after v1.0.
-- Decoding failure: before v1.0, fall back to defaults and log; from v1.0, a migration with tests is required.
+- Decoding failure (the same for `app_settings`, `shared_data` and each module's entry): what cannot be read stays as it is, and a copy goes to `unreadable/` first (identical content is not copied twice). That part runs on defaults (the stand-in for `app_settings` counts the onboarding as done, so nobody is sent back to it), and every save to it is refused (`AppError.Unreadable`; the message at the bottom names the part) until the user taps Start over in the notice at the top of Settings, so a fixed version can still read the original back. The notice is at the top of Settings, on the module's own settings page and on Home, and the module's row says "Settings can't be read". A whole Preferences file damaged beyond reading cannot be kept as it is: the file is copied aside and started over empty; for `module_settings` and `secrets` Settings says so until the user taps Got it, `notify_state` is only logged. From v1.0, format changes still need a migration with tests.
 - There is no longer one `UserSettings` holding every feature's settings.
 
 ### 6.3 Credentials
@@ -546,6 +547,7 @@ Check every file before porting: remove personal information from defaults, test
 | Clothing advice and the Today summary (2026-12-15) | Both removed. The clothing level was only a rule on the day's lowest feels-like temperature and added little; the "Today" lines on Home repeated the cards below them. The morning brief notification stays, its weather line without clothing |
 | Temperature blanket (2026-12-15) | Of three layouts, the "month grid" was picked: one row per month and one cell per day, so cold and warm days are easy to find and the whole year fits one card; "the whole year as one cloth" gives each day only 1.5 dp and was not picked. It is on the home screen only around the turn of the year, taking no room otherwise; the data comes from Open-Meteo because MET has no historical daily means (§11.9) |
 | Update check (2026-12-19) | Of three approaches, "check once a day" was picked: while Home is open the app asks GitHub for the latest release at most once a day; when a newer version is out, a card under the first card opens the notes (the reader's half of the release text) and downloads the APK in the browser; the card can be closed, and a closed version is not offered on Home again. Settings › About shows the last result, a button to check now and the automatic-check switch (on by default: people who install the APK by hand get no other word of updates). No notification; no in-app download and install, which would need the permission to install packages. Test builds (`-rc.N`) are offered the release of the same number or later |
+| Unreadable settings (2026-12-20) | Of two approaches, "keep it as it is, no changes for now" was picked: settings that cannot be read most likely come from the app changing its own format, and kept as they are, a fixed version reads them back with nothing to do; the price is that this part cannot be changed meanwhile, until Start over. The other approach, "back it up and carry on", suits a file that is really damaged, but a fixed version would not read it back by itself. Both keep a copy and neither sends anyone back to the onboarding |
 
 ### Rationale (archived)
 

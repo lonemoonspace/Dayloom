@@ -14,6 +14,7 @@ fun AppError.userMessage(): UiText = when (this) {
     is AppError.Network -> uiText(R.string.error_network, detailOf(cause))
     is AppError.Storage -> uiText(R.string.error_storage, detailOf(cause))
     is AppError.SecureStorage -> uiText(R.string.error_secure_storage)
+    is AppError.Unreadable -> uiText(R.string.error_unreadable)
     is AppError.Http -> when (code) {
         401, 403 -> uiText(R.string.error_http_auth, service, code)
         else -> uiText(R.string.error_http, service, code)

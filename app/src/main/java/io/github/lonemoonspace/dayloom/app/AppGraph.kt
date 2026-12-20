@@ -3,6 +3,7 @@ package io.github.lonemoonspace.dayloom.app
 import android.content.Context
 import android.util.Log
 import androidx.datastore.dataStoreFile
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
@@ -34,15 +35,16 @@ import io.github.lonemoonspace.dayloom.core.secret.SecretStore
 import io.github.lonemoonspace.dayloom.core.secret.SharedSecrets
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
 import io.github.lonemoonspace.dayloom.core.storage.AppStores
+import io.github.lonemoonspace.dayloom.core.storage.Backups
 import io.github.lonemoonspace.dayloom.core.storage.DataStoreSnapshotStore
+import io.github.lonemoonspace.dayloom.core.storage.GuardedStore
 import io.github.lonemoonspace.dayloom.core.storage.ModuleSettingsStore
+import io.github.lonemoonspace.dayloom.core.storage.PreferenceFiles
 import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.SharedData
 import io.github.lonemoonspace.dayloom.core.storage.SnapshotStore
-import io.github.lonemoonspace.dayloom.core.storage.ValueStore
-import io.github.lonemoonspace.dayloom.core.storage.moduleSettingsDataStore
-import io.github.lonemoonspace.dayloom.core.storage.notifyStateDataStore
-import io.github.lonemoonspace.dayloom.core.storage.secretsDataStore
+import io.github.lonemoonspace.dayloom.core.storage.StorageProblems
+import io.github.lonemoonspace.dayloom.core.storage.StoredItem
 import io.github.lonemoonspace.dayloom.core.time.AppClock
 import io.github.lonemoonspace.dayloom.core.time.SystemAppClock
 import io.github.lonemoonspace.dayloom.core.time.ZonePolicy
@@ -51,6 +53,7 @@ import io.github.lonemoonspace.dayloom.core.time.deviceZoneFlow
 import io.github.lonemoonspace.dayloom.core.update.GitHubReleaseApi
 import io.github.lonemoonspace.dayloom.core.update.Release
 import io.github.lonemoonspace.dayloom.core.update.UpdateSource
+import java.io.File
 import java.time.ZoneId
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -63,6 +66,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 
 /**
@@ -83,19 +87,39 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
     )
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    val appSettings: ValueStore<AppSettings> = AppStores.jsonValueStore(
+    /** Copies of whatever could not be read, before anything replaces it. / 读不出来的内容在被替换之前另存的副本。 */
+    private val backups = Backups(File(appContext.filesDir, Backups.FOLDER))
+
+    /** Called on the store's IO thread while it reads the file. / 在存储读文件的 IO 线程上调用。 */
+    private fun keepUnreadable(name: String): (ByteArray, Throwable) -> Unit = { bytes, e ->
+        Log.w(TAG, "$name unreadable, kept as it is", e)
+        if (!backups.keep(name, "json", bytes)) Log.w(TAG, "could not copy $name aside")
+    }
+
+    /** Settings of a first run would send the user back to the onboarding, so the fallback counts it as done. / 首次运行的设置会把用户送回首次引导，所以替补值算作已经完成。 */
+    val appSettings: GuardedStore<AppSettings> = AppStores.guardedJsonStore(
+        item = StoredItem.App,
         serializer = AppSettings.serializer(),
         default = AppSettings(),
         scope = ioScope,
-        onDecodeError = { Log.w(TAG, "app_settings unreadable, using defaults", it) },
+        onUnreadable = keepUnreadable(AppStores.APP_SETTINGS_FILE),
+        fallback = AppSettings(onboardingDone = true),
     ) { appContext.dataStoreFile(AppStores.APP_SETTINGS_FILE) }
 
-    val sharedData: ValueStore<SharedData> = AppStores.jsonValueStore(
+    val sharedData: GuardedStore<SharedData> = AppStores.guardedJsonStore(
+        item = StoredItem.Places,
         serializer = SharedData.serializer(),
         default = SharedData(),
         scope = ioScope,
-        onDecodeError = { Log.w(TAG, "shared_data unreadable, using defaults", it) },
+        onUnreadable = keepUnreadable(AppStores.SHARED_DATA_FILE),
     ) { appContext.dataStoreFile(AppStores.SHARED_DATA_FILE) }
+
+    private fun preferenceFile(name: String, notice: Boolean) = PreferenceFiles.open(
+        file = appContext.preferencesDataStoreFile(name),
+        backups = backups,
+        notice = notice,
+        onDamaged = { Log.w(TAG, "$name is damaged, copied aside and started over", it) },
+    )
 
     val places = PlaceBook(sharedData)
 
@@ -116,7 +140,7 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
 
     val connectivity = ConnectivityMonitor(appContext)
 
-    val secrets: SecretStore = DataStoreSecretStore(appContext.secretsDataStore, SecretBox)
+    val secrets: SecretStore = DataStoreSecretStore(preferenceFile(PreferenceFiles.SECRETS, notice = true), SecretBox)
 
     val placeSearch: PlaceSearch = PlaceFinder(
         google = GooglePlacesSearch(http),
@@ -124,8 +148,14 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         googleKey = { secrets.usable(SharedSecrets.GOOGLE_MAPS) },
     )
 
-    private val moduleSettings = ModuleSettingsStore(appContext.moduleSettingsDataStore) { moduleId, e ->
-        Log.w(TAG, "settings of module $moduleId unreadable, using defaults", e)
+    private val moduleSettings = ModuleSettingsStore(preferenceFile(PreferenceFiles.MODULE_SETTINGS, notice = true)) { moduleId, raw, e ->
+        Log.w(TAG, "settings of module $moduleId unreadable, kept as they are", e)
+        // Decoding can happen on the main thread; the copy is file IO. / 解码可能在主线程上；另存是文件读写。
+        ioScope.launch {
+            if (!backups.keep("${PreferenceFiles.MODULE_SETTINGS}.$moduleId", "json", raw.encodeToByteArray())) {
+                Log.w(TAG, "could not copy the settings of module $moduleId aside")
+            }
+        }
     }
 
     val coordinator = RefreshCoordinator(
@@ -139,7 +169,8 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
 
     private val notifier = NotificationSender(appContext)
 
-    private val notificationState = PrefsNotificationStateStore(appContext.notifyStateDataStore)
+    // Losing it only means a reminder may come again, so no notice. / 丢了它最多是某条提醒再来一次，所以不提示。
+    private val notificationState = PrefsNotificationStateStore(preferenceFile(PreferenceFiles.NOTIFY_STATE, notice = false))
 
     val notificationEngine = NotificationEngine(
         stateStore = notificationState,
@@ -226,6 +257,9 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         currentVersion = BuildConfig.VERSION_NAME,
         onError = { Log.w(TAG, "an update check action failed", it) },
     )
+
+    /** What could not be read, for the notices in Settings and on Home. / 读不出来的内容，给设置页和首页的提示用。 */
+    val storage = StorageProblems(appSettings, sharedData, moduleSettings, backups, modules.map { it.id })
 
     private companion object {
         const val TAG = "AppGraph"

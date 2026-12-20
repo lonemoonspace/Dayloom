@@ -60,20 +60,28 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     currentVersion: String = "",
     onDismissUpdate: (String) -> Unit = {},
+    /** A card about stored data that could not be read; it goes above the update card. / 关于读不出来的数据的卡片，放在更新卡片上面。 */
+    storageCard: (@Composable () -> Unit)? = null,
 ) {
     when {
         !state.loaded -> HomeSkeleton()
         // userOrder, not cards: a module whose card is only hidden for now is not an empty home. / 看 userOrder 而不是 cards：卡片只是暂时隐藏的模块不算首页为空。
-        state.userOrder.isEmpty() -> EmptyHome(onOpenSettings, state.update, currentVersion, onDismissUpdate)
+        state.userOrder.isEmpty() -> EmptyHome(onOpenSettings, state.update, currentVersion, onDismissUpdate, storageCard)
         editing -> EditableCardList(state.userOrder, onSaveOrder)
-        else -> CardList(state.cards, state.update, currentVersion, onDismissUpdate)
+        else -> CardList(state.cards, state.update, currentVersion, onDismissUpdate, storageCard)
     }
 }
 
 private val ListPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
 
 @Composable
-private fun CardList(cards: List<HomeCardEntry>, update: Release?, currentVersion: String, onDismissUpdate: (String) -> Unit) {
+private fun CardList(
+    cards: List<HomeCardEntry>,
+    update: Release?,
+    currentVersion: String,
+    onDismissUpdate: (String) -> Unit,
+    storageCard: (@Composable () -> Unit)?,
+) {
     var showingUpdate by rememberSaveable { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -84,6 +92,9 @@ private fun CardList(cards: List<HomeCardEntry>, update: Release?, currentVersio
         // 更新卡片放在第一张卡片下面，第一张通常是带时钟的日期页头。
         items(cards.take(1), key = { it.key }) { entry ->
             Box(Modifier.animateItem()) { entry.card.content() }
+        }
+        if (storageCard != null) {
+            item(key = STORAGE_CARD_KEY) { Box(Modifier.animateItem()) { storageCard() } }
         }
         if (update != null) {
             item(key = UPDATE_CARD_KEY) {
@@ -101,6 +112,7 @@ private fun CardList(cards: List<HomeCardEntry>, update: Release?, currentVersio
 
 /** Not a module card key (`<moduleId>.<card>`): no module is called "app". / 不是模块卡片的键（`<模块id>.<卡片>`）：没有模块叫「app」。 */
 private const val UPDATE_CARD_KEY = "app.update"
+private const val STORAGE_CARD_KEY = "app.storage"
 
 @Composable
 private fun EditableCardList(cards: List<HomeCardEntry>, onSaveOrder: (List<String>) -> Unit) {
@@ -171,14 +183,22 @@ private fun HomeSkeleton() {
 }
 
 @Composable
-private fun EmptyHome(onOpenSettings: () -> Unit, update: Release?, currentVersion: String, onDismissUpdate: (String) -> Unit) {
+private fun EmptyHome(
+    onOpenSettings: () -> Unit,
+    update: Release?,
+    currentVersion: String,
+    onDismissUpdate: (String) -> Unit,
+    storageCard: (@Composable () -> Unit)?,
+) {
     var showingUpdate by rememberSaveable { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxSize()
             .padding(ListPadding.plusBars(top = true)),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // No module card to sit under, so a new version goes on top. / 没有模块卡片可以垫在上面，新版本卡片就放在最上面。
+        // No module card to sit under, so these go on top. / 没有模块卡片可以垫在上面，这些卡片就放在最上面。
+        storageCard?.invoke()
         if (update != null) UpdateCard(update, onOpen = { showingUpdate = true }, onDismiss = { onDismissUpdate(update.version) })
         EmptyHomeMessage(onOpenSettings)
     }

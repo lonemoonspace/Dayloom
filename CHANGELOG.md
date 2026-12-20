@@ -22,6 +22,12 @@ looks it up literally.
   secure storage cannot take a key right now), a message at the bottom says it was not saved and why, and the app keeps
   running. The place dialog now closes only once the place is stored; if storing fails it stays open with the reason,
   so nothing you typed is lost.
+- Settings that cannot be read are no longer lost. When the app's own settings, the saved places or a module's settings
+  cannot be read (most likely after a bug, or after going back to an older version), they are left as they are and a
+  copy is kept. That part runs on its defaults and does not save changes, so a fixed version can read the original back.
+  A notice at the top of Settings, on the module's own page and on Home says so; Start over switches that part to its
+  defaults, and the copy stays on the phone. Unreadable app settings no longer send you back to the first-run setup. A
+  settings or key file damaged beyond reading is copied aside before it starts over empty, and Settings tells you.
 - Privacy and About: the privacy text now says that the weather uses the place you chose for it (Home unless you pick
   another), that news comes straight from the websites of your feeds, and that team crests come from football-data.org.
   Data sources lists your feeds for news, not only Miniflux. Open-source licenses add Okio and the other libraries the
@@ -37,6 +43,10 @@ looks it up literally.
   可以立即检查，也可以关掉自动检查。请求里没有任何关于你的信息；检查失败了也要等满一天才再问。
 - 保存不会再让 App 闪退。改动存不进去时（手机存储满了或出错、系统的安全存储暂时收不下 Key），底部会提示没保存成功和原因，
   App 照常运行。地点对话框现在存好了才关；存不进去时留在原处并写明原因，输入的内容不会丢。
+- 读不出来的设置不再丢失。App 自己的设置、已保存的地点或某个模块的设置读不出来时（最可能是 App 的 bug，或者装回了旧版本），
+  原样保留并另存一份；这部分先按默认设置运行、改动不保存，修好的版本就能把原来的读回来。设置页最上面、模块自己的设置页和
+  首页都会提示；点「重新开始」换成默认设置，另存的那份仍留在手机里。App 设置读不出来时，也不会再把你送回首次设置。整个设置
+  或 Key 文件坏到读不了时，先另存一份再清空重来，设置页会告诉你。
 - 隐私与关于：隐私说明写明天气用的是你为它选的地点（默认是家）、新闻直接从订阅的网站获取、队徽来自 football-data.org。
   「数据来源」里新闻也列上了订阅的网站，不只是 Miniflux。「开源许可」补上 Okio 等 App 里用到的库，以及 Apache License 2.0
   全文。

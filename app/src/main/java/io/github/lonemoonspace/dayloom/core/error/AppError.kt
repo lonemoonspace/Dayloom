@@ -1,6 +1,7 @@
 package io.github.lonemoonspace.dayloom.core.error
 
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
+import io.github.lonemoonspace.dayloom.core.storage.StoredItem
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
@@ -33,6 +34,13 @@ sealed class AppError(message: String, cause: Throwable? = null) : Exception(mes
      * 手机的安全存储（Android Keystore）没能加密凭据，所以没有保存。有些手机在系统更新或换了锁屏之后，密钥库会暂时用不了。
      */
     class SecureStorage(cause: Throwable) : AppError(cause.message ?: "secure storage", cause)
+
+    /**
+     * A save refused because what is stored there could not be read: saving would replace it, and a fixed version of the
+     * app could still read it. Starting [item] over in Settings allows saving again.
+     * 保存被拒绝，因为那里存着的东西读不出来：保存会把它换掉，而修好的版本还能把它读回来。在设置里让 [item] 重新开始之后才能再保存。
+     */
+    class Unreadable(val item: StoredItem) : AppError("unreadable: $item")
 
     /**
      * [detail] is a response excerpt for display, possibly empty.

@@ -581,6 +581,33 @@
     <string name="save_failed_storage">没保存成功：手机存储写不进去，检查一下剩余空间再试</string>
     <string name="save_failed_secure_storage">Key 没保存：系统的安全存储暂时用不了，重启手机后再试</string>
     <string name="save_failed">没保存成功：%1$s</string>
+    <!-- Stored data that cannot be read / 读不出来的存储数据 -->
+    <string name="error_unreadable">这部分设置读不出来，先看设置页最上面的说明</string>
+    <string name="save_refused_unreadable">没保存：%1$s读不出来，先看设置页最上面的说明</string>
+    <string name="storage_subject_module">「%1$s」的设置</string>
+    <string name="storage_subject_app">App 设置</string>
+    <string name="storage_subject_places">已保存的地点</string>
+    <string name="storage_unreadable_module_title">「%1$s」的设置读不出来</string>
+    <string name="storage_unreadable_app_title">App 设置读不出来</string>
+    <string name="storage_unreadable_places_title">已保存的地点读不出来</string>
+    <string name="storage_unreadable_module_body">原来的设置另存了一份，不会被覆盖。在这之前，这个模块先按默认设置运行，改动也存不进去。如果是 App 的问题，修好的版本会把原来的设置读回来；更新后还是这样，再点「重新开始」。</string>
+    <string name="storage_unreadable_app_body">原来的设置另存了一份，不会被覆盖。在这之前，App 先按默认设置运行（主题、模块开关、卡片顺序），这些改动也存不进去。如果是 App 的问题，修好的版本会把原来的设置读回来；更新后还是这样，再点「重新开始」。</string>
+    <string name="storage_unreadable_places_body">原来的地点另存了一份，不会被覆盖。在这之前，App 当作还没有保存地点，地点的改动也存不进去。如果是 App 的问题，修好的版本会把原来的地点读回来；更新后还是这样，再点「重新开始」。</string>
+    <string name="storage_home_hint_settings">原来的设置已另存，点这里看看</string>
+    <string name="storage_home_hint_places">原来的地点已另存，点这里看看</string>
+    <string name="storage_start_over">重新开始</string>
+    <string name="storage_start_over_module_title">重新开始「%1$s」的设置？</string>
+    <string name="storage_start_over_app_title">重新开始 App 设置？</string>
+    <string name="storage_start_over_places_title">重新开始已保存的地点？</string>
+    <string name="storage_start_over_module_body">这个模块会换成默认设置，以后的改动照常保存。读不出来的那份不会删除，仍然留在手机里。</string>
+    <string name="storage_start_over_app_body">App 设置会换成默认设置（不会再走一遍首次设置），以后的改动照常保存。读不出来的那份不会删除，仍然留在手机里。</string>
+    <string name="storage_start_over_places_body">会从没有地点开始，以后的改动照常保存。读不出来的那份不会删除，仍然留在手机里。</string>
+    <string name="storage_started_over_modules_title">模块设置文件坏了</string>
+    <string name="storage_started_over_modules_body">整个文件都读不出来，已经另存一份，所有模块换成了默认设置。看一下常用模块的设置。</string>
+    <string name="storage_started_over_keys_title">已保存的 Key 坏了</string>
+    <string name="storage_started_over_keys_body">整个文件都读不出来，已经另存一份后清空。需要 Key 的模块请重新填一次。</string>
+    <string name="storage_got_it">知道了</string>
+    <string name="settings_status_unreadable">设置读不出来</string>
 
     <string name="football_title">足球</string>
     <string name="football_summary">用你自己的免费 Key 从 football-data.org 获取关注球队的赛程、赛果与积分榜</string>

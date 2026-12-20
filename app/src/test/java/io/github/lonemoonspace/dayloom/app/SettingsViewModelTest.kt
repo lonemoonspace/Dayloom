@@ -95,6 +95,31 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `a module whose settings cannot be read says so before anything else`() = runTest {
+        val unreadable = MutableStateFlow(setOf("a"))
+        val vm = SettingsViewModel(
+            modules = modules,
+            settings = settings,
+            sectionsOf = { emptyList() },
+            statusOf = { MutableStateFlow(UiText.Raw("defaults")) },
+            configOf = { MutableStateFlow(ConfigState.NeedsSetup(UiText.Raw("stops"))) },
+            unreadable = unreadable,
+            zone = MutableStateFlow(ZoneId.of("Europe/Oslo")),
+            language = language,
+            saves = Saves(CoroutineScope(Dispatchers.Main)),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+
+        assertEquals(
+            listOf(ModuleStatus.Unreadable, ModuleStatus.NeedsSetup(UiText.Raw("stops"))),
+            vm.state.value.modules.map { it.status },
+        )
+
+        unreadable.value = emptySet()
+        assertEquals(ModuleStatus.NeedsSetup(UiText.Raw("stops")), vm.state.value.modules.first().status)
+    }
+
+    @Test
     fun `a module that never answers stays loading without holding up the screen`() = runTest {
         val silent: Flow<UiText?> = emptyFlow()
         val vm = SettingsViewModel(

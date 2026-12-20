@@ -37,12 +37,15 @@ data class ModuleToggle(
 )
 
 /**
- * What the settings list says under a module's name: still reading, what is missing, the module's own line, or nothing of
- * its own (the list then shows the module's summary).
- * 设置列表在模块名下面写什么：还在读取、缺什么设置、模块自己给的一行字，或者模块没给（这时显示模块的简介）。
+ * What the settings list says under a module's name: still reading, its settings cannot be read, what is missing, the
+ * module's own line, or nothing of its own (the list then shows the module's summary).
+ * 设置列表在模块名下面写什么：还在读取、设置读不出来、缺什么设置、模块自己给的一行字，或者模块没给（这时显示模块的简介）。
  */
 sealed interface ModuleStatus {
     data object Loading : ModuleStatus
+
+    /** Its saved settings cannot be read; the notice at the top of Settings explains. / 它保存的设置读不出来；设置页最上面的说明会解释。 */
+    data object Unreadable : ModuleStatus
 
     data class NeedsSetup(val what: UiText) : ModuleStatus
 
@@ -71,6 +74,8 @@ class SettingsViewModel(
     statusOf: (FeatureModule) -> Flow<UiText?> = { flowOf(null) },
     /** Whether a module is set up. / 模块是否已设置好。 */
     configOf: (FeatureModule) -> Flow<ConfigState> = { flowOf(ConfigState.Ready) },
+    /** Ids of the modules whose saved settings cannot be read. / 保存的设置读不出来的模块 id。 */
+    unreadable: Flow<Set<String>> = flowOf(emptySet()),
     zone: StateFlow<ZoneId>,
     private val language: AppLanguage,
     /** Runs the writes outside this screen, so leaving it does not cancel them; a failure says "Not saved". / 写入不随页面结束；失败时显示「没保存成功」。 */
@@ -90,6 +95,8 @@ class SettingsViewModel(
             }.onStart { emit(m.id to ModuleStatus.Loading) }
         }
         .let { flows -> if (flows.isEmpty()) flowOf(emptyMap()) else combine(flows) { it.toMap() } }
+        // Unreadable settings come first: whatever the module says is about its defaults. / 设置读不出来时优先显示：模块此时说的都是默认设置的情况。
+        .combine(unreadable.onStart { emit(emptySet()) }) { lines, ids -> lines + ids.associateWith { ModuleStatus.Unreadable } }
 
     val state: StateFlow<SettingsState> = combine(settings.flow, zone, languageChoice, statuses) { s, z, lang, lines ->
         val infos = modules.map { ModulePolicy.ModuleInfo(it.id, it.defaultEnabled, it.notificationIds, it.splitFrom) }

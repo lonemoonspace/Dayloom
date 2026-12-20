@@ -607,6 +607,33 @@
     <string name="save_failed_storage">Not saved: the phone\'s storage could not be written. Check the free space and try again.</string>
     <string name="save_failed_secure_storage">Key not saved: the phone\'s secure storage is not available right now. Try again after restarting the phone.</string>
     <string name="save_failed">Not saved: %1$s</string>
+    <!-- Stored data that cannot be read / 读不出来的存储数据 -->
+    <string name="error_unreadable">These settings can\'t be read; see the note at the top of Settings</string>
+    <string name="save_refused_unreadable">Not saved: %1$s can\'t be read. See the note at the top of Settings.</string>
+    <string name="storage_subject_module">the settings of %1$s</string>
+    <string name="storage_subject_app">the app settings</string>
+    <string name="storage_subject_places">the saved places</string>
+    <string name="storage_unreadable_module_title">Settings of %1$s can\'t be read</string>
+    <string name="storage_unreadable_app_title">App settings can\'t be read</string>
+    <string name="storage_unreadable_places_title">Saved places can\'t be read</string>
+    <string name="storage_unreadable_module_body">The original settings were copied aside and won\'t be overwritten. Until then this module runs on its defaults, and changes can\'t be saved. If the app is at fault, a fixed version reads the original settings back; if it still happens after an update, tap Start over.</string>
+    <string name="storage_unreadable_app_body">The original settings were copied aside and won\'t be overwritten. Until then the app runs on default settings (theme, module switches, card order), and changes to them can\'t be saved. If the app is at fault, a fixed version reads the original settings back; if it still happens after an update, tap Start over.</string>
+    <string name="storage_unreadable_places_body">The original places were copied aside and won\'t be overwritten. Until then the app acts as if no places were saved, and changes to them can\'t be saved. If the app is at fault, a fixed version reads the original places back; if it still happens after an update, tap Start over.</string>
+    <string name="storage_home_hint_settings">The original settings were copied aside. Tap to see.</string>
+    <string name="storage_home_hint_places">The original places were copied aside. Tap to see.</string>
+    <string name="storage_start_over">Start over</string>
+    <string name="storage_start_over_module_title">Start the settings of %1$s over?</string>
+    <string name="storage_start_over_app_title">Start the app settings over?</string>
+    <string name="storage_start_over_places_title">Start the saved places over?</string>
+    <string name="storage_start_over_module_body">This module switches to its default settings, and later changes are saved as usual. The unreadable copy is not deleted; it stays on the phone.</string>
+    <string name="storage_start_over_app_body">The app settings switch to their defaults (without the first-run setup), and later changes are saved as usual. The unreadable copy is not deleted; it stays on the phone.</string>
+    <string name="storage_start_over_places_body">You start with no saved places, and later changes are saved as usual. The unreadable copy is not deleted; it stays on the phone.</string>
+    <string name="storage_started_over_modules_title">Module settings were damaged</string>
+    <string name="storage_started_over_modules_body">The file could not be read at all, so it was copied aside and every module started over on its defaults. Check the settings of the modules you use.</string>
+    <string name="storage_started_over_keys_title">Saved keys were damaged</string>
+    <string name="storage_started_over_keys_body">The file could not be read at all, so it was copied aside and cleared. Enter the keys again in the modules that need them.</string>
+    <string name="storage_got_it">Got it</string>
+    <string name="settings_status_unreadable">Settings can\'t be read</string>
 
     <string name="football_title">Football</string>
     <string name="football_summary">Your team\'s fixtures, results and table from football-data.org, with your own free key</string>

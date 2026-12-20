@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
@@ -71,6 +72,7 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.LanguageChoice
 import io.github.lonemoonspace.dayloom.core.network.SharedHttpClient
 import io.github.lonemoonspace.dayloom.core.notify.CoreNotifications
+import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.SwitchRow
@@ -111,12 +113,16 @@ fun SettingsScreen(
     onModuleEnabled: (String, Boolean) -> Unit,
     /** A newer version found by the update check, or null. / 检查更新找到的新版本，没有为 null。 */
     updateVersion: String? = null,
+    /** Stored data the user should know about, shown first until it is dealt with. / 用户应该知道的存储问题，处理好之前排在最前面。 */
+    problems: List<StorageProblem> = emptyList(),
+    notice: @Composable (StorageProblem) -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = SettingsPadding.plusBars(top = true),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        items(problems, key = { "storage.${it.item}" }) { notice(it) }
         item(key = "general") {
             DirectoryGroup(stringResource(R.string.settings_group_general)) {
                 listOf(SettingsPage.APPEARANCE, SettingsPage.LANGUAGE, SettingsPage.PLACES, SettingsPage.NOTIFICATIONS)
@@ -200,12 +206,18 @@ fun SettingsPageScreen(
  * 一个模块的设置页：先是开关和模块简介，下面是它的设置。模块关闭时设置仍然可见，但变灰且不响应触摸，用户能看到开启后有哪些设置。
  */
 @Composable
-fun ModuleSettingsScreen(toggle: ModuleToggle, onToggle: (String, Boolean) -> Unit) {
+fun ModuleSettingsScreen(
+    toggle: ModuleToggle,
+    onToggle: (String, Boolean) -> Unit,
+    /** The same notice as at the top of Settings when this module's settings cannot be read. / 这个模块的设置读不出来时，和设置页最上面一样的说明。 */
+    notice: (@Composable () -> Unit)? = null,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = SettingsPadding.plusBars(top = true),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (notice != null) item(key = "storage") { notice() }
         item(key = "switch") {
             InfoCard(title = null) {
                 SwitchRow(
@@ -298,7 +310,7 @@ private fun ModuleRow(toggle: ModuleToggle, onOpen: (String) -> Unit, onToggle: 
             icon = toggle.module.icon,
             title = title,
             status = status.first,
-            statusColor = if (status.second) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            statusColor = status.second,
             dimmed = !toggle.enabled,
             modifier = Modifier
                 .weight(1f)
@@ -350,14 +362,21 @@ private fun DirectoryRow(
     }
 }
 
-/** The line under a module's name, and whether it asks for setup (shown in the accent colour). / 模块名下面那行字，以及它是否在提示去设置（用主色显示）。 */
+/**
+ * The line under a module's name and its colour: the accent colour when it asks for setup, the error colour when its
+ * settings cannot be read.
+ * 模块名下面那行字及其颜色：提示去设置时用主色，设置读不出来时用错误色。
+ */
 @Composable
-private fun moduleStatus(toggle: ModuleToggle): Pair<String, Boolean> {
-    if (!toggle.enabled) return stringResource(R.string.settings_status_off) to false
+private fun moduleStatus(toggle: ModuleToggle): Pair<String, Color> {
+    val plain = MaterialTheme.colorScheme.onSurfaceVariant
+    // Unreadable even while off: turning it on would not help, and the notice above names it. / 关着时也显示读不出来：打开它也没用，上面的说明会点名。
+    if (toggle.status == ModuleStatus.Unreadable) return stringResource(R.string.settings_status_unreadable) to MaterialTheme.colorScheme.error
+    if (!toggle.enabled) return stringResource(R.string.settings_status_off) to plain
     return when (val status = toggle.status) {
-        ModuleStatus.Loading -> "" to false
-        is ModuleStatus.NeedsSetup -> stringResource(R.string.error_not_configured, status.what.asString()) to true
-        is ModuleStatus.Line -> (status.text?.asString() ?: stringResource(toggle.module.summary)) to false
+        ModuleStatus.Loading, ModuleStatus.Unreadable -> "" to plain
+        is ModuleStatus.NeedsSetup -> stringResource(R.string.error_not_configured, status.what.asString()) to MaterialTheme.colorScheme.primary
+        is ModuleStatus.Line -> (status.text?.asString() ?: stringResource(toggle.module.summary)) to plain
     }
 }
 

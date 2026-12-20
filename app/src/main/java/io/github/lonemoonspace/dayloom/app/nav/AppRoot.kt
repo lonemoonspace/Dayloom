@@ -65,9 +65,14 @@ import io.github.lonemoonspace.dayloom.app.settings.SettingsPageScreen
 import io.github.lonemoonspace.dayloom.app.settings.SettingsScreen
 import io.github.lonemoonspace.dayloom.app.settings.SettingsViewModel
 import io.github.lonemoonspace.dayloom.app.settings.SharedDataViewModel
+import io.github.lonemoonspace.dayloom.app.settings.StorageHomeCard
+import io.github.lonemoonspace.dayloom.app.settings.StorageNoticeCard
+import io.github.lonemoonspace.dayloom.app.settings.StorageTexts
 import io.github.lonemoonspace.dayloom.app.update.UpdateSection
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshCoordinator
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
+import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
+import io.github.lonemoonspace.dayloom.core.storage.StoredItem
 import io.github.lonemoonspace.dayloom.core.ui.CompactNavBar
 import io.github.lonemoonspace.dayloom.core.ui.CompactTopBar
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
@@ -84,6 +89,7 @@ import io.github.lonemoonspace.dayloom.core.ui.theme.weaveColor
 import io.github.lonemoonspace.dayloom.core.update.UpdateState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -150,7 +156,8 @@ fun AppRoot(graph: AppGraph, pendingIntent: Intent?) {
     val settings by graph.appSettings.flow.collectAsStateWithLifecycle(initialValue = null)
     // One host for every screen, so a save that fails while the screen changes is still reported. / 所有页面共用一个，换页时失败的保存照样能报出来。
     val snackbars = remember { SnackbarHostState() }
-    NotSavedMessages(graph.saves.failures, snackbars)
+    val storageTexts = remember(graph) { StorageTexts { id -> graph.host.modules.firstOrNull { it.id == id }?.title } }
+    NotSavedMessages(graph.saves.failures, snackbars, storageTexts::notSaved)
     when (settings?.onboardingDone) {
         null -> StartupWait()
         false -> Box(Modifier.fillMaxSize()) {
@@ -170,7 +177,7 @@ fun AppRoot(graph: AppGraph, pendingIntent: Intent?) {
             )
             SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         }
-        true -> MainShell(graph, pendingIntent, weave = settings?.weaveBackground != false, snackbars)
+        true -> MainShell(graph, pendingIntent, weave = settings?.weaveBackground != false, snackbars, storageTexts)
     }
 }
 
@@ -184,6 +191,9 @@ private fun settingsViewModel(graph: AppGraph): SettingsViewModel = viewModel(
                 sectionsOf = { graph.host.instanceOf(it).settingsSections },
                 statusOf = { graph.host.instanceOf(it).settingsStatus },
                 configOf = { graph.host.instanceOf(it).configured },
+                unreadable = graph.storage.current.map { problems ->
+                    problems.filterIsInstance<StorageProblem.Unreadable>().mapNotNullTo(mutableSetOf()) { (it.item as? StoredItem.Module)?.id }
+                },
                 zone = graph.zone,
                 language = graph.language,
                 saves = graph.saves,
@@ -213,10 +223,22 @@ private fun sharedDataViewModel(graph: AppGraph): SharedDataViewModel = viewMode
  * 导航根：玻璃顶栏、悬浮底栏（首页 + 模块标签页 + 设置）与 NavHost。标签页来自已开启的模块，新模块的标签页无需改这里就会出现。
  */
 @Composable
-private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, snackbars: SnackbarHostState) {
+private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, snackbars: SnackbarHostState, storageTexts: StorageTexts) {
     val navController = rememberNavController()
     val active by graph.host.active.collectAsStateWithLifecycle()
     val tabModules = active.orEmpty().filter { it.instance.tab != null }
+    val problems by graph.storage.current.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    // Starting over replaces what could not be read, so it is a save: a failure says "Not saved".
+    // 重新开始会替换读不出来的内容，所以算一次保存：失败时提示「没保存成功」。
+    val storageNotice: @Composable (StorageProblem) -> Unit = { problem ->
+        StorageNoticeCard(
+            problem = problem,
+            texts = storageTexts,
+            onStartOver = { item -> graph.saves.launch { graph.storage.startOver(item) } },
+            onAcknowledge = { item -> graph.saves.launch { graph.storage.acknowledge(item) } },
+        )
+    }
 
     // Wait until the enabled modules are known, otherwise a link to a module tab would fall back to home.
     // 等已开启模块确定后再处理，否则指向模块标签页的链接会被误判为回到首页。
@@ -384,6 +406,9 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
                                     onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) },
                                     currentVersion = graph.updates.currentVersion,
                                     onDismissUpdate = graph.updates::dismiss,
+                                    storageCard = problems.firstOrNull { it is StorageProblem.Unreadable }?.let { problem ->
+                                        { StorageHomeCard(problem, storageTexts) { navController.navigateToTab(Routes.SETTINGS) } }
+                                    },
                                 )
                             }
                         }
@@ -398,6 +423,8 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
                                 onOpenModule = { navController.navigate(Routes.settingsModule(it)) { launchSingleTop = true } },
                                 onModuleEnabled = settingsVm::setModuleEnabled,
                                 updateVersion = update?.version,
+                                problems = problems,
+                                notice = storageNotice,
                             )
                         }
                         SettingsPage.entries.forEach { page ->
@@ -426,6 +453,7 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
                                 ) {
                                     val places by sharedVm.placeList.collectAsStateWithLifecycle()
                                     val editor by sharedVm.editor.collectAsStateWithLifecycle()
+                                    problems.firstOrNull { it.item == StoredItem.Places }?.let { storageNotice(it) }
                                     PlacesCard(places, editor, sharedVm)
                                 }
                             }
@@ -435,7 +463,8 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
                                 val state by settingsVm.state.collectAsStateWithLifecycle()
                                 // Before the first read the list is empty; the page fills in a moment later. / 第一次读到之前列表为空，稍后页面就会填上。
                                 val toggle = state.modules.firstOrNull { it.module.id == id } ?: return@composable
-                                ModuleSettingsScreen(toggle, settingsVm::setModuleEnabled)
+                                val problem = problems.firstOrNull { it.item == StoredItem.Module(id) }
+                                ModuleSettingsScreen(toggle, settingsVm::setModuleEnabled, notice = problem?.let { { storageNotice(it) } })
                             }
                         }
                         moduleIds.forEach { id ->

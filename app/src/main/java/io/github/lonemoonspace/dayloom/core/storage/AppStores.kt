@@ -9,13 +9,26 @@ import kotlinx.serialization.KSerializer
  * 创建 JSON 文档类存储（`app_settings`、`shared_data`）。每个文件在进程内只能打开一次。
  */
 object AppStores {
-    fun <T> jsonValueStore(
+    /**
+     * A store for [item] that keeps a document it cannot decode: [onUnreadable] gets its bytes to copy aside, [fallback]
+     * stands in, and saving is refused until the user starts it over (see [GuardedStore]).
+     * [item] 的存储，解不出来的文档会保留下来：[onUnreadable] 拿到它的字节去另存一份，[fallback] 顶替，用户选择重新开始之前
+     * 拒绝保存（见 [GuardedStore]）。
+     */
+    fun <T> guardedJsonStore(
+        item: StoredItem,
         serializer: KSerializer<T>,
         default: T,
         scope: CoroutineScope,
-        onDecodeError: (Throwable) -> Unit,
+        onUnreadable: (ByteArray, Throwable) -> Unit,
+        /** What stands in while the file cannot be read, and what starting over saves. / 文件读不出来时顶替的值，也是重新开始时存下的值。 */
+        fallback: T = default,
         produceFile: () -> File,
-    ): ValueStore<T> = DataStoreValueStore(jsonFileDataStore(serializer, default, scope, onDecodeError, produceFile))
+    ): GuardedStore<T> = GuardedValueStore(
+        guardedJsonFileDataStore(serializer, default, fallback, scope, onUnreadable, produceFile),
+        item,
+        fallback,
+    )
 
     const val APP_SETTINGS_FILE = "app_settings"
     const val SHARED_DATA_FILE = "shared_data"

@@ -62,3 +62,58 @@ private class JsonOkioSerializer<T>(
         sink.writeUtf8(AppJson.standard.encodeToString(serializer, t))
     }
 }
+
+/**
+ * A stored value, and whether the file held something that could not be read; [value] is then the fallback.
+ * 存着的值，以及文件里是不是有读不出来的内容；读不出来时 [value] 是替补值。
+ */
+internal data class Stored<T>(val value: T, val unreadable: Boolean = false)
+
+/**
+ * Like [jsonFileDataStore], but a document that cannot be decoded is reported through [onUnreadable] and marked, instead of
+ * quietly becoming the default that the next write would save over it. [fallback] stands in meanwhile.
+ * 和 [jsonFileDataStore] 一样，只是解不出来的文档会经 [onUnreadable] 报告并做上标记，而不是悄悄变成默认值、下次写入时把它覆盖掉。
+ * 这期间由 [fallback] 顶替。
+ */
+internal fun <T> guardedJsonFileDataStore(
+    serializer: KSerializer<T>,
+    default: T,
+    fallback: T,
+    scope: CoroutineScope,
+    onUnreadable: (ByteArray, Throwable) -> Unit,
+    produceFile: () -> File,
+): DataStore<Stored<T>> = DataStoreFactory.create(
+    storage = OkioStorage(
+        fileSystem = FileSystem.SYSTEM,
+        serializer = GuardedJsonSerializer(serializer, default, fallback, onUnreadable),
+        producePath = { produceFile().toOkioPath() },
+    ),
+    scope = scope,
+)
+
+private class GuardedJsonSerializer<T>(
+    private val serializer: KSerializer<T>,
+    default: T,
+    private val fallback: T,
+    private val onUnreadable: (ByteArray, Throwable) -> Unit,
+) : OkioSerializer<Stored<T>> {
+
+    override val defaultValue: Stored<T> = Stored(default)
+
+    // SerializationException is an IllegalArgumentException. / SerializationException 是 IllegalArgumentException 的子类。
+    override suspend fun readFrom(source: BufferedSource): Stored<T> {
+        val bytes = source.readByteArray()
+        val text = bytes.decodeToString()
+        if (text.isBlank()) return defaultValue
+        return try {
+            Stored(AppJson.standard.decodeFromString(serializer, text))
+        } catch (e: IllegalArgumentException) {
+            onUnreadable(bytes, e)
+            Stored(fallback, unreadable = true)
+        }
+    }
+
+    override suspend fun writeTo(t: Stored<T>, sink: BufferedSink) {
+        sink.writeUtf8(AppJson.standard.encodeToString(serializer, t.value))
+    }
+}

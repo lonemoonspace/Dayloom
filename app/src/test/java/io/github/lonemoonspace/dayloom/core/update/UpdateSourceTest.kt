@@ -45,7 +45,11 @@ class UpdateSourceTest {
                    {"name":"Dayloom-v0.3.6.apk","size":5449467,"content_type":"application/vnd.android.package-archive","browser_download_url":"$apkUrl"}]}
     """.trimIndent()
 
-    private fun source(store: InMemorySnapshotStore<Release>) = UpdateSource(store, clock, GitHubReleaseApi(OkHttpClient(), server.url("/repos/o/r/releases/latest")))
+    /** Every request the source reports, as the app would store it. / 来源报告的每一次请求，就像 App 会记下的那样。 */
+    private val requests = mutableListOf<Instant>()
+
+    private fun source(store: InMemorySnapshotStore<Release>) =
+        UpdateSource(store, clock, GitHubReleaseApi(OkHttpClient(), server.url("/repos/o/r/releases/latest")), onRequest = { requests += it })
 
     @Test
     fun `the latest release is read with its apk, page and notes`() = runTest {
@@ -60,6 +64,8 @@ class UpdateSourceTest {
         val request = server.takeRequest()
         assertEquals("/repos/o/r/releases/latest", request.path)
         assertEquals("application/vnd.github+json", request.getHeader("Accept"))
+        assertEquals("2022-11-28", request.getHeader("X-GitHub-Api-Version"))
+        assertEquals(listOf(clock.current.toInstant()), requests)
         val release = store.current!!.value
         assertEquals("0.3.6", release.version)
         assertEquals(Instant.parse("2026-12-20T08:00:00Z").toEpochMilli(), release.publishedAt)
@@ -86,6 +92,7 @@ class UpdateSourceTest {
         clock.current = clock.current.plusHours(1)
         coordinator.refreshDue(setOf(source.id), Trigger.LIVE_POLL, daytime = true, throttleFailures = true)
         assertEquals(2, server.requestCount)
+        assertEquals(2, requests.size)
         assertEquals("0.3.7", store.current!!.value.version)
     }
 
@@ -104,6 +111,8 @@ class UpdateSourceTest {
         coordinator.refresh(setOf(source.id), Trigger.USER)
         assertTrue(coordinator.status.value[source.id]?.lastError is AppError.BadData)
         assertEquals(null, store.current)
+        // Failed requests count too, so the daily limit holds after a restart. / 失败的请求也算数，重启之后每天一次的限制仍然成立。
+        assertEquals(2, requests.size)
     }
 
     @Test
@@ -111,6 +120,7 @@ class UpdateSourceTest {
         val dto = ReleaseDto(
             tagName = "v0.3.6",
             htmlUrl = "http://example.org/page",
+            publishedAt = "yesterday",
             assets = listOf(ReleaseDto.AssetDto(name = "Dayloom.apk", size = 1, url = "http://example.org/Dayloom.apk")),
         )
         val release = GitHubReleaseApi.parse(dto)

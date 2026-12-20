@@ -3,9 +3,11 @@ package io.github.lonemoonspace.dayloom.app.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -62,7 +64,7 @@ fun HomeScreen(
     when {
         !state.loaded -> HomeSkeleton()
         // userOrder, not cards: a module whose card is only hidden for now is not an empty home. / 看 userOrder 而不是 cards：卡片只是暂时隐藏的模块不算首页为空。
-        state.userOrder.isEmpty() -> EmptyHome(onOpenSettings)
+        state.userOrder.isEmpty() -> EmptyHome(onOpenSettings, state.update, currentVersion, onDismissUpdate)
         editing -> EditableCardList(state.userOrder, onSaveOrder)
         else -> CardList(state.cards, state.update, currentVersion, onDismissUpdate)
     }
@@ -169,11 +171,26 @@ private fun HomeSkeleton() {
 }
 
 @Composable
-private fun EmptyHome(onOpenSettings: () -> Unit) {
+private fun EmptyHome(onOpenSettings: () -> Unit, update: Release?, currentVersion: String, onDismissUpdate: (String) -> Unit) {
+    var showingUpdate by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(ListPadding.plusBars(top = true)),
+    ) {
+        // No module card to sit under, so a new version goes on top. / 没有模块卡片可以垫在上面，新版本卡片就放在最上面。
+        if (update != null) UpdateCard(update, onOpen = { showingUpdate = true }, onDismiss = { onDismissUpdate(update.version) })
+        EmptyHomeMessage(onOpenSettings)
+    }
+    if (showingUpdate && update != null) UpdateSheet(update, currentVersion) { showingUpdate = false }
+}
+
+@Composable
+private fun ColumnScope.EmptyHomeMessage(onOpenSettings: () -> Unit) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .padding(ListPadding.plusBars(top = true))
+            .fillMaxWidth()
+            .weight(1f)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

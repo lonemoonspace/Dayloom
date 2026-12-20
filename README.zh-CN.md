@@ -82,6 +82,7 @@
 | 足球 | 用你的 Key 调 [football-data.org](https://www.football-data.org/) |
 | 温度织毯 | [Open-Meteo](https://open-meteo.com/)（CC BY 4.0） |
 | 农历 | [lunar-java](https://github.com/6tail/lunar-java)（MIT） |
+| 检查更新 | 本仓库的 [GitHub Releases](https://github.com/lonemoonspace/Dayloom/releases) |
 
 <details>
 <summary><b>从源码构建</b></summary>

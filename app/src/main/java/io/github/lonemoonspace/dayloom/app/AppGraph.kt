@@ -196,14 +196,19 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
     )
 
     /** The update check belongs to the app, not to a module, so it is registered here. / 检查更新属于 App 而不是某个模块，所以在这里注册。 */
-    private val updateSource = UpdateSource(snapshotFactory.create(UpdateSource.ID, Release.serializer()), clock, GitHubReleaseApi(http))
-        .also { coordinator.register(listOf(it)) }
+    private val updateSource = UpdateSource(
+        store = snapshotFactory.create(UpdateSource.ID, Release.serializer()),
+        clock = clock,
+        api = GitHubReleaseApi(http),
+        onRequest = { at -> appSettings.update { it.copy(updateRequestedAt = at.toEpochMilli()) } },
+    ).also { coordinator.register(listOf(it)) }
 
     val updates = Updates(
         source = updateSource,
         coordinator = coordinator,
         settings = appSettings,
         scope = appScope,
+        clock = clock,
         currentVersion = BuildConfig.VERSION_NAME,
         onError = { Log.w(TAG, "an update check action failed", it) },
     )

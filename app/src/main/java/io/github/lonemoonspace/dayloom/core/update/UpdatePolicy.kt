@@ -2,6 +2,8 @@ package io.github.lonemoonspace.dayloom.core.update
 
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
+import java.time.Duration
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 /**
@@ -50,7 +52,10 @@ object UpdatePolicy {
      */
     data class Version(val numbers: List<Int>, val pre: List<String>) : Comparable<Version> {
         override fun compareTo(other: Version): Int {
-            for (i in numbers.indices) numbers[i].compareTo(other.numbers[i]).let { if (it != 0) return it }
+            // A missing number counts as 0, so any two values compare. / 缺少的数字按 0 算，任意两个值都能比较。
+            for (i in 0 until maxOf(numbers.size, other.numbers.size)) {
+                numbers.getOrElse(i) { 0 }.compareTo(other.numbers.getOrElse(i) { 0 }).let { if (it != 0) return it }
+            }
             // A release outranks its own pre-releases. / 正式版高于它自己的预发布版。
             if (pre.isEmpty() || other.pre.isEmpty()) return other.pre.size.compareTo(pre.size).coerceIn(-1, 1)
             for (i in 0 until minOf(pre.size, other.pre.size)) comparePart(pre[i], other.pre[i]).let { if (it != 0) return it }
@@ -87,6 +92,22 @@ object UpdatePolicy {
         return a > b
     }
 
+    /** How often Home may ask GitHub on its own. / 首页自己去问 GitHub 的间隔。 */
+    val CHECK_INTERVAL: Duration = Duration.ofDays(1)
+
+    /**
+     * Whether Home may ask again: a day after the last request that went out, answered or not, so a failing check and app
+     * restarts never add requests. [lastRequestAt] is epoch millis, 0 for never; a time in the future (the clock was set
+     * back) does not block checking.
+     * 首页能不能再问：距上一次发出的请求（不论有没有得到回答）满一天，所以检查失败或 App 重启都不会多发请求。[lastRequestAt]
+     * 是 epoch 毫秒，从没问过为 0；未来的时间（时钟被往回调过）不会让检查卡住。
+     */
+    fun autoCheckDue(lastRequestAt: Long, now: Instant): Boolean {
+        if (lastRequestAt <= 0) return true
+        val last = Instant.ofEpochMilli(lastRequestAt)
+        return last.isAfter(now) || Duration.between(last, now) >= CHECK_INTERVAL
+    }
+
     /**
      * The release for the Home card: newer than this build, automatic checks on, and not closed for this version.
      * 首页卡片要显示的版本：比当前版本新、自动检查开着、这个版本的卡片没被关掉。
@@ -114,24 +135,33 @@ object UpdatePolicy {
      * 读者语言的那一半没有时，显示另一半总比什么都没有强。
      */
     fun notes(text: String, chinese: Boolean): List<String> {
-        val blocks = text.replace("\r\n", "\n").split(BLANK_LINES).filter { it.isNotBlank() }
-        val (zh, en) = blocks.partition(::isChineseBlock)
-        val items = { list: List<String> -> list.flatMap(::bullets).filterNot { item -> BUILD.any { item.startsWith(it) } } }
-        val wanted = items(if (chinese) zh else en)
-        return wanted.ifEmpty { items(if (chinese) en else zh) }
+        val blocks = text.replace("\r\n", "\n").split(BLANK_LINES)
+            .map { block -> bullets(block).filterNot { item -> BUILD.any { item.startsWith(it) } } }
+            .filter { it.isNotEmpty() }
+        // Told apart once the build line is gone: its library names would make a short Chinese block look English.
+        // 去掉构建那一条之后再分中英：那一条里的库名会让很短的中文段落看起来像英文。
+        val (zh, en) = blocks.partition { isChinese(it.joinToString("\n")) }
+        val wanted = (if (chinese) zh else en).flatten()
+        return wanted.ifEmpty { (if (chinese) en else zh).flatten() }
     }
 
     private val BLANK_LINES = Regex("""\n[ \t]*\n""")
 
     private val BUILD = listOf("Build:", "构建：")
 
+    /** "- ", "* ", "+ ", "1. " or "1) " at the start of a line. / 行首的「- 」「* 」「+ 」「1. 」或「1) 」。 */
+    private val ITEM = Regex("""^(?:[-*+]|\d{1,3}[.)])\s+""")
+
     private fun bullets(block: String): List<String> {
         val items = mutableListOf<StringBuilder>()
         for (raw in block.lines()) {
             val line = raw.trim()
+            val marker = ITEM.find(line)
             when {
+                // The checksum and the release workflow's own "> No signed APK…" note are not changes.
+                // 校验和与发版 workflow 自己加的「> 尚未附签名 APK…」说明都不是改动。
                 line.isEmpty() || line.startsWith("SHA256:") || line.startsWith(">") -> continue
-                line.startsWith("- ") -> items += StringBuilder(line.removePrefix("- ").trim())
+                marker != null -> items += StringBuilder(line.substring(marker.range.last + 1).trim())
                 items.isEmpty() -> items += StringBuilder(line)
                 else -> items.last().apply {
                     // Chinese wraps between characters, English between words. / 中文在字间折行，英文在词间折行。
@@ -144,9 +174,9 @@ object UpdatePolicy {
     }
 
     /** Chinese when most of its letters are Chinese, so an English line that quotes a label stays English. / 大部分字是汉字才算中文，英文里引用一个中文标签仍算英文。 */
-    private fun isChineseBlock(block: String): Boolean {
-        val han = block.count { it in '\u4E00'..'\u9FFF' }
-        val latin = block.count { it in 'a'..'z' || it in 'A'..'Z' }
+    private fun isChinese(text: String): Boolean {
+        val han = text.count { it in '\u4E00'..'\u9FFF' }
+        val latin = text.count { it in 'a'..'z' || it in 'A'..'Z' }
         return han > 0 && han * 3 > latin
     }
 

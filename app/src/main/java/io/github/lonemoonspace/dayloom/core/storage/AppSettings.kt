@@ -41,4 +41,6 @@ data class AppSettings(
     val updateCheck: Boolean = true,
     /** The version whose Home card was closed; that version is not offered on Home again. / 首页卡片被关掉的版本；这个版本不再在首页提示。 */
     val updateDismissed: String = "",
+    /** When the last update request went out, answered or not (epoch millis, 0 for never). / 上一次检查更新请求发出的时间，不论有没有回答（epoch 毫秒，从没问过为 0）。 */
+    val updateRequestedAt: Long = 0,
 )

@@ -14,11 +14,13 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * The latest release of this repository from GitHub's public REST API: no key, and nothing goes out but the request itself
- * with the app's User-Agent. Without a key GitHub allows 60 requests an hour per address, far above one check a day.
- * Blocking call: the refresh coordinator runs it on the IO dispatcher.
- * 通过 GitHub 公开的 REST API 读取本仓库的最新发布：不需要 Key，除了请求本身和 App 的 User-Agent 什么都不发。没有 Key 时
- * GitHub 允许每个地址每小时 60 次请求，远多于每天一次。阻塞调用：刷新协调器在 IO 调度器上运行。
+ * The latest release of this repository from GitHub's public REST API: no key and nothing about the user, only the shared
+ * User-Agent (app name, version, repository) and the two headers GitHub's API asks for. Without a key GitHub allows 60
+ * requests an hour per address, far above one check a day. Blocking call: the refresh coordinator runs it on the IO
+ * dispatcher.
+ * 通过 GitHub 公开的 REST API 读取本仓库的最新发布：不需要 Key，也不带任何用户信息，只有共用的 User-Agent（App 名、版本、
+ * 仓库地址）和 GitHub 接口要求的两个请求头。没有 Key 时 GitHub 允许每个地址每小时 60 次请求，远多于每天一次。阻塞调用：刷新
+ * 协调器在 IO 调度器上运行。
  */
 class GitHubReleaseApi(
     private val http: OkHttpClient,

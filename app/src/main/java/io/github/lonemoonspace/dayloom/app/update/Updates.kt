@@ -5,6 +5,7 @@ import io.github.lonemoonspace.dayloom.core.refresh.SourceId
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
+import io.github.lonemoonspace.dayloom.core.time.AppClock
 import io.github.lonemoonspace.dayloom.core.update.Release
 import io.github.lonemoonspace.dayloom.core.update.UpdatePolicy
 import io.github.lonemoonspace.dayloom.core.update.UpdateSource
@@ -28,6 +29,7 @@ class Updates(
     private val coordinator: RefreshCoordinator,
     private val settings: ValueStore<AppSettings>,
     private val scope: CoroutineScope,
+    private val clock: AppClock,
     val currentVersion: String,
     private val onError: (Throwable) -> Unit = {},
 ) {
@@ -48,10 +50,14 @@ class Updates(
     }.distinctUntilChanged()
 
     /**
-     * Added to Home's due check while automatic checks are on; the source's daily cadence keeps it to one request a day.
-     * 自动检查开着时加进首页的到期检查；来源一天一次的节奏保证每天只发一次请求。
+     * Added to Home's due check while automatic checks are on and a day has passed since the last request; the source's
+     * daily cadence then skips it after a success, so it is one request a day either way.
+     * 自动检查开着、且距上次请求满一天时，加进首页的到期检查；成功之后来源一天一次的节奏也会跳过它，所以无论如何每天只发一次请求。
      */
-    suspend fun dueIds(): Set<SourceId> = if (settings.get().updateCheck) setOf(source.id) else emptySet()
+    suspend fun dueIds(): Set<SourceId> {
+        val s = settings.get()
+        return if (s.updateCheck && UpdatePolicy.autoCheckDue(s.updateRequestedAt, clock.instant())) setOf(source.id) else emptySet()
+    }
 
     /** The user asked, so it goes out even when the device looks offline. / 用户主动要查，所以看起来离线时也照样发。 */
     fun checkNow() = launchAction { coordinator.refresh(setOf(source.id), Trigger.USER) }

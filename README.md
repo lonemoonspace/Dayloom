@@ -87,6 +87,7 @@ says so on Home; you can turn that off under Settings › About.
 | Football | [football-data.org](https://www.football-data.org/) with your key |
 | Temperature blanket | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) |
 | Lunar calendar | [lunar-java](https://github.com/6tail/lunar-java) (MIT) |
+| Update check | [GitHub Releases](https://github.com/lonemoonspace/Dayloom/releases) of this repository |
 
 <details>
 <summary><b>Build from source</b></summary>

@@ -199,7 +199,9 @@ Port the core semantics of `CachedSource` and `RefreshCoordinator` from Personal
 
 Snapshot files: `snapshot_<sourceId>` (dots replaced by underscores). Snapshots carry a `schemaVersion`; incompatible snapshots are discarded and refetched.
 
-Sources that belong to no module are registered by the app shell (`AppGraph`) with ids starting with `app.` (no module is called `app`). The only one so far is the update check `app.update`: the latest release on GitHub, once a day and never in the background; it refreshes with Home's due check while Home is visible and automatic checks are on, and at once when the user taps "Check for updates" under About (`Trigger.USER`).
+Sources that belong to no module are registered by the app shell (`AppGraph`) with ids starting with `app.` (no module is called `app`). The only one so far is the update check `app.update`: the latest release on GitHub, once a day and never in the background; it refreshes with Home's due check while Home is visible and automatic checks are on, and at once when the user taps "Check for updates" under About (`Trigger.USER`). Every request that actually goes out is recorded in `AppSettings.updateRequestedAt`, and Home asks again only a day after it: the snapshot records successes only and the coordinator's last attempt lives in memory, so without it every app restart after a failed check would ask once more. A pull on Home refreshes the modules only and does not force an update check, which would break the once-a-day promise; About has the button for checking now.
+
+The update check is the app's own feature, not a module, so Home and Settings know it directly: the new-version card under Home's first card (on top of the empty Home when no module is on), the new version in the settings list's About row, and the update part of the About card. This is a deliberate exception to "the shells know no feature"; if another app-level feature comes along, turn these places into a small extension point instead of copying them.
 
 ---
 
@@ -209,7 +211,7 @@ Sources that belong to no module are registered by the app shell (`AppGraph`) wi
 
 | File | Type | Contents |
 |---|---|---|
-| `app_settings` | DataStore (JSON) | Global settings: language, time zone override, enabled modules, card order, onboarding done, morning brief switch, automatic update check switch and the version whose Home card was closed |
+| `app_settings` | DataStore (JSON) | Global settings: language, time zone override, enabled modules, card order, onboarding done, morning brief switch, automatic update check switch, the version whose Home card was closed and the time of the last update request |
 | `module_settings` | DataStore Preferences | One key per module (= module id); the value is that module's settings as JSON |
 | `shared_data` | DataStore (JSON) | Saved places (home / work / custom) |
 | `secrets` | DataStore Preferences | All credentials, encrypted with `SecretBox`; key = `<moduleId>.<name>` |
@@ -437,7 +439,7 @@ Three modules in one package (`feature/transit`), each with its own switch. They
 
 - The APK contains no API keys; credentials stay on the phone, encrypted with the Keystore.
 - No analytics, no crash reporting, no ads; network requests only go to the services of modules the user enabled, plus GitHub for the update check.
-- Update check: while Home is open, at most one request a day to `api.github.com/repos/lonemoonspace/dayloom/releases/latest`, with no key and nothing but the User-Agent; it can be turned off under Settings › About. A new version is downloaded by the browser, so the app asks for no permission to install packages.
+- Update check: while Home is open, at most one request a day to `api.github.com/repos/lonemoonspace/dayloom/releases/latest`, a failed one included, with no key and nothing about the user: only the shared User-Agent (app name, version, repository) and the headers GitHub's API asks for; it can be turned off under Settings › About. A new version is downloaded by the browser, so the app asks for no permission to install packages.
 - Permissions: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS` (runtime permission, requested only when the user turns on a notification switch). No location permission.
 - The About page also lists every third-party library and its license (MIT and similar licenses require the copyright notice to ship with the software).
 - Credentials are only sent to the service they belong to; `CredentialRedirectGuard` is kept to prevent leaks through redirects.

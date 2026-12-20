@@ -198,7 +198,9 @@ val allModules: List<FeatureModule> = listOf(
 
 快照文件：`snapshot_<sourceId>`（点号替换为下划线），快照带 `schemaVersion`，不兼容时直接作废重拉。
 
-不属于任何模块的来源由 App 外壳（`AppGraph`）注册，id 以 `app.` 开头（没有模块叫 `app`）。目前只有检查更新 `app.update`：GitHub 上最新的发布，一天一次，不在后台刷新；首页可见且开着自动检查时随首页的到期检查一起刷新，在「关于」里点「检查更新」时立即刷新（`Trigger.USER`）。
+不属于任何模块的来源由 App 外壳（`AppGraph`）注册，id 以 `app.` 开头（没有模块叫 `app`）。目前只有检查更新 `app.update`：GitHub 上最新的发布，一天一次，不在后台刷新；首页可见且开着自动检查时随首页的到期检查一起刷新，在「关于」里点「检查更新」时立即刷新（`Trigger.USER`）。每次真正发出请求都记在 `AppSettings.updateRequestedAt`，首页要距它满一天才再问：快照只记成功，协调器的上次尝试只在内存里，不记下来的话，检查失败后每次重启 App 都会多问一次。首页下拉刷新只刷新模块，不强制检查更新，否则就不再是每天一次；要立即检查去「关于」。
+
+检查更新是 App 自己的功能，不是模块，所以首页与设置直接认识它：首页第一张卡片下面的新版本卡片（没有开启任何模块时放在空首页最上面）、设置列表里「关于」一行的新版本号，以及「关于」卡片里的更新部分。这是「外壳不认识具体功能」的一个有意的例外；以后如果再有 App 级的功能，就把这几处做成一个小的扩展点，而不是照抄一遍。
 
 ---
 
@@ -208,7 +210,7 @@ val allModules: List<FeatureModule> = listOf(
 
 | 文件 | 类型 | 内容 |
 |---|---|---|
-| `app_settings` | DataStore（JSON） | 全局设置：语言、时区覆盖、已启用模块、卡片顺序、引导是否完成、早间简报开关、自动检查更新开关与首页上关掉提示的版本 |
+| `app_settings` | DataStore（JSON） | 全局设置：语言、时区覆盖、已启用模块、卡片顺序、引导是否完成、早间简报开关、自动检查更新开关、首页上关掉提示的版本与上次检查更新请求的时间 |
 | `module_settings` | DataStore Preferences | 每个模块一个键（= 模块 id），值是该模块设置的 JSON |
 | `shared_data` | DataStore（JSON） | 常用地点（家/公司/自定义） |
 | `secrets` | DataStore Preferences | 所有凭据，`SecretBox` 加密；键 = `<moduleId>.<name>` |
@@ -436,7 +438,7 @@ val allModules: List<FeatureModule> = listOf(
 
 - APK 不含任何 API Key；凭据只存在手机上，用 Keystore 加密。
 - 无统计、无崩溃上报、无广告；网络请求只发往用户启用的模块对应的服务，另外就是检查更新时的 GitHub。
-- 检查更新：首页打开时每天最多向 `api.github.com/repos/lonemoonspace/dayloom/releases/latest` 发一次请求，不带 Key，除 User-Agent 外什么都不发；「设置 › 关于」里可以关掉。新版本用浏览器下载，App 不申请安装应用的权限。
+- 检查更新：首页打开时每天最多向 `api.github.com/repos/lonemoonspace/dayloom/releases/latest` 发一次请求（失败了也算一次），不带 Key，也不带任何用户信息，只有共用的 User-Agent（App 名、版本、仓库地址）和 GitHub 接口要求的请求头；「设置 › 关于」里可以关掉。新版本用浏览器下载，App 不申请安装应用的权限。
 - 权限：`INTERNET`、`ACCESS_NETWORK_STATE`、`POST_NOTIFICATIONS`（运行时申请，用户打开任一通知开关时才请求）。不申请定位权限。
 - 「关于」页同时列出所有第三方库及其许可证（MIT 等许可要求随软件附上版权声明）。
 - 凭据只随请求发往其所属服务；沿用 `CredentialRedirectGuard` 防止重定向泄露。

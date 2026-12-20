@@ -33,4 +33,14 @@ data class AppSettings(
     val morningBriefMinute: Int = 7 * 60,
     /** False until the first-run onboarding is finished or skipped. / 首次启动引导完成或跳过之前为 false。 */
     val onboardingDone: Boolean = false,
+    /**
+     * Ask GitHub at most once a day, while Home is open, whether a newer version is out. On by default: people who install
+     * the APK by hand get no other word of updates.
+     * 首页打开时每天最多向 GitHub 问一次有没有新版本。默认打开：手动安装 APK 的人没有别的途径知道有更新。
+     */
+    val updateCheck: Boolean = true,
+    /** The version whose Home card was closed; that version is not offered on Home again. / 首页卡片被关掉的版本；这个版本不再在首页提示。 */
+    val updateDismissed: String = "",
+    /** When the last update request went out, answered or not (epoch millis, 0 for never). / 上一次检查更新请求发出的时间，不论有没有回答（epoch 毫秒，从没问过为 0）。 */
+    val updateRequestedAt: Long = 0,
 )

@@ -73,7 +73,8 @@ Full pages: <a href="docs/screenshots/home-en.png">English</a> · <a href="docs/
 2. Open it on a phone with Android 13 or newer and allow installing from your browser or file manager.
 3. Pick your places, stops and modules in the short setup. Weather, transit, calendar, to-dos and reminders need no key.
 
-Signed builds come only from this repository's GitHub Actions.
+Signed builds come only from this repository's GitHub Actions. Once a day the app checks GitHub for a newer version and
+says so on Home; you can turn that off under Settings › About.
 
 ## Data sources
 
@@ -86,6 +87,7 @@ Signed builds come only from this repository's GitHub Actions.
 | Football | [football-data.org](https://www.football-data.org/) with your key |
 | Temperature blanket | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) |
 | Lunar calendar | [lunar-java](https://github.com/6tail/lunar-java) (MIT) |
+| Update check | [GitHub Releases](https://github.com/lonemoonspace/Dayloom/releases) of this repository |
 
 <details>
 <summary><b>Build from source</b></summary>

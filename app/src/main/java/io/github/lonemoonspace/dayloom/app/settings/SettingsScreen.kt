@@ -109,6 +109,8 @@ fun SettingsScreen(
     onOpenPage: (SettingsPage) -> Unit,
     onOpenModule: (String) -> Unit,
     onModuleEnabled: (String, Boolean) -> Unit,
+    /** A newer version found by the update check, or null. / 检查更新找到的新版本，没有为 null。 */
+    updateVersion: String? = null,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -136,7 +138,17 @@ fun SettingsScreen(
         }
         item(key = "other") {
             DirectoryGroup(stringResource(R.string.settings_group_other)) {
-                PageRow(SettingsPage.ABOUT, pageStatus(SettingsPage.ABOUT, state, places), onOpenPage)
+                val version = pageStatus(SettingsPage.ABOUT, state, places)
+                if (updateVersion == null) {
+                    PageRow(SettingsPage.ABOUT, version, onOpenPage)
+                } else {
+                    PageRow(
+                        SettingsPage.ABOUT,
+                        stringResource(R.string.settings_status_update, version, updateVersion),
+                        onOpenPage,
+                        statusColor = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }
@@ -156,6 +168,8 @@ fun SettingsPageScreen(
     onMorningBriefTime: (Int) -> Unit,
     onThemePreset: (String) -> Unit,
     onWeaveBackground: (Boolean) -> Unit,
+    /** The update part of the About card. / 「关于」卡片里的更新部分。 */
+    aboutUpdate: (@Composable ColumnScope.() -> Unit)? = null,
     sharedData: @Composable () -> Unit = {},
 ) {
     LazyColumn(
@@ -175,7 +189,7 @@ fun SettingsPageScreen(
             SettingsPage.NOTIFICATIONS -> item(key = "notifications") {
                 NotificationsCard(state.morningBrief, state.morningBriefMinute, onMorningBrief, onMorningBriefTime)
             }
-            SettingsPage.ABOUT -> item(key = "about") { AboutCard() }
+            SettingsPage.ABOUT -> item(key = "about") { AboutCard(aboutUpdate) }
         }
     }
 }
@@ -246,12 +260,18 @@ private fun RowDivider() {
 }
 
 @Composable
-private fun PageRow(page: SettingsPage, status: String, onOpen: (SettingsPage) -> Unit) {
+private fun PageRow(
+    page: SettingsPage,
+    status: String,
+    onOpen: (SettingsPage) -> Unit,
+    statusColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     DirectoryRow(
         icon = page.icon,
         title = stringResource(page.title),
         status = status,
         modifier = Modifier.clickable(role = Role.Button) { onOpen(page) },
+        statusColor = statusColor,
     ) {
         // Nudged right so the arrow's visible edge lines up with the switches' right edge. / 往右挪一点，箭头的可见边缘与开关的右边缘对齐。
         Box(Modifier.width(TRAILING_WIDTH), contentAlignment = Alignment.CenterEnd) {
@@ -537,7 +557,7 @@ private fun Modifier.lockedSettings(): Modifier = this
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AboutCard() {
+private fun AboutCard(update: (@Composable ColumnScope.() -> Unit)? = null) {
     val uriHandler = LocalUriHandler.current
     var showing by rememberSaveable { mutableStateOf<AboutPage?>(null) }
     InfoCard(title = stringResource(R.string.settings_about)) {
@@ -561,6 +581,10 @@ private fun AboutCard() {
                 }
             }) { Text(stringResource(R.string.settings_source_code)) }
         }
+        if (update != null) {
+            HorizontalDivider(Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            update()
+        }
     }
     showing?.let { page -> AboutDialog(page) { showing = null } }
 }
@@ -580,6 +604,7 @@ private fun AboutDialog(page: AboutPage, onDismiss: () -> Unit) {
             R.string.about_source_news,
             R.string.about_source_blanket,
             R.string.about_source_lunar,
+            R.string.about_source_update,
         ).map { stringResource(it) }.joinToString("\n\n")
         AboutPage.PRIVACY -> stringResource(R.string.about_privacy_body)
         // Kept as a raw file: license texts are legal text and stay in English. / 放在 raw 文件里：许可证是法律文本，保持英文原文。

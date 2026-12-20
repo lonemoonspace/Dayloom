@@ -13,7 +13,8 @@ Dayloom has no server of its own and collects nothing: no analytics, no crash re
 
 ## What is sent, and to whom
 
-The app only contacts the services of the modules you turn on, and sends each only what it needs:
+The app only contacts the services of the modules you turn on, and GitHub to check for updates, and sends each only what
+it needs:
 
 | Module | Service | What is sent |
 |---|---|---|
@@ -26,6 +27,7 @@ The app only contacts the services of the modules you turn on, and sends each on
 | News (feeds) | The websites of the feeds you follow | A plain request for each feed; nothing about you or what you read |
 | News (Miniflux) | Your own Miniflux server | Your token; read and starred changes |
 | News, AI summaries | The endpoint you configure | An article's title and text, only when you tap Summarize |
+| Update check | GitHub (api.github.com) | Nothing about you, only the request with the app's name and version; at most once a day while Home is open, or when you tap Check for updates. Automatic checks can be turned off under Settings › About |
 
 Every request identifies the app as `Dayloom/<version> (+https://github.com/lonemoonspace/dayloom)`, as MET Norway asks.
 

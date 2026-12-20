@@ -85,6 +85,7 @@ says so on Home; you can turn that off under Settings › About.
 | Place search | Entur, [OpenStreetMap Nominatim](https://nominatim.org/), or Google Places with your key |
 | Traffic | Google Routes API with your key |
 | Football | [football-data.org](https://www.football-data.org/) with your key |
+| News | The RSS and Atom feeds you follow, or your own [Miniflux](https://miniflux.app/) |
 | Temperature blanket | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) |
 | Lunar calendar | [lunar-java](https://github.com/6tail/lunar-java) (MIT) |
 | Update check | [GitHub Releases](https://github.com/lonemoonspace/Dayloom/releases) of this repository |

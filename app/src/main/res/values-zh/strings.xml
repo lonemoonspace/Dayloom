@@ -786,11 +786,11 @@
     <string name="about_source_places">没有 Key 时的地点搜索：Entur Geocoder（Kartverket 地址，NLOD 许可）与 Nominatim，© OpenStreetMap 贡献者，ODbL 许可。</string>
     <string name="about_source_google">有 Key 时的地点搜索与路况：Google Maps Platform（Places API、Routes API），遵循 Google 的条款。</string>
     <string name="about_source_football">足球：football-data.org，使用你自己的 Key，遵循其条款。</string>
-    <string name="about_source_news">新闻：你自己的 Miniflux 服务器。AI 摘要：你配置的接口。</string>
+    <string name="about_source_news">新闻：你订阅的各个网站，或你自己的 Miniflux 服务器。AI 摘要：你配置的接口。</string>
     <string name="about_source_blanket">温度织毯：Open-Meteo.com（历史存档与预报），CC BY 4.0 许可。</string>
     <string name="about_source_lunar">农历与节气：用 lunar-java（MIT）在手机上计算。</string>
     <string name="about_source_update">检查更新：GitHub 上织日的最新发布（api.github.com）。</string>
-    <string name="about_privacy_body">Dayloom 没有自己的服务器，也不收集任何数据：没有统计、没有崩溃上报、没有广告。\n\n你的设置、地点与 Key 只保存在本机。不做云备份；换机迁移会复制设置，但不复制 Key——Key 用本机的 Android Keystore 加密。\n\nApp 只联系你打开的模块对应的服务，并且只发送它需要的内容：家的坐标发给挪威气象局（温度织毯另把精确到约一公里的坐标发给 Open-Meteo），你的站点发给 Entur，地点搜索里输入的文字发给 Google，没有 Key 时发给 Entur 与 OpenStreetMap，已保存的地点发给 Google Routes，关注的球队发给 football-data.org，令牌发给你自己的 Miniflux 服务器。只有在你点「生成摘要」时，文章正文才会发给你配置的 AI 接口。\n\n首页打开时，App 每天向 GitHub 询问一次织日的最新版本。请求里没有任何关于你的信息：和其他请求一样，只写明 App 的名字和版本号。可以在「设置 › 关于」里关掉。\n\nApp 不申请定位权限。只有在你打开某个通知时，才会申请通知权限。</string>
+    <string name="about_privacy_body">Dayloom 没有自己的服务器，也不收集任何数据：没有统计、没有崩溃上报、没有广告。\n\n你的设置、地点与 Key 只保存在本机。不做云备份；换机迁移会复制设置，但不复制 Key——Key 用本机的 Android Keystore 加密。\n\nApp 只联系你打开的模块对应的服务，并且只发送它需要的内容：天气所用地点的坐标（默认是家，也可以选别的地点）发给挪威气象局，温度织毯把家的坐标精确到约一公里发给 Open-Meteo，你的站点发给 Entur，地点搜索里输入的文字发给 Google，没有 Key 时发给 Entur 与 OpenStreetMap，已保存的地点发给 Google Routes，关注的球队发给 football-data.org，队徽也从它的服务器下载。新闻直接从你订阅的网站获取，这些网站只知道有人来取了订阅源；用 Miniflux 时只联系你自己的服务器，并带上你的令牌。只有在你点「生成摘要」时，文章正文才会发给你配置的 AI 接口。\n\n首页打开时，App 每天向 GitHub 询问一次织日的最新版本。请求里没有任何关于你的信息：和其他请求一样，只写明 App 的名字和版本号。可以在「设置 › 关于」里关掉。\n\nApp 不申请定位权限。只有在你打开某个通知时，才会申请通知权限。</string>
     <!-- Update check / 检查更新 -->
     <string name="update_card_title">织日 %1$s 可以更新了</string>
     <string name="update_card_body">点这里看更新内容并下载</string>

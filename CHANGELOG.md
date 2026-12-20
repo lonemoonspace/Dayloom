@@ -22,6 +22,10 @@ looks it up literally.
   secure storage cannot take a key right now), a message at the bottom says it was not saved and why, and the app keeps
   running. The place dialog now closes only once the place is stored; if storing fails it stays open with the reason,
   so nothing you typed is lost.
+- Privacy and About: the privacy text now says that the weather uses the place you chose for it (Home unless you pick
+  another), that news comes straight from the websites of your feeds, and that team crests come from football-data.org.
+  Data sources lists your feeds for news, not only Miniflux. Open-source licenses add Okio and the other libraries the
+  app includes, and the full text of the Apache License 2.0.
 
 - 到期提醒：「提前几天提醒」现在名副其实。设 3 天时，第一条提醒在截止日前三天到（以前剩两天时才到）；设 1 天时也会收到
   「明天到期」。纪念日本来就是这样算的。已保存的条目天数不变，所以第一条提醒比以前早一天。
@@ -33,6 +37,9 @@ looks it up literally.
   可以立即检查，也可以关掉自动检查。请求里没有任何关于你的信息；检查失败了也要等满一天才再问。
 - 保存不会再让 App 闪退。改动存不进去时（手机存储满了或出错、系统的安全存储暂时收不下 Key），底部会提示没保存成功和原因，
   App 照常运行。地点对话框现在存好了才关；存不进去时留在原处并写明原因，输入的内容不会丢。
+- 隐私与关于：隐私说明写明天气用的是你为它选的地点（默认是家）、新闻直接从订阅的网站获取、队徽来自 football-data.org。
+  「数据来源」里新闻也列上了订阅的网站，不只是 Miniflux。「开源许可」补上 Okio 等 App 里用到的库，以及 Apache License 2.0
+  全文。
 
 ## 0.3.5
 

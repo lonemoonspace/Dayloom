@@ -80,6 +80,7 @@
 | 地点搜索 | Entur、[OpenStreetMap Nominatim](https://nominatim.org/)，或用你的 Key 调 Google Places |
 | 路况 | 用你的 Key 调 Google Routes API |
 | 足球 | 用你的 Key 调 [football-data.org](https://www.football-data.org/) |
+| 新闻 | 你订阅的 RSS 与 Atom 源，或你自己的 [Miniflux](https://miniflux.app/) |
 | 温度织毯 | [Open-Meteo](https://open-meteo.com/)（CC BY 4.0） |
 | 农历 | [lunar-java](https://github.com/6tail/lunar-java)（MIT） |
 | 检查更新 | 本仓库的 [GitHub Releases](https://github.com/lonemoonspace/Dayloom/releases) |

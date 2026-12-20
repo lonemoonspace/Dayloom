@@ -4,6 +4,22 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
+## Unreleased
+
+- Expiry reminders: "Remind this many days ahead" now means what it says. With 3 days the first reminder comes three
+  days before the last day (it used to come with two days left), and with 1 day you also get "expires tomorrow".
+  Anniversaries already counted this way. Saved items keep their number, so their first reminder comes a day earlier.
+- News: "Open original" and links inside an article only open web pages (http and https). A feed could carry a file://
+  link that crashed the app when tapped, or a link that started some other app. Without a web link the button is hidden.
+- Football: the tab stops refreshing every minute once the app is in the background. It used to keep asking
+  football-data.org during a match until the app was closed.
+
+- 到期提醒：「提前几天提醒」现在名副其实。设 3 天时，第一条提醒在截止日前三天到（以前剩两天时才到）；设 1 天时也会收到
+  「明天到期」。纪念日本来就是这样算的。已保存的条目天数不变，所以第一条提醒比以前早一天。
+- 新闻：「打开原文」和文章里的链接只打开网页（http 和 https）。以前订阅源里的 file:// 链接一点就会让 App 崩溃，别的链接
+  还可能拉起其他 App。文章没有网页链接时不显示这个按钮。
+- 足球：App 切到后台后，标签页不再每分钟刷新。以前比赛进行中会一直请求 football-data.org，直到 App 被关掉。
+
 ## 0.3.5
 
 - Birthdays and anniversaries: add your own days in Settings › Calendar, by Gregorian or lunar date (a lunar birthday

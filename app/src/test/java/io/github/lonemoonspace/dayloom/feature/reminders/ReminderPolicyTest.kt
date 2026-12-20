@@ -44,13 +44,28 @@ class ReminderPolicyTest {
 
     @Test
     fun `the warning period is per item, counted in calendar days`() {
-        assertEquals(State.ACTIVE, status("2026-09-18T23:59")!!.state)
-        assertEquals(State.EXPIRING, status("2026-09-17T23:59")!!.state)
-        assertEquals(2L, status("2026-09-17T23:59")!!.daysUntil)
-        // A single warning day means only the last day. / 只提前一天即只有截止当天。
-        assertEquals(State.ACTIVE, status("2026-09-16T08:00", warnDays = 1)!!.state)
+        // Three days ahead starts three days before the last day, as the setting says. / 提前三天就从截止日前三天开始，与设置的字面意思一致。
+        assertEquals(State.ACTIVE, status("2026-09-19T23:59")!!.state)
+        assertEquals(State.EXPIRING, status("2026-09-18T23:59")!!.state)
+        assertEquals(3L, status("2026-09-18T23:59")!!.daysUntil)
+        // One day ahead means the day before and the last day. / 提前一天即前一天和截止当天。
+        assertEquals(State.ACTIVE, status("2026-09-17T08:00", warnDays = 1)!!.state)
+        assertEquals(State.EXPIRING, status("2026-09-16T08:00", warnDays = 1)!!.state)
         assertEquals(State.EXPIRING, status("2026-09-15T23:59", warnDays = 1)!!.state)
-        assertEquals(State.EXPIRING, status("2026-10-10T23:59", warnDays = 30)!!.state)
+        assertEquals(State.EXPIRING, status("2026-10-15T23:59", warnDays = 30)!!.state)
+        assertEquals(State.ACTIVE, status("2026-10-16T23:59", warnDays = 30)!!.state)
+    }
+
+    @Test
+    fun `n days ahead sends the first reminder n days before the last day`() {
+        fun first(until: String, warnDays: Int) =
+            ReminderPolicy.evaluate(listOf(item(until, warnDays)), now, ReminderPolicy.NotifiedState()).reminders.map { it.stage to it.status.daysUntil }
+        // "In 3 days" for three days ahead, "tomorrow" for one day ahead, and nothing a day earlier.
+        // 提前三天时第一条是「3 天后到期」，提前一天时是「明天到期」，再早一天都不提醒。
+        assertEquals(listOf(Stage.SOON to 3L), first("2026-09-18T23:59", warnDays = 3))
+        assertEquals(listOf(Stage.SOON to 1L), first("2026-09-16T23:59", warnDays = 1))
+        assertEquals(emptyList<Pair<Stage, Long>>(), first("2026-09-19T23:59", warnDays = 3))
+        assertEquals(emptyList<Pair<Stage, Long>>(), first("2026-09-17T23:59", warnDays = 1))
     }
 
     @Test

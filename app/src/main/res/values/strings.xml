@@ -602,6 +602,11 @@
     <string name="error_secret_unreadable">%1$s can no longer be decrypted. Please enter it again in Settings.</string>
     <string name="error_bad_data">%1$s returned data that could not be read</string>
     <string name="error_unexpected">Unexpected error (%1$s)</string>
+    <string name="error_secure_storage">The phone\'s secure storage is not available right now</string>
+    <!-- Something the user changed was not saved / 用户改的东西没保存成功 -->
+    <string name="save_failed_storage">Not saved: the phone\'s storage could not be written. Check the free space and try again.</string>
+    <string name="save_failed_secure_storage">Key not saved: the phone\'s secure storage is not available right now. Try again after restarting the phone.</string>
+    <string name="save_failed">Not saved: %1$s</string>
 
     <string name="football_title">Football</string>
     <string name="football_summary">Your team\'s fixtures, results and table from football-data.org, with your own free key</string>

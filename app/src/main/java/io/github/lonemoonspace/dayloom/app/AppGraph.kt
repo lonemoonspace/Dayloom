@@ -36,6 +36,7 @@ import io.github.lonemoonspace.dayloom.core.storage.AppSettings
 import io.github.lonemoonspace.dayloom.core.storage.AppStores
 import io.github.lonemoonspace.dayloom.core.storage.DataStoreSnapshotStore
 import io.github.lonemoonspace.dayloom.core.storage.ModuleSettingsStore
+import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.SharedData
 import io.github.lonemoonspace.dayloom.core.storage.SnapshotStore
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
@@ -52,6 +53,7 @@ import io.github.lonemoonspace.dayloom.core.update.Release
 import io.github.lonemoonspace.dayloom.core.update.UpdateSource
 import java.time.ZoneId
 import kotlin.reflect.KClass
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,8 +72,15 @@ import kotlinx.serialization.KSerializer
 class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.modules) {
     private val appContext = context.applicationContext
 
-    /** Process-wide scope: shared fetches and watchers live here, not in a screen or worker. / 进程级作用域：共享的抓取与监听都在这里，不随某个页面或 Worker 结束。 */
-    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /**
+     * Process-wide scope: shared fetches and watchers live here, not in a screen or worker. The handler is only a last
+     * resort: a failure nobody caught is logged instead of ending the process; saves report their own failures ([saves]).
+     * 进程级作用域：共享的抓取与监听都在这里，不随某个页面或 Worker 结束。异常处理器只是最后一道兜底：没人接住的失败记进日志，
+     * 而不是让进程退出；保存失败由 [saves] 自己报告。
+     */
+    val appScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> Log.e(TAG, "uncaught failure in the app scope", e) },
+    )
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val appSettings: ValueStore<AppSettings> = AppStores.jsonValueStore(
@@ -89,6 +98,9 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
     ) { appContext.dataStoreFile(AppStores.SHARED_DATA_FILE) }
 
     val places = PlaceBook(sharedData)
+
+    /** Saves the user asked for; the shell shows their failures as "Not saved". / 用户要求的保存；外壳把失败显示成「没保存成功」。 */
+    val saves = Saves(appScope) { Log.w(TAG, "a save failed", it) }
 
     val zone: StateFlow<ZoneId> = combine(
         appSettings.flow.map { it.timeZoneOverride }.distinctUntilChanged(),
@@ -171,6 +183,7 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
                 connectivity = connectivity,
                 coordinator = coordinator,
                 appScope = appScope,
+                saves = saves,
                 places = places,
                 moduleSettings = moduleSettings,
                 secrets = secrets,
@@ -208,6 +221,7 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         coordinator = coordinator,
         settings = appSettings,
         scope = appScope,
+        saves = saves,
         clock = clock,
         currentVersion = BuildConfig.VERSION_NAME,
         onError = { Log.w(TAG, "an update check action failed", it) },

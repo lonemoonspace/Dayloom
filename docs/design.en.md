@@ -151,6 +151,7 @@ interface ModuleInstance {
 | `places` | Shared saved places (§8) |
 | `connectivity` | Network status |
 | `appScope` | Process-wide coroutine scope |
+| `save { }` | A write the user asked for: runs in `appScope`, so leaving the screen does not cancel it; if it fails, the shell says "Not saved" at the bottom and the app keeps running |
 
 **Namespacing**: every storage key, snapshot file name, secret id and notification state key a module receives is prefixed with `<moduleId>.` by core, so modules cannot collide.
 

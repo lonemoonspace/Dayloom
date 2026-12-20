@@ -3,6 +3,7 @@ package io.github.lonemoonspace.dayloom.core.secret
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.lonemoonspace.dayloom.core.error.AppError
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -76,7 +77,8 @@ class DataStoreSecretStoreTest {
         store.put("football.football_data", "old")
         cipher.failEncrypt = true
 
-        assertTrue(runCatching { store.put("football.football_data", "new") }.isFailure)
+        val failure = runCatching { store.put("football.football_data", "new") }.exceptionOrNull()
+        assertTrue("the Keystore failure is named, so the user is told why: $failure", failure is AppError.SecureStorage)
         assertEquals("old", store.usable("football.football_data"))
     }
 

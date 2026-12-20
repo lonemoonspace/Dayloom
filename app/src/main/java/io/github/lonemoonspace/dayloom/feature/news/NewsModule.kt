@@ -221,8 +221,8 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
             feedStates = snapshot?.value?.feeds.orEmpty(),
             connect = ::connect,
             addFeed = ::addFeed,
-            saveLlmKey = { plain -> ctx.appScope.launch { llmKey.put(plain) } },
-        ) { transform -> ctx.appScope.launch { store.update(transform) } }
+            saveLlmKey = { plain -> ctx.save { llmKey.put(plain) } },
+        ) { transform -> ctx.save { store.update(transform) } }
     }
 
     /**
@@ -272,21 +272,22 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
         }
     }.await()
 
-    // Writes go to the app scope, so leaving the tab right after a tap does not cancel them. / 写入放在应用级作用域，点完立刻离开也不会被取消。
+    // Everything runs in the app scope, so leaving the tab right after a tap does not cancel it; marks the user made are saves.
+    // 都在应用级作用域里运行，点完立刻离开也不会被取消；用户做的标记算保存。
     private val actions = object : NewsActions {
         override fun open(article: StoredArticle) {
             if (!article.read) setRead(article.id, true)
         }
 
         override fun setRead(id: Long, read: Boolean) {
-            ctx.appScope.launch {
+            ctx.save {
                 sync.markRead(id, read, ctx.clock.now().toInstant().toEpochMilli())
                 pushReadStates()
             }
         }
 
         override fun setStarred(id: Long, starred: Boolean) {
-            ctx.appScope.launch { sync.markStarred(id, starred) }
+            ctx.save { sync.markStarred(id, starred) }
         }
 
         override fun fetchFullText(article: StoredArticle) {

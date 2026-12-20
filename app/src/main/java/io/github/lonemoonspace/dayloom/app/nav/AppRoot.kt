@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -17,6 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -70,6 +74,7 @@ import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.LocalBarInsets
 import io.github.lonemoonspace.dayloom.core.ui.LocalHazeState
 import io.github.lonemoonspace.dayloom.core.ui.NavTab
+import io.github.lonemoonspace.dayloom.core.ui.NotSavedMessages
 import io.github.lonemoonspace.dayloom.core.ui.PullRefresh
 import io.github.lonemoonspace.dayloom.core.ui.theme.LocalAppSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
@@ -143,9 +148,12 @@ private fun sloganFont(slogan: String): FontFamily =
 @Composable
 fun AppRoot(graph: AppGraph, pendingIntent: Intent?) {
     val settings by graph.appSettings.flow.collectAsStateWithLifecycle(initialValue = null)
+    // One host for every screen, so a save that fails while the screen changes is still reported. / 所有页面共用一个，换页时失败的保存照样能报出来。
+    val snackbars = remember { SnackbarHostState() }
+    NotSavedMessages(graph.saves.failures, snackbars)
     when (settings?.onboardingDone) {
         null -> StartupWait()
-        false -> {
+        false -> Box(Modifier.fillMaxSize()) {
             val vm = settingsViewModel(graph)
             val sharedVm = sharedDataViewModel(graph)
             val state by vm.state.collectAsStateWithLifecycle()
@@ -160,8 +168,9 @@ fun AppRoot(graph: AppGraph, pendingIntent: Intent?) {
                 sharedVm = sharedVm,
                 onFinish = vm::finishOnboarding,
             )
+            SnackbarHost(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         }
-        true -> MainShell(graph, pendingIntent, weave = settings?.weaveBackground != false)
+        true -> MainShell(graph, pendingIntent, weave = settings?.weaveBackground != false, snackbars)
     }
 }
 
@@ -177,6 +186,7 @@ private fun settingsViewModel(graph: AppGraph): SettingsViewModel = viewModel(
                 configOf = { graph.host.instanceOf(it).configured },
                 zone = graph.zone,
                 language = graph.language,
+                saves = graph.saves,
             )
         }
     },
@@ -190,7 +200,7 @@ private fun sharedDataViewModel(graph: AppGraph): SharedDataViewModel = viewMode
                 places = graph.places,
                 search = graph.placeSearch,
                 secrets = graph.secrets,
-                appScope = graph.appScope,
+                saves = graph.saves,
                 ioContext = Dispatchers.IO,
             )
         }
@@ -203,7 +213,7 @@ private fun sharedDataViewModel(graph: AppGraph): SharedDataViewModel = viewMode
  * 导航根：玻璃顶栏、悬浮底栏（首页 + 模块标签页 + 设置）与 NavHost。标签页来自已开启的模块，新模块的标签页无需改这里就会出现。
  */
 @Composable
-private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean) {
+private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, snackbars: SnackbarHostState) {
     val navController = rememberNavController()
     val active by graph.host.active.collectAsStateWithLifecycle()
     val tabModules = active.orEmpty().filter { it.instance.tab != null }
@@ -235,6 +245,7 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean) {
                     graph.appSettings,
                     graph.coordinator,
                     graph.clock,
+                    graph.saves,
                     extraDue = graph.updates::dueIds,
                     updateCard = graph.updates.homeCard,
                 )
@@ -260,6 +271,7 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean) {
         Scaffold(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
+            snackbarHost = { SnackbarHost(snackbars) },
             topBar = {
                 when (route) {
                     Routes.HOME -> CompactTopBar(

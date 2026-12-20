@@ -576,6 +576,11 @@
     <string name="error_secret_unreadable">%1$s 已无法解密，请在设置里重新输入。</string>
     <string name="error_bad_data">%1$s 返回的数据无法读取</string>
     <string name="error_unexpected">意外错误（%1$s）</string>
+    <string name="error_secure_storage">系统的安全存储暂时用不了</string>
+    <!-- Something the user changed was not saved / 用户改的东西没保存成功 -->
+    <string name="save_failed_storage">没保存成功：手机存储写不进去，检查一下剩余空间再试</string>
+    <string name="save_failed_secure_storage">Key 没保存：系统的安全存储暂时用不了，重启手机后再试</string>
+    <string name="save_failed">没保存成功：%1$s</string>
 
     <string name="football_title">足球</string>
     <string name="football_summary">用你自己的免费 Key 从 football-data.org 获取关注球队的赛程、赛果与积分榜</string>

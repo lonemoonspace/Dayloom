@@ -12,6 +12,7 @@ import io.github.lonemoonspace.dayloom.core.secret.SecretState
 import io.github.lonemoonspace.dayloom.core.secret.SecretStore
 import io.github.lonemoonspace.dayloom.core.secret.SharedSecrets
 import io.github.lonemoonspace.dayloom.core.storage.ModuleSettingsStore
+import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.SnapshotStore
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
 import io.github.lonemoonspace.dayloom.core.time.AppClock
@@ -34,6 +35,7 @@ class DefaultModuleContext(
     override val connectivity: NetworkStatus,
     override val coordinator: RefreshCoordinator,
     override val appScope: CoroutineScope,
+    private val saves: Saves,
     override val places: Places,
     private val moduleSettings: ModuleSettingsStore,
     private val secrets: SecretStore,
@@ -53,6 +55,10 @@ class DefaultModuleContext(
     }
 
     override val moduleId: String get() = module.id
+
+    override fun save(write: suspend () -> Unit) {
+        saves.launch(write)
+    }
 
     private var settingsCreated = false
 

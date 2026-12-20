@@ -37,7 +37,6 @@ import io.github.lonemoonspace.dayloom.feature.transit.ui.kindTitle
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 /**
@@ -170,9 +169,8 @@ private class CommuteInstance(private val ctx: ModuleContext, private val kind: 
         },
     )
 
-    // Saved in appScope so leaving the screen right away does not cancel the write. / 在 appScope 里保存，立刻离开页面也不会取消写入。
     private fun flip() {
-        ctx.appScope.launch { store.update { it.copy(flippedAtMillis = RoutinePolicy.toggleFlip(ctx.clock.now(), it.flippedAtMillis)) } }
+        ctx.save { store.update { it.copy(flippedAtMillis = RoutinePolicy.toggleFlip(ctx.clock.now(), it.flippedAtMillis)) } }
     }
 
     override val settingsSections = listOf(
@@ -183,7 +181,7 @@ private class CommuteInstance(private val ctx: ModuleContext, private val kind: 
                 provider = provider,
                 outsideNorway = homeOutsideNorway(ctx),
                 channelId = ctx.channelId(channel.name),
-            ) { transform -> ctx.appScope.launch { store.update { it.copy(route = transform(it.route)) } } }
+            ) { transform -> ctx.save { store.update { it.copy(route = transform(it.route)) } } }
         },
     )
 
@@ -246,7 +244,7 @@ private class DeparturesInstance(private val ctx: ModuleContext) : ModuleInstanc
     override val settingsSections = listOf(
         SettingsSection {
             BoardsSettingsSection(boards = favourites, provider = provider, outsideNorway = homeOutsideNorway(ctx)) { transform ->
-                ctx.appScope.launch { store.update { it.copy(boards = transform(it.boards)) } }
+                ctx.save { store.update { it.copy(boards = transform(it.boards)) } }
             }
         },
     )

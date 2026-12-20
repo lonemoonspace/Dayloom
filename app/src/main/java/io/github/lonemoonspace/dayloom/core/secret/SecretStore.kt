@@ -31,7 +31,11 @@ interface SecretStore {
     /** For requests: "" when unset or unreadable. / 发请求用：未设置或解不开都返回 ""。 */
     suspend fun usable(id: String): String
 
-    /** Encrypts and stores; blank deletes. / 加密后保存；空白 = 删除。 */
+    /**
+     * Encrypts and stores; blank deletes. Throws [io.github.lonemoonspace.dayloom.core.error.AppError.SecureStorage] when the
+     * Keystore cannot encrypt.
+     * 加密后保存；空白 = 删除。Keystore 加密不了时抛 [io.github.lonemoonspace.dayloom.core.error.AppError.SecureStorage]。
+     */
     suspend fun put(id: String, plain: String)
 }
 

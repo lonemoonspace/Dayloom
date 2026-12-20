@@ -31,6 +31,14 @@ interface ModuleContext {
     val coordinator: RefreshCoordinator
     val appScope: CoroutineScope
 
+    /**
+     * Saves a change the user made: [write] runs in the app scope, so leaving the screen does not cancel it, and a failure is
+     * shown as "Not saved" instead of crashing the app. Writes nobody asked for (caches, clean-ups) do not belong here.
+     * 保存用户做的改动：[write] 在应用级作用域里运行，离开页面不会取消它；失败时显示「没保存成功」，而不是让 App 崩溃。没有人
+     * 要求的写入（缓存、清理）不走这里。
+     */
+    fun save(write: suspend () -> Unit)
+
     /** Saved places shared by all modules (read-only; edited in settings). / 所有模块共用的已保存地点（只读；在设置页编辑）。 */
     val places: Places
 

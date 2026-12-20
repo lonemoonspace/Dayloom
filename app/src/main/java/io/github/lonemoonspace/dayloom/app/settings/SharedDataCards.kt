@@ -45,6 +45,7 @@ import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SecretInput
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
+import io.github.lonemoonspace.dayloom.core.ui.notSavedMessage
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 
 /**
@@ -163,6 +164,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
                     }
                 }
                 editor.error?.let { Text(it.userMessage().asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                editor.saveError?.let { Text(it.notSavedMessage().asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 if (editor.noResults) Hint(stringResource(R.string.places_no_results))
                 Column(Modifier.heightIn(max = 320.dp)) {
                     editor.results.forEach { candidate -> CandidateRow(candidate) { vm.choose(candidate) } }

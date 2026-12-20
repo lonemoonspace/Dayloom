@@ -13,6 +13,7 @@ import io.github.lonemoonspace.dayloom.feature.todo.domain.TodoItem
 import io.github.lonemoonspace.dayloom.feature.todo.domain.TodoPolicy
 import io.github.lonemoonspace.dayloom.feature.todo.ui.TodoCard
 import io.github.lonemoonspace.dayloom.feature.todo.ui.TodoSettingsSection
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -46,17 +47,28 @@ data class TodoSettings(
 private class TodoInstance(private val ctx: ModuleContext) : ModuleInstance {
     private val store = ctx.settings(TodoSettings.serializer(), TodoSettings())
 
-    /** Applies [transform] to the item list in the app scope, so leaving the screen never loses an edit. / 在应用级作用域里修改条目列表，离开页面也不会丢掉改动。 */
+    /** Applies [transform] to the item list; old done items go with every edit. / 修改条目列表；每次修改都顺带清掉过期的已完成条目。 */
     private val update: ((List<TodoItem>) -> List<TodoItem>) -> Unit = { transform ->
-        ctx.appScope.launch {
-            val now = ctx.clock.instant()
-            store.update { s -> s.copy(items = TodoPolicy.purge(transform(s.items), now)) }
-        }
+        ctx.save { write(transform) }
+    }
+
+    private suspend fun write(transform: (List<TodoItem>) -> List<TodoItem>) {
+        val now = ctx.clock.instant()
+        store.update { s -> s.copy(items = TodoPolicy.purge(transform(s.items), now)) }
     }
 
     init {
         // Old done items are dropped at start too, not only on the next edit. / 启动时也清理过期的已完成条目，而不只在下次修改时。
-        update { it }
+        ctx.appScope.launch {
+            try {
+                write { it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Nobody asked for this write, so it fails quietly; the next edit drops them anyway.
+                // 这次写入不是用户要求的，失败了不出声；下次修改时照样会清掉。
+            }
+        }
     }
 
     override val settingsStatus: Flow<UiText?> = store.flow.map { s ->

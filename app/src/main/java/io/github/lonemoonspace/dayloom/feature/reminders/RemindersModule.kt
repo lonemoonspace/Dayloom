@@ -85,7 +85,7 @@ private class RemindersInstance(private val ctx: ModuleContext) : ModuleInstance
     )
 
     override val settings = SettingsSection {
-        RemindersSettingsSection(store.flow, ctx.channelId(channel.name)) { transform -> ctx.appScope.launch { store.update(transform) } }
+        RemindersSettingsSection(store.flow, ctx.channelId(channel.name)) { transform -> ctx.save { store.update(transform) } }
     }
 
     override val brief = BriefContributor { now -> briefLine(store.get().items, now.toLocalDateTime()) }

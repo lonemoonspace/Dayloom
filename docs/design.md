@@ -150,6 +150,7 @@ interface ModuleInstance {
 | `places` | 共享的常用地点（§8） |
 | `connectivity` | 联网状态 |
 | `appScope` | 进程级协程作用域 |
+| `save { }` | 用户要求的写入：在 `appScope` 里运行，离开页面也不会被取消；失败时外壳在底部提示「没保存成功」，App 不崩 |
 
 **命名空间**：模块拿到的所有存储键、快照文件名、凭据 id、通知状态键都由 core 自动加上 `<moduleId>.` 前缀，模块之间不可能撞名。
 

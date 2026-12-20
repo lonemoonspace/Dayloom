@@ -12,7 +12,9 @@ import io.github.lonemoonspace.dayloom.core.module.ModuleContext
 import io.github.lonemoonspace.dayloom.core.module.ModuleInstance
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
 import io.github.lonemoonspace.dayloom.core.storage.InMemoryValueStore
+import io.github.lonemoonspace.dayloom.core.storage.Saves
 import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -63,6 +65,7 @@ class SettingsViewModelTest {
         sectionsOf = { emptyList() },
         zone = MutableStateFlow(ZoneId.of("Europe/Oslo")),
         language = language,
+        saves = Saves(CoroutineScope(Dispatchers.Main)),
     )
 
     @Test
@@ -77,6 +80,7 @@ class SettingsViewModelTest {
             configOf = { configs.getValue(it.id) },
             zone = MutableStateFlow(ZoneId.of("Europe/Oslo")),
             language = language,
+            saves = Saves(CoroutineScope(Dispatchers.Main)),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 
@@ -101,6 +105,7 @@ class SettingsViewModelTest {
             configOf = { MutableStateFlow(ConfigState.Ready) },
             zone = MutableStateFlow(ZoneId.of("Europe/Oslo")),
             language = language,
+            saves = Saves(CoroutineScope(Dispatchers.Main)),
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
 

@@ -44,7 +44,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 /**
@@ -131,14 +130,13 @@ private class WeatherInstance(private val ctx: ModuleContext) : ModuleInstance {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // Saved in appScope so leaving the screen right away does not cancel the write. / 在 appScope 里保存，立刻离开页面也不会取消写入。
-        PlacePicker(places, saved.placeId) { id -> ctx.appScope.launch { store.update { it.copy(placeId = id) } } }
+        PlacePicker(places, saved.placeId) { id -> ctx.save { store.update { it.copy(placeId = id) } } }
         NotifySwitch(
             label = stringResource(R.string.weather_warning_switch),
             summary = stringResource(R.string.weather_warning_switch_summary),
             checked = saved.notifyWarnings,
             channelId = ctx.channelId(channel.name),
-        ) { on -> ctx.appScope.launch { store.update { it.copy(notifyWarnings = on) } } }
+        ) { on -> ctx.save { store.update { it.copy(notifyWarnings = on) } } }
         val shown by place.collectAsStateWithLifecycle(initialValue = null)
         // Said here because the card simply shows no warnings abroad. / 在这里说明，因为在国外时卡片只是不显示预警。
         if (shown?.let(WarningsSource::outsideNorway) == true) {

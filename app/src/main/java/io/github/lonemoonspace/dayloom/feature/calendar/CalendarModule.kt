@@ -63,9 +63,8 @@ private class CalendarInstance(private val ctx: ModuleContext) : ModuleInstance 
 
     private val channel = ChannelSpec("anniversaries", R.string.calendar_anniv_channel, R.string.calendar_anniv_channel_description)
 
-    /** Saved in appScope so leaving the screen right away does not cancel the write. / 在 appScope 里保存，立刻离开页面也不会取消写入。 */
     private fun update(transform: (CalendarSettings) -> CalendarSettings) {
-        ctx.appScope.launch { settingsStore.update(transform) }
+        ctx.save { settingsStore.update(transform) }
     }
 
     init {

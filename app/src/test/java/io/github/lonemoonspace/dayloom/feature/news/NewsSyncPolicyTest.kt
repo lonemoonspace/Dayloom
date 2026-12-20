@@ -133,10 +133,19 @@ class NewsSyncPolicyTest {
         assertEquals("http://news.example.org", NewsSyncPolicy.webLink("http://news.example.org"))
         // Android matches schemes exactly, so the scheme is lower-cased. / Android 按字面匹配协议，所以协议转成小写。
         assertEquals("https://News.example.org/A", NewsSyncPolicy.webLink("HTTPS://News.example.org/A"))
+        // A port, a user name and an IPv6 address are part of a normal web link. / 端口、用户名与 IPv6 地址都是正常网页链接的一部分。
+        val open = listOf(
+            "https://news.example.org:8443/a", "https://news.example.org:/a", "https://reader:pw@news.example.org/a",
+            "http://[2001:db8::1]:8080/feed", "https://[::1]/", "https://例子.测试/文章", "https://news.example.org?q=1",
+        )
+        for (link in open) assertEquals(link, link, NewsSyncPolicy.webLink(link))
         // Whatever else a feed carries stays closed; a file:// link would even crash the app. / 订阅源里的其他链接一律不打开；file:// 甚至会让 App 崩溃。
         val closed = listOf(
             "file:///sdcard/Download/x.apk", "content://media/external/file/1", "intent://scan/#Intent;scheme=zxing;end",
             "javascript:alert(1)", "market://details?id=x", "/2026/12/relative", "https://", "https:///path", "https://?q", "", "   ",
+            // Hosts and ports no browser would accept. / 浏览器也不会接受的主机名与端口。
+            "https://.", "https://-/a", "https://example.com:notaport/x", "https://example.com:70000/", "https://example.com:0/",
+            "https://[::1", "https://[zz::1]/", "https://[::1]x/", "https://[]/", "https://ex ample.com/",
         )
         for (link in closed) assertNull(link, NewsSyncPolicy.webLink(link))
     }

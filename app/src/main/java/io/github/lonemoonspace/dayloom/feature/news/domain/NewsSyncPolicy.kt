@@ -183,9 +183,36 @@ object NewsSyncPolicy {
         val scheme = link.substringBefore("://", missingDelimiterValue = "").lowercase()
         if (scheme != "http" && scheme != "https") return null
         val rest = link.substring(scheme.length + "://".length)
-        val host = rest.substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@').substringBefore(':')
-        if (host.isBlank() || host.any { it.isWhitespace() }) return null
-        return "$scheme://$rest"
+        val authority = rest.substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@')
+        return if (isHostAndPort(authority)) "$scheme://$rest" else null
+    }
+
+    /**
+     * "host", "host:8080" or "[::1]:8080": a name with at least one letter or digit and no whitespace, or an IPv6 literal in
+     * brackets, then an optional port of 1–65535 (an empty port means the default, as browsers read it).
+     * 「host」「host:8080」或「[::1]:8080」：至少含一个字母或数字、不含空白的主机名，或方括号里的 IPv6 地址，后面可以跟 1–65535
+     * 的端口（端口为空表示默认端口，与浏览器的理解一致）。
+     */
+    private fun isHostAndPort(authority: String): Boolean {
+        val ipv6 = authority.startsWith('[')
+        val hostEnd = if (ipv6) authority.indexOf(']') + 1 else authority.indexOf(':').takeIf { it >= 0 } ?: authority.length
+        if (hostEnd == 0) return false
+        val host = authority.substring(0, hostEnd)
+        val port = authority.substring(hostEnd).let { after ->
+            when {
+                after.isEmpty() -> ""
+                after.startsWith(':') -> after.substring(1)
+                else -> return false
+            }
+        }
+        val hostOk = if (ipv6) {
+            val inside = host.substring(1, host.length - 1)
+            ':' in inside && inside.all { it in '0'..'9' || it.lowercaseChar() in 'a'..'f' || it == ':' || it == '.' }
+        } else {
+            host.any { it.isLetterOrDigit() } && host.none { it.isWhitespace() }
+        }
+        val portOk = port.isEmpty() || (port.length <= 5 && port.all { it in '0'..'9' } && port.toInt() in 1..65535)
+        return hostOk && portOk
     }
 
     /**

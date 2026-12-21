@@ -155,7 +155,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { vm.search(query, locale) }, enabled = query.trim().length >= 2) {
+                    TextButton(onClick = { vm.search(query, locale) }, enabled = query.trim().length >= 2 && !editor.saving) {
                         Text(stringResource(R.string.places_search))
                     }
                     if (editor.busy) {
@@ -167,7 +167,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
                 editor.saveError?.let { Text(it.notSavedMessage().asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 if (editor.noResults) Hint(stringResource(R.string.places_no_results))
                 Column(Modifier.heightIn(max = 320.dp)) {
-                    editor.results.forEach { candidate -> CandidateRow(candidate) { vm.choose(candidate) } }
+                    editor.results.forEach { candidate -> CandidateRow(candidate, enabled = !editor.saving) { vm.choose(candidate) } }
                 }
                 Hint(stringResource(if (google) R.string.places_attribution_google else R.string.places_attribution))
             }
@@ -175,7 +175,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
         confirmButton = {
             // A custom place can be renamed without searching again. / 自定义地点不用重新搜索也能改名。
             if (existing != null && custom) {
-                TextButton(onClick = { vm.saveLabel(existing) }, enabled = editor.label.isNotBlank()) {
+                TextButton(onClick = { vm.saveLabel(existing) }, enabled = editor.label.isNotBlank() && !editor.saving) {
                     Text(stringResource(R.string.common_save))
                 }
             }
@@ -183,7 +183,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
         dismissButton = {
             Row {
                 if (existing != null) {
-                    TextButton(onClick = { vm.remove(existing.id) }) { Text(stringResource(R.string.places_remove)) }
+                    TextButton(onClick = { vm.remove(existing.id) }, enabled = !editor.saving) { Text(stringResource(R.string.places_remove)) }
                 }
                 TextButton(onClick = vm::closeEditor) { Text(stringResource(R.string.common_cancel)) }
             }
@@ -192,11 +192,11 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
 }
 
 @Composable
-private fun CandidateRow(candidate: PlaceCandidate, onClick: () -> Unit) {
+private fun CandidateRow(candidate: PlaceCandidate, enabled: Boolean, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 6.dp),
     ) {
         Text(candidate.name, style = MaterialTheme.typography.bodyLarge)

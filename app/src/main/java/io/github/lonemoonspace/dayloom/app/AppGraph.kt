@@ -104,6 +104,7 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         scope = ioScope,
         onUnreadable = keepUnreadable(AppStores.APP_SETTINGS_FILE),
         fallback = AppSettings(onboardingDone = true),
+        keepCopy = { bytes -> backups.keep(AppStores.APP_SETTINGS_FILE, "json", bytes) },
     ) { appContext.dataStoreFile(AppStores.APP_SETTINGS_FILE) }
 
     val sharedData: GuardedStore<SharedData> = AppStores.guardedJsonStore(
@@ -112,13 +113,14 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         default = SharedData(),
         scope = ioScope,
         onUnreadable = keepUnreadable(AppStores.SHARED_DATA_FILE),
+        keepCopy = { bytes -> backups.keep(AppStores.SHARED_DATA_FILE, "json", bytes) },
     ) { appContext.dataStoreFile(AppStores.SHARED_DATA_FILE) }
 
     private fun preferenceFile(name: String, notice: Boolean) = PreferenceFiles.open(
         file = appContext.preferencesDataStoreFile(name),
         backups = backups,
         notice = notice,
-        onDamaged = { Log.w(TAG, "$name is damaged, copied aside and started over", it) },
+        onDamaged = { Log.w(TAG, "$name is damaged, started over", it) },
     )
 
     val places = PlaceBook(sharedData)
@@ -148,13 +150,17 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         googleKey = { secrets.usable(SharedSecrets.GOOGLE_MAPS) },
     )
 
-    private val moduleSettings = ModuleSettingsStore(preferenceFile(PreferenceFiles.MODULE_SETTINGS, notice = true)) { moduleId, raw, e ->
+    private fun keepModuleCopy(moduleId: String, raw: String): Boolean =
+        backups.keep("${PreferenceFiles.MODULE_SETTINGS}.$moduleId", "json", raw.encodeToByteArray())
+
+    private val moduleSettings = ModuleSettingsStore(
+        dataStore = preferenceFile(PreferenceFiles.MODULE_SETTINGS, notice = true),
+        keepCopy = ::keepModuleCopy,
+    ) { moduleId, raw, e ->
         Log.w(TAG, "settings of module $moduleId unreadable, kept as they are", e)
         // Decoding can happen on the main thread; the copy is file IO. / 解码可能在主线程上；另存是文件读写。
         ioScope.launch {
-            if (!backups.keep("${PreferenceFiles.MODULE_SETTINGS}.$moduleId", "json", raw.encodeToByteArray())) {
-                Log.w(TAG, "could not copy the settings of module $moduleId aside")
-            }
+            if (!keepModuleCopy(moduleId, raw)) Log.w(TAG, "could not copy the settings of module $moduleId aside")
         }
     }
 

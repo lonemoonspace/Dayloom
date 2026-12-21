@@ -64,10 +64,17 @@ private class JsonOkioSerializer<T>(
 }
 
 /**
- * A stored value, and whether the file held something that could not be read; [value] is then the fallback.
- * 存着的值，以及文件里是不是有读不出来的内容；读不出来时 [value] 是替补值。
+ * A stored value; [raw] holds the file's bytes when they could not be read, and [value] is then the fallback.
+ * 存着的值；文件读不出来时，[raw] 是文件的原始字节，[value] 是替补值。
  */
-internal data class Stored<T>(val value: T, val unreadable: Boolean = false)
+internal class Stored<T>(val value: T, val raw: ByteArray? = null) {
+    val unreadable: Boolean get() = raw != null
+
+    // DataStore skips a write when the new value equals the old one, so equality is by content. / 新值等于旧值时 DataStore 不写，所以按内容比较相等。
+    override fun equals(other: Any?): Boolean = other is Stored<*> && other.value == value && other.raw.contentEquals(raw)
+
+    override fun hashCode(): Int = 31 * (value?.hashCode() ?: 0) + raw.contentHashCode()
+}
 
 /**
  * Like [jsonFileDataStore], but a document that cannot be decoded is reported through [onUnreadable] and marked, instead of
@@ -109,7 +116,7 @@ private class GuardedJsonSerializer<T>(
             Stored(AppJson.standard.decodeFromString(serializer, text))
         } catch (e: IllegalArgumentException) {
             onUnreadable(bytes, e)
-            Stored(fallback, unreadable = true)
+            Stored(fallback, raw = bytes)
         }
     }
 

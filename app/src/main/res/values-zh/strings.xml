@@ -606,6 +606,8 @@
     <string name="storage_started_over_modules_body">整个文件都读不出来，已经另存一份，所有模块换成了默认设置。看一下常用模块的设置。</string>
     <string name="storage_started_over_keys_title">已保存的 Key 坏了</string>
     <string name="storage_started_over_keys_body">整个文件都读不出来，已经另存一份后清空。需要 Key 的模块请重新填一次。</string>
+    <string name="storage_started_over_modules_body_not_copied">整个文件都读不出来，也没能另存（手机存储可能满了），所有模块换成了默认设置。看一下常用模块的设置。</string>
+    <string name="storage_started_over_keys_body_not_copied">整个文件都读不出来，也没能另存（手机存储可能满了），只能清空。需要 Key 的模块请重新填一次。</string>
     <string name="storage_got_it">知道了</string>
     <string name="settings_status_unreadable">设置读不出来</string>
 

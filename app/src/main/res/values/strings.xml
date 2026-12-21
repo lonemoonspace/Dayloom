@@ -632,6 +632,8 @@
     <string name="storage_started_over_modules_body">The file could not be read at all, so it was copied aside and every module started over on its defaults. Check the settings of the modules you use.</string>
     <string name="storage_started_over_keys_title">Saved keys were damaged</string>
     <string name="storage_started_over_keys_body">The file could not be read at all, so it was copied aside and cleared. Enter the keys again in the modules that need them.</string>
+    <string name="storage_started_over_modules_body_not_copied">The file could not be read at all, and it could not be copied aside either (the phone\'s storage may be full), so every module started over on its defaults. Check the settings of the modules you use.</string>
+    <string name="storage_started_over_keys_body_not_copied">The file could not be read at all, and it could not be copied aside either (the phone\'s storage may be full), so it was cleared. Enter the keys again in the modules that need them.</string>
     <string name="storage_got_it">Got it</string>
     <string name="settings_status_unreadable">Settings can\'t be read</string>
 

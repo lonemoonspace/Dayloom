@@ -39,6 +39,11 @@ data class PlaceEditor(
     val error: AppError? = null,
     /** Why the last save failed; the editor stays open, so nothing typed is lost. / 上次保存为什么失败；编辑器保持打开，输入的内容不会丢。 */
     val saveError: AppError? = null,
+    /**
+     * A save is running: the actions that save stay disabled until it ends, or a second tap would store the place twice.
+     * 正在保存：保存类的操作在结束前保持禁用，否则再点一下会把地点存成两份。
+     */
+    val saving: Boolean = false,
 )
 
 /**
@@ -109,15 +114,16 @@ class SharedDataViewModel(
      */
     private fun saveThenClose(write: suspend () -> Unit) {
         val start = _editor.value ?: return
+        if (start.saving) return
         work?.cancel()
-        _editor.value = start.copy(busy = true, saveError = null)
+        _editor.value = start.copy(busy = true, saving = true, saveError = null)
         work = viewModelScope.launch {
             val error = saves.await(write)
             _editor.update { current ->
                 when {
                     current == null || current.id != start.id -> current
                     error == null -> null
-                    else -> current.copy(busy = false, saveError = error)
+                    else -> current.copy(busy = false, saving = false, saveError = error)
                 }
             }
         }
@@ -125,15 +131,19 @@ class SharedDataViewModel(
 
     private fun runInEditor(block: suspend (PlaceEditor) -> PlaceEditor) {
         val start = _editor.value ?: return
+        // A search would stop waiting for the save, and the editor would never hear how it went. / 搜索会让编辑器不再等保存结果，也就不知道存没存好。
+        if (start.saving) return
         work?.cancel()
-        _editor.value = start.copy(busy = true, error = null, noResults = false)
+        // The old reasons go, including why the last save failed. / 旧的原因都清掉，包括上次保存失败的原因。
+        val running = start.copy(busy = true, error = null, noResults = false, saveError = null)
+        _editor.value = running
         work = viewModelScope.launch {
             val next = try {
-                block(start)
+                block(running)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                start.copy(error = e.toAppError())
+                running.copy(error = e.toAppError())
             }
             // The user may have closed or switched the editor meanwhile; keep the label they typed. / 期间用户可能已关闭或切换编辑器；保留其输入的标签。
             _editor.update { current -> if (current?.id == start.id) next.copy(label = current.label, busy = false) else current }

@@ -25,8 +25,8 @@ class StorageProblems(
                 if (placesUnreadable) add(StorageProblem.Unreadable(StoredItem.Places))
                 moduleIds.sortedBy { id -> moduleOrder.indexOf(id).takeIf { it >= 0 } ?: Int.MAX_VALUE }
                     .forEach { add(StorageProblem.Unreadable(StoredItem.Module(it))) }
-                if (PreferenceFiles.MODULE_SETTINGS in startedOver) add(StorageProblem.StartedOver(StoredItem.AllModules))
-                if (PreferenceFiles.SECRETS in startedOver) add(StorageProblem.StartedOver(StoredItem.Keys))
+                startedOver[PreferenceFiles.MODULE_SETTINGS]?.let { add(StorageProblem.StartedOver(StoredItem.AllModules, copied = it)) }
+                startedOver[PreferenceFiles.SECRETS]?.let { add(StorageProblem.StartedOver(StoredItem.Keys, copied = it)) }
             }
         }.distinctUntilChanged()
 

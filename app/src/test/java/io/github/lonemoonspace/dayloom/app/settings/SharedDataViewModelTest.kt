@@ -11,7 +11,9 @@ import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.SharedData
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
 import java.io.IOException
+import java.util.Locale
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,12 +42,17 @@ class SharedDataViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    /** `shared_data` whose writes fail while [failure] is set, like a full disk. / [failure] 不为空时写入失败的 `shared_data`，就像磁盘满了。 */
+    /**
+     * `shared_data` whose writes fail while [failure] is set, like a full disk, and wait for [gate] when one is set.
+     * [failure] 不为空时写入失败的 `shared_data`，就像磁盘满了；设了 [gate] 时写入要等它打开。
+     */
     private class FlakyStore : ValueStore<SharedData> {
         val inner = InMemoryValueStore(SharedData())
         var failure: Exception? = null
+        var gate: CompletableDeferred<Unit>? = null
         override val flow = inner.flow
         override suspend fun update(transform: (SharedData) -> SharedData) {
+            gate?.await()
             failure?.let { throw it }
             inner.update(transform)
         }
@@ -99,10 +106,29 @@ class SharedDataViewModelTest {
         assertFalse(editor.busy)
         assertTrue(store.flow.value.places.isEmpty())
 
+        vm.search("Test street", Locale.ROOT)
+        assertNull("a new search clears the old reason", vm.editor.value?.saveError)
+
         store.failure = null
         vm.choose(gym)
 
         assertNull("trying again works once there is room", vm.editor.value)
+        assertEquals(listOf("Gym"), store.flow.value.places.map { it.label })
+    }
+
+    @Test
+    fun `a second tap while the place is being stored does not store it twice`() {
+        val vm = viewModel()
+        vm.edit(null)
+        vm.setLabel("Gym")
+        val gate = CompletableDeferred<Unit>().also { store.gate = it }
+
+        vm.choose(gym)
+        assertTrue(checkNotNull(vm.editor.value).saving)
+        vm.choose(gym)
+        gate.complete(Unit)
+
+        assertNull(vm.editor.value)
         assertEquals(listOf("Gym"), store.flow.value.places.map { it.label })
     }
 }

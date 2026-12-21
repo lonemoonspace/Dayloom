@@ -72,6 +72,39 @@ class SavesTest {
     }
 
     @Test
+    fun `saves run one at a time in the order they were asked for, so the last tap wins`() = runTest {
+        val saves = Saves(backgroundScope)
+        val store = FlakyStore(1)
+        val gate = CompletableDeferred<Unit>()
+
+        saves.launch { gate.await(); store.update { it * 10 } }
+        saves.launch { store.update { it + 1 } }
+        runCurrent()
+        assertEquals("the second waits for the first", 1, store.flow.value)
+
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("(1 × 10) + 1, not (1 + 1) × 10", 11, store.flow.value)
+    }
+
+    @Test
+    fun `a failure nobody waits for any more is shown at the bottom`() = runTest {
+        val saves = Saves(backgroundScope)
+        val reported = mutableListOf<AppError>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { saves.failures.toList(reported) }
+        val store = FlakyStore(1)
+        val gate = CompletableDeferred<Unit>()
+        val waiting = launch { saves.await { gate.await(); store.update { it + 1 } } }
+        runCurrent()
+
+        waiting.cancel()
+        store.failure = IOException("No space left on device")
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(reported.single() is AppError.Storage)
+    }
+
+    @Test
     fun `a save goes on when the screen that waits for it goes away`() = runTest {
         val saves = Saves(backgroundScope)
         val store = FlakyStore(1)

@@ -37,8 +37,9 @@ sealed interface StorageProblem {
     data class Unreadable(override val item: StoredItem) : StorageProblem
 
     /**
-     * The whole file was damaged beyond reading, so it was copied aside and started over empty; shown until acknowledged.
-     * 整个文件坏到读不了，已经另存一份并清空重来；用户确认之前一直显示。
+     * The whole file was damaged beyond reading, so it was copied aside ([copied] false when even that failed) and started
+     * over empty; shown until acknowledged.
+     * 整个文件坏到读不了，已经另存一份（连另存都失败时 [copied] 为 false）并清空重来；用户确认之前一直显示。
      */
-    data class StartedOver(override val item: StoredItem) : StorageProblem
+    data class StartedOver(override val item: StoredItem, val copied: Boolean = true) : StorageProblem
 }

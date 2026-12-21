@@ -47,8 +47,10 @@ object PreferenceFiles {
             } catch (_: IOException) {
                 null
             }
-            if (bytes != null) backups.keep(name, EXTENSION, bytes)
-            if (notice) backups.markStartedOver(name)
+            // Starting over is not held back when the copy fails (the app could not open at all), but the notice then says so.
+            // 副本存不成也照样清空重来（否则 App 根本打不开），只是提示会如实说明。
+            val copied = bytes != null && backups.keep(name, EXTENSION, bytes)
+            if (notice) backups.markStartedOver(name, copied)
             emptyPreferences()
         },
         scope = scope,

@@ -59,12 +59,16 @@ class StorageTexts(private val moduleTitle: (String) -> Int?) {
         StoredItem.Keys -> uiText(R.string.storage_started_over_keys_title)
     }
 
-    fun body(problem: StorageProblem): UiText = when (problem.item) {
-        StoredItem.App -> uiText(R.string.storage_unreadable_app_body)
-        StoredItem.Places -> uiText(R.string.storage_unreadable_places_body)
-        is StoredItem.Module -> uiText(R.string.storage_unreadable_module_body)
-        StoredItem.AllModules -> uiText(R.string.storage_started_over_modules_body)
-        StoredItem.Keys -> uiText(R.string.storage_started_over_keys_body)
+    fun body(problem: StorageProblem): UiText {
+        // A file started over without a copy says so instead of promising one. / 没留下副本就清空重来的文件如实说明，不许诺副本。
+        val copied = (problem as? StorageProblem.StartedOver)?.copied ?: true
+        return when (problem.item) {
+            StoredItem.App -> uiText(R.string.storage_unreadable_app_body)
+            StoredItem.Places -> uiText(R.string.storage_unreadable_places_body)
+            is StoredItem.Module -> uiText(R.string.storage_unreadable_module_body)
+            StoredItem.AllModules -> uiText(if (copied) R.string.storage_started_over_modules_body else R.string.storage_started_over_modules_body_not_copied)
+            StoredItem.Keys -> uiText(if (copied) R.string.storage_started_over_keys_body else R.string.storage_started_over_keys_body_not_copied)
+        }
     }
 
     /** The second line of the Home card. / 首页卡片的第二行。 */

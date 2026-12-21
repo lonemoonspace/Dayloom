@@ -23,11 +23,17 @@ object AppStores {
         onUnreadable: (ByteArray, Throwable) -> Unit,
         /** What stands in while the file cannot be read, and what starting over saves. / 文件读不出来时顶替的值，也是重新开始时存下的值。 */
         fallback: T = default,
+        /**
+         * Keeps a copy before starting over replaces the document; false when it could not. Without one, starting over is refused.
+         * 重新开始替换文档之前另存一份；存不成时返回 false。没有它就拒绝重新开始。
+         */
+        keepCopy: (ByteArray) -> Boolean = { false },
         produceFile: () -> File,
     ): GuardedStore<T> = GuardedValueStore(
         guardedJsonFileDataStore(serializer, default, fallback, scope, onUnreadable, produceFile),
         item,
         fallback,
+        keepCopy,
     )
 
     const val APP_SETTINGS_FILE = "app_settings"

@@ -1,6 +1,7 @@
 package io.github.lonemoonspace.dayloom.core.error
 
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
+import io.github.lonemoonspace.dayloom.core.storage.StoredItem
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
@@ -26,6 +27,20 @@ sealed class AppError(message: String, cause: Throwable? = null) : Exception(mes
      * App 自己保存的数据读不出来。与 [Network] 分开：两者起因都是 IOException，而让用户去检查网络是指错了方向。
      */
     class Storage(cause: Throwable) : AppError(cause.message ?: "storage", cause)
+
+    /**
+     * The phone's secure storage (Android Keystore) could not encrypt a credential, so it was not stored. Some phones lose
+     * the key store for a while after a system update or a new screen lock.
+     * 手机的安全存储（Android Keystore）没能加密凭据，所以没有保存。有些手机在系统更新或换了锁屏之后，密钥库会暂时用不了。
+     */
+    class SecureStorage(cause: Throwable) : AppError(cause.message ?: "secure storage", cause)
+
+    /**
+     * A save refused because what is stored there could not be read: saving would replace it, and a fixed version of the
+     * app could still read it. Starting [item] over in Settings allows saving again.
+     * 保存被拒绝，因为那里存着的东西读不出来：保存会把它换掉，而修好的版本还能把它读回来。在设置里让 [item] 重新开始之后才能再保存。
+     */
+    class Unreadable(val item: StoredItem) : AppError("unreadable: $item")
 
     /**
      * [detail] is a response excerpt for display, possibly empty.
@@ -63,6 +78,18 @@ suspend fun <T> readingStorage(read: suspend () -> T): T = try {
     read()
 } catch (e: IOException) {
     throw AppError.Storage(e)
+}
+
+/**
+ * Converts a failed save of the app's own data. Unlike [toAppError], an IOException here means the phone's storage, not the
+ * network.
+ * 转换一次失败的保存（App 自己的数据）。和 [toAppError] 不同，这里的 IOException 说的是手机存储，不是网络。
+ */
+fun Throwable.toSaveError(): AppError = when (this) {
+    is CancellationException -> throw this
+    is AppError -> this
+    is IOException -> AppError.Storage(this)
+    else -> AppError.Unexpected(this)
 }
 
 /**

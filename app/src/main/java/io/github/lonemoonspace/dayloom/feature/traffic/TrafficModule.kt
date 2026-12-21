@@ -39,7 +39,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 /**
@@ -115,8 +114,7 @@ private class TrafficInstance(private val ctx: ModuleContext) : ModuleInstance {
             val toPlace by to.collectAsStateWithLifecycle(initialValue = null)
             val flipped by flippedAt.collectAsStateWithLifecycle(initialValue = 0L)
             TrafficCard(snapshot, status[source.id]?.lastError, source::isStale, fromPlace, toPlace, flipped) {
-                // Saved in appScope so leaving the screen right away does not cancel the write. / 在 appScope 里保存，立刻离开页面也不会取消写入。
-                ctx.appScope.launch { store.update { it.copy(flippedAtMillis = RoutinePolicy.toggleFlip(ctx.clock.now(), it.flippedAtMillis)) } }
+                ctx.save { store.update { it.copy(flippedAtMillis = RoutinePolicy.toggleFlip(ctx.clock.now(), it.flippedAtMillis)) } }
             }
         },
     )
@@ -142,16 +140,15 @@ private class TrafficInstance(private val ctx: ModuleContext) : ModuleInstance {
         val saved by store.flow.collectAsStateWithLifecycle(initialValue = TrafficSettings())
         val places by ctx.places.all.collectAsStateWithLifecycle(initialValue = emptyList())
         val secret by key.observe().collectAsStateWithLifecycle(initialValue = SecretState.EMPTY)
-        // Saved in appScope so leaving the screen right away does not cancel the write. / 在 appScope 里保存，立刻离开页面也不会取消写入。
         fun update(transform: (TrafficSettings) -> TrafficSettings) {
-            ctx.appScope.launch { store.update(transform) }
+            ctx.save { store.update(transform) }
         }
         Label(stringResource(R.string.traffic_from))
         PlacePicker(places, saved.fromPlaceId) { id -> update { it.copy(fromPlaceId = id) } }
         Label(stringResource(R.string.traffic_to))
         PlacePicker(places, saved.toPlaceId) { id -> update { it.copy(toPlaceId = id) } }
         Label(stringResource(R.string.traffic_key_note))
-        SecretInput(stringResource(R.string.traffic_key), secret) { plain -> ctx.appScope.launch { key.put(plain) } }
+        SecretInput(stringResource(R.string.traffic_key), secret) { plain -> ctx.save { key.put(plain) } }
     }
 
     @Composable

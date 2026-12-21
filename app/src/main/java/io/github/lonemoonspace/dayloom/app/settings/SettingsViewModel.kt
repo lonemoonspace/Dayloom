@@ -10,6 +10,7 @@ import io.github.lonemoonspace.dayloom.core.module.ConfigState
 import io.github.lonemoonspace.dayloom.core.module.FeatureModule
 import io.github.lonemoonspace.dayloom.core.module.SettingsSection
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
+import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
 import io.github.lonemoonspace.dayloom.core.time.ZonePolicy
 import java.time.ZoneId
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /**
  * A module's switch and its settings cards; the cards are listed even while it is off, so the settings can be shown greyed out.
@@ -37,12 +37,15 @@ data class ModuleToggle(
 )
 
 /**
- * What the settings list says under a module's name: still reading, what is missing, the module's own line, or nothing of
- * its own (the list then shows the module's summary).
- * 设置列表在模块名下面写什么：还在读取、缺什么设置、模块自己给的一行字，或者模块没给（这时显示模块的简介）。
+ * What the settings list says under a module's name: still reading, its settings cannot be read, what is missing, the
+ * module's own line, or nothing of its own (the list then shows the module's summary).
+ * 设置列表在模块名下面写什么：还在读取、设置读不出来、缺什么设置、模块自己给的一行字，或者模块没给（这时显示模块的简介）。
  */
 sealed interface ModuleStatus {
     data object Loading : ModuleStatus
+
+    /** Its saved settings cannot be read; the notice at the top of Settings explains. / 它保存的设置读不出来；设置页最上面的说明会解释。 */
+    data object Unreadable : ModuleStatus
 
     data class NeedsSetup(val what: UiText) : ModuleStatus
 
@@ -71,8 +74,12 @@ class SettingsViewModel(
     statusOf: (FeatureModule) -> Flow<UiText?> = { flowOf(null) },
     /** Whether a module is set up. / 模块是否已设置好。 */
     configOf: (FeatureModule) -> Flow<ConfigState> = { flowOf(ConfigState.Ready) },
+    /** Ids of the modules whose saved settings cannot be read. / 保存的设置读不出来的模块 id。 */
+    unreadable: Flow<Set<String>> = flowOf(emptySet()),
     zone: StateFlow<ZoneId>,
     private val language: AppLanguage,
+    /** Runs the writes outside this screen, so leaving it does not cancel them; a failure says "Not saved". / 写入不随页面结束；失败时显示「没保存成功」。 */
+    private val saves: Saves,
 ) : ViewModel() {
 
     private val languageChoice = MutableStateFlow(language.current())
@@ -88,6 +95,8 @@ class SettingsViewModel(
             }.onStart { emit(m.id to ModuleStatus.Loading) }
         }
         .let { flows -> if (flows.isEmpty()) flowOf(emptyMap()) else combine(flows) { it.toMap() } }
+        // Unreadable settings come first: whatever the module says is about its defaults. / 设置读不出来时优先显示：模块此时说的都是默认设置的情况。
+        .combine(unreadable.onStart { emit(emptySet()) }) { lines, ids -> lines + ids.associateWith { ModuleStatus.Unreadable } }
 
     val state: StateFlow<SettingsState> = combine(settings.flow, zone, languageChoice, statuses) { s, z, lang, lines ->
         val infos = modules.map { ModulePolicy.ModuleInfo(it.id, it.defaultEnabled, it.notificationIds, it.splitFrom) }
@@ -105,11 +114,11 @@ class SettingsViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
     fun setThemePreset(preset: String) {
-        viewModelScope.launch { settings.update { it.copy(themePreset = preset) } }
+        saves.launch { settings.update { it.copy(themePreset = preset) } }
     }
 
     fun setWeaveBackground(on: Boolean) {
-        viewModelScope.launch { settings.update { it.copy(weaveBackground = on) } }
+        saves.launch { settings.update { it.copy(weaveBackground = on) } }
     }
 
     fun setLanguage(choice: LanguageChoice) {
@@ -124,25 +133,25 @@ class SettingsViewModel(
     fun setTimeZone(id: String): Boolean {
         val trimmed = id.trim()
         if (trimmed.isNotEmpty() && ZonePolicy.parse(trimmed) == null) return false
-        viewModelScope.launch { settings.update { it.copy(timeZoneOverride = trimmed) } }
+        saves.launch { settings.update { it.copy(timeZoneOverride = trimmed) } }
         return true
     }
 
     fun finishOnboarding() {
-        viewModelScope.launch { settings.update { it.copy(onboardingDone = true) } }
+        saves.launch { settings.update { it.copy(onboardingDone = true) } }
     }
 
     fun setMorningBrief(enabled: Boolean) {
-        viewModelScope.launch { settings.update { it.copy(morningBrief = enabled) } }
+        saves.launch { settings.update { it.copy(morningBrief = enabled) } }
     }
 
     fun setMorningBriefTime(minute: Int) {
         if (!MorningBriefPolicy.isValidMinute(minute)) return
-        viewModelScope.launch { settings.update { it.copy(morningBriefMinute = minute) } }
+        saves.launch { settings.update { it.copy(morningBriefMinute = minute) } }
     }
 
     fun setModuleEnabled(moduleId: String, enabled: Boolean) {
-        viewModelScope.launch { settings.update { it.copy(moduleEnabled = it.moduleEnabled + (moduleId to enabled)) } }
+        saves.launch { settings.update { it.copy(moduleEnabled = it.moduleEnabled + (moduleId to enabled)) } }
     }
 }
 

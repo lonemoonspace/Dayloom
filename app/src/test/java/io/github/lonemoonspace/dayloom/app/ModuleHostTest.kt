@@ -35,6 +35,7 @@ import io.github.lonemoonspace.dayloom.core.secret.SecretState
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
 import io.github.lonemoonspace.dayloom.core.storage.InMemorySnapshotStore
 import io.github.lonemoonspace.dayloom.core.storage.InMemoryValueStore
+import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.SharedData
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
 import io.github.lonemoonspace.dayloom.core.storage.SnapshotStore
@@ -157,6 +158,9 @@ class ModuleHostTest {
             override suspend fun put(plain: String) {}
         }
         override val googleMapsKey = secret("google_maps")
+        override fun save(write: suspend () -> Unit) {
+            Saves(appScope).launch(write)
+        }
         override fun <T : RoomDatabase> database(type: KClass<T>, vararg migrations: Migration): T = error("no database in this test")
         override fun notificationId(offset: Int) = offset
         override fun cancelNotification(offset: Int) {}
@@ -243,7 +247,7 @@ class ModuleHostTest {
         val other = SampleModule(id = "other", notificationIds = 6_000..6_099)
         val settings = InMemoryValueStore(AppSettings(cardOrder = listOf("other.card", "sample.card")))
         val (host, coordinator) = backgroundScope.host(listOf(module, other), settings)
-        val vm = HomeViewModel(host.active, settings, coordinator, clock)
+        val vm = HomeViewModel(host.active, settings, coordinator, clock, Saves(backgroundScope))
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
         testScheduler.runCurrent()
 
@@ -357,7 +361,7 @@ class ModuleHostTest {
         val module = SampleModule()
         val settings = InMemoryValueStore(AppSettings())
         val (host, coordinator) = backgroundScope.host(listOf(module), settings)
-        val vm = HomeViewModel(host.active, settings, coordinator, clock)
+        val vm = HomeViewModel(host.active, settings, coordinator, clock, Saves(backgroundScope))
         testScheduler.runCurrent()
 
         vm.startPolling()

@@ -18,13 +18,13 @@ it needs:
 
 | Module | Service | What is sent |
 |---|---|---|
-| Weather | MET Norway (api.met.no) | The coordinates of Home, rounded to four decimals |
+| Weather | MET Norway (api.met.no) | The coordinates of the place the weather is for (Home, unless you pick another saved place), rounded to four decimals, for the forecast and the warnings |
 | Temperature blanket | Open-Meteo (open-meteo.com) | The coordinates of Home, rounded to two decimals (about a kilometre); only from 20 December to 10 January, or after you open the blanket |
 | Public transport | Entur | The stops you chose; what you type into stop search |
 | Places | Google Places API with your key, otherwise Entur and OpenStreetMap (Nominatim) | What you type into place search |
 | Traffic | Google Routes API with your key | The coordinates of the two places you chose |
-| Football | football-data.org with your key | The competition and team you follow |
-| News (feeds) | The websites of the feeds you follow | A plain request for each feed; nothing about you or what you read |
+| Football | football-data.org with your key; team crests from the image addresses it returns (crests.football-data.org) | The competition and team you follow; crest requests carry nothing about you |
+| News (feeds) | The websites of the feeds you follow, and the address you type when adding one | A plain request for each feed; nothing about you or what you read |
 | News (Miniflux) | Your own Miniflux server | Your token; read and starred changes |
 | News, AI summaries | The endpoint you configure | An article's title and text, only when you tap Summarize |
 | Update check | GitHub (api.github.com) | Nothing about you, only the request with the app's name and version; at most once a day while Home is open, or when you tap Check for updates. Automatic checks can be turned off under Settings › About |

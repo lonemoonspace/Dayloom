@@ -4,8 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.error.readingStorage
 import io.github.lonemoonspace.dayloom.core.storage.retryOnReadError
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -35,7 +37,13 @@ class DataStoreSecretStore(
     override suspend fun put(id: String, plain: String) {
         // Encrypt outside the edit block: a failure reaches the caller without opening a write transaction.
         // 加密放在 edit 之外：失败直接抛给调用方，不开写事务。
-        val stored = cipher.encrypt(plain)
+        val stored = try {
+            cipher.encrypt(plain)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw AppError.SecureStorage(e)
+        }
         val key = stringPreferencesKey(id)
         store.edit { prefs -> if (stored.isEmpty()) prefs.remove(key) else prefs[key] = stored }
     }

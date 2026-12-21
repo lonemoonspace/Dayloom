@@ -43,7 +43,7 @@ class SettingsStoresTest {
     @Test
     fun `module settings are stored as JSON under the module id and read back`() = runBlocking {
         val errors = mutableListOf<String>()
-        val store = ModuleSettingsStore(prefs) { id, _ -> errors += id }
+        val store = ModuleSettingsStore(prefs) { id, _, _ -> errors += id }
         val weather = store.forModule("weather", WeatherSettings.serializer(), WeatherSettings())
 
         assertEquals(WeatherSettings(), weather.get())
@@ -71,7 +71,7 @@ class SettingsStoresTest {
     fun `a broken entry falls back to the defaults and is reported`() = runBlocking {
         prefs.edit { it[stringPreferencesKey("weather")] = "{ broken" }
         val errors = mutableListOf<String>()
-        val weather = ModuleSettingsStore(prefs) { id, _ -> errors += id }
+        val weather = ModuleSettingsStore(prefs) { id, _, _ -> errors += id }
             .forModule("weather", WeatherSettings.serializer(), WeatherSettings())
 
         assertEquals(WeatherSettings(), weather.get())
@@ -106,25 +106,25 @@ class SettingsStoresTest {
     @Test
     fun `a broken or missing former entry falls back to the defaults`() = runBlocking {
         val errors = mutableListOf<String>()
-        val store = ModuleSettingsStore(prefs) { id, _ -> errors += id }
+        val store = ModuleSettingsStore(prefs) { id, _, _ -> errors += id }
         val former = ModuleSettingsStore.Former.of("transit", FormerSettings.serializer()) { WeatherSettings(place = it.bus) }
         val bus = store.forModule("bus", WeatherSettings.serializer(), WeatherSettings(), former)
         assertEquals(WeatherSettings(), bus.get())
 
         prefs.edit { it[stringPreferencesKey("transit")] = "{ broken" }
         assertEquals(WeatherSettings(), bus.get())
-        assertEquals(listOf("bus"), errors)
+        assertEquals("the broken entry is the former module's", listOf("transit"), errors)
     }
 
     @Test
     fun `app settings decode from older JSON and fall back to defaults when corrupt`() = runBlocking {
         val good = File(tmp.root, "app_settings").apply { writeText("""{"timeZoneOverride":"Asia/Shanghai"}""") }
         val errors = mutableListOf<Throwable>()
-        val store = AppStores.jsonValueStore(AppSettings.serializer(), AppSettings(), scope, { errors += it }) { good }
+        val store = AppStores.guardedJsonStore(StoredItem.App, AppSettings.serializer(), AppSettings(), scope, { _, e -> errors += e }) { good }
         assertEquals(AppSettings(timeZoneOverride = "Asia/Shanghai"), store.get())
 
         val bad = File(tmp.root, "app_settings_bad").apply { writeText("not json") }
-        val broken = AppStores.jsonValueStore(AppSettings.serializer(), AppSettings(), scope, { errors += it }) { bad }
+        val broken = AppStores.guardedJsonStore(StoredItem.App, AppSettings.serializer(), AppSettings(), scope, { _, e -> errors += e }) { bad }
         assertEquals(AppSettings(), broken.get())
         assertEquals(1, errors.size)
     }
@@ -134,7 +134,7 @@ class SettingsStoresTest {
     fun `observers survive a failing read and get the value once the file can be read`() = runBlocking {
         // A directory at the path makes reads throw IOException; deleting it "recovers". / 路径上放目录让读取抛 IOException，删掉即恢复。
         val f = File(tmp.root, "app_settings_io").also { it.mkdirs() }
-        val store = AppStores.jsonValueStore(AppSettings.serializer(), AppSettings(), scope, {}) { f }
+        val store = AppStores.guardedJsonStore(StoredItem.App, AppSettings.serializer(), AppSettings(), scope, { _, _ -> }) { f }
         val seen = async(Dispatchers.IO) { store.flow.first() }
         delay(300)
         assertFalse("no default stands in while the file is unreadable", seen.isCompleted)

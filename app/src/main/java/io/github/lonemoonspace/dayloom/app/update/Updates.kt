@@ -4,6 +4,7 @@ import io.github.lonemoonspace.dayloom.core.refresh.RefreshCoordinator
 import io.github.lonemoonspace.dayloom.core.refresh.SourceId
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
+import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
 import io.github.lonemoonspace.dayloom.core.time.AppClock
 import io.github.lonemoonspace.dayloom.core.update.Release
@@ -29,6 +30,8 @@ class Updates(
     private val coordinator: RefreshCoordinator,
     private val settings: ValueStore<AppSettings>,
     private val scope: CoroutineScope,
+    /** The two settings the user changes here; a failure says "Not saved". / 用户在这里改的两个设置；失败时显示「没保存成功」。 */
+    private val saves: Saves,
     private val clock: AppClock,
     val currentVersion: String,
     private val onError: (Throwable) -> Unit = {},
@@ -62,10 +65,14 @@ class Updates(
     /** The user asked, so it goes out even when the device looks offline. / 用户主动要查，所以看起来离线时也照样发。 */
     fun checkNow() = launchAction { coordinator.refresh(setOf(source.id), Trigger.USER) }
 
-    fun setAutoCheck(on: Boolean) = launchAction { settings.update { it.copy(updateCheck = on) } }
+    fun setAutoCheck(on: Boolean) {
+        saves.launch { settings.update { it.copy(updateCheck = on) } }
+    }
 
     /** Closes the Home card for [version]; a later version brings it back. / 关掉 [version] 的首页卡片；之后的新版本会再出现。 */
-    fun dismiss(version: String) = launchAction { settings.update { it.copy(updateDismissed = version) } }
+    fun dismiss(version: String) {
+        saves.launch { settings.update { it.copy(updateDismissed = version) } }
+    }
 
     private fun launchAction(block: suspend () -> Unit) {
         scope.launch {
@@ -74,7 +81,7 @@ class Updates(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // A failed check is in the coordinator's status; a failed write only loses this tap. / 检查失败记录在协调器状态里；写入失败只是丢了这一下点按。
+                // A failed check shows in the coordinator's status, so the log is enough here. / 检查失败会显示在协调器状态里，这里记日志就够了。
                 onError(e)
             }
         }

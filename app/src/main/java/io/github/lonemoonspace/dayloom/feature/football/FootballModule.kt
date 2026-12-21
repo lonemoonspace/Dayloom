@@ -196,8 +196,8 @@ private class FootballInstance(private val ctx: ModuleContext) : ModuleInstance 
             channelId = ctx.channelId(channel.name),
             crests = crests,
             loadTeams = { code -> api.teams(key.usable(), code) },
-            saveKey = { plain -> ctx.appScope.launch { key.put(plain) } },
-        ) { transform -> ctx.appScope.launch { store.update(transform) } }
+            saveKey = { plain -> ctx.save { key.put(plain) } },
+        ) { transform -> ctx.save { store.update(transform) } }
     }
 
     override val brief = BriefContributor { now ->

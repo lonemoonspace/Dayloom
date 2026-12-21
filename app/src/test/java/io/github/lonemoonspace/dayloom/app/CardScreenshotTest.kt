@@ -37,6 +37,9 @@ import io.github.lonemoonspace.dayloom.app.settings.SettingsPage
 import io.github.lonemoonspace.dayloom.app.settings.SettingsPageScreen
 import io.github.lonemoonspace.dayloom.app.settings.SettingsScreen
 import io.github.lonemoonspace.dayloom.app.settings.SettingsState
+import io.github.lonemoonspace.dayloom.app.settings.StorageHomeCard
+import io.github.lonemoonspace.dayloom.app.settings.StorageNoticeCard
+import io.github.lonemoonspace.dayloom.app.settings.StorageTexts
 import io.github.lonemoonspace.dayloom.app.update.UpdateCard
 import io.github.lonemoonspace.dayloom.app.update.UpdateDetails
 import io.github.lonemoonspace.dayloom.app.update.UpdateSection
@@ -45,6 +48,8 @@ import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.i18n.uiText
 import io.github.lonemoonspace.dayloom.core.location.Place
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
+import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
+import io.github.lonemoonspace.dayloom.core.storage.StoredItem
 import io.github.lonemoonspace.dayloom.core.time.FixedClock
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.theme.DayloomTheme
@@ -488,6 +493,25 @@ class CardScreenshotTest {
                         UpdateSection(state, autoCheck = true, currentVersion = "0.3.5", onCheck = {}, onAutoCheck = {})
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * Stored data that could not be read: the notice at the top of Settings, the one for a file that was started over, and
+     * the Home card.
+     * 读不出来的存储数据：设置页最上面的说明、文件已经清空重来时的说明，以及首页卡片。
+     */
+    @Test
+    @Config(qualifiers = "w384dp-h760dp-xhdpi")
+    fun `storage notices`() {
+        val texts = StorageTexts { id -> if (id == RemindersModule.id) RemindersModule.title else null }
+        val unreadable = StorageProblem.Unreadable(StoredItem.Module(RemindersModule.id))
+        shots("storage-notices", variants = listOf("en", "zh", "en-night")) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                StorageNoticeCard(unreadable, texts, onStartOver = {}, onAcknowledge = {})
+                StorageNoticeCard(StorageProblem.StartedOver(StoredItem.Keys), texts, onStartOver = {}, onAcknowledge = {})
+                StorageHomeCard(unreadable, texts) {}
             }
         }
     }

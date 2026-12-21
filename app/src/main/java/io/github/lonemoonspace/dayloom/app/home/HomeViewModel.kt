@@ -11,6 +11,7 @@ import io.github.lonemoonspace.dayloom.core.refresh.SourceId
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
 import io.github.lonemoonspace.dayloom.core.routine.RoutinePolicy
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
+import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
 import io.github.lonemoonspace.dayloom.core.time.AppClock
 import io.github.lonemoonspace.dayloom.core.update.Release
@@ -54,6 +55,8 @@ class HomeViewModel(
     private val settings: ValueStore<AppSettings>,
     private val coordinator: RefreshCoordinator,
     private val clock: AppClock,
+    /** Saves the card order outside this screen; a failure says "Not saved". / 在页面之外保存卡片顺序；失败时显示「没保存成功」。 */
+    private val saves: Saves,
     /**
      * Sources Home also keeps current that belong to no module (the update check), checked on the same cadence rules.
      * 首页顺带保持更新、但不属于任何模块的来源（检查更新），按同样的节奏规则检查。
@@ -159,7 +162,7 @@ class HomeViewModel(
     }
 
     fun saveOrder(keys: List<String>) {
-        viewModelScope.launch { settings.update { it.copy(cardOrder = keys) } }
+        saves.launch { settings.update { it.copy(cardOrder = keys) } }
     }
 
     private companion object {

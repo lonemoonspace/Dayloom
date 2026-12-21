@@ -602,6 +602,40 @@
     <string name="error_secret_unreadable">%1$s can no longer be decrypted. Please enter it again in Settings.</string>
     <string name="error_bad_data">%1$s returned data that could not be read</string>
     <string name="error_unexpected">Unexpected error (%1$s)</string>
+    <string name="error_secure_storage">The phone\'s secure storage is not available right now</string>
+    <!-- Something the user changed was not saved / 用户改的东西没保存成功 -->
+    <string name="save_failed_storage">Not saved: the phone\'s storage could not be written. Check the free space and try again.</string>
+    <string name="save_failed_secure_storage">Key not saved: the phone\'s secure storage is not available right now. Try again after restarting the phone.</string>
+    <string name="save_failed">Not saved: %1$s</string>
+    <!-- Stored data that cannot be read / 读不出来的存储数据 -->
+    <string name="error_unreadable">These settings can\'t be read; see the note at the top of Settings</string>
+    <string name="save_refused_unreadable">Not saved: %1$s can\'t be read. See the note at the top of Settings.</string>
+    <string name="storage_subject_module">the settings of %1$s</string>
+    <string name="storage_subject_app">the app settings</string>
+    <string name="storage_subject_places">the saved places</string>
+    <string name="storage_unreadable_module_title">Settings of %1$s can\'t be read</string>
+    <string name="storage_unreadable_app_title">App settings can\'t be read</string>
+    <string name="storage_unreadable_places_title">Saved places can\'t be read</string>
+    <string name="storage_unreadable_module_body">The original settings were copied aside and won\'t be overwritten. Until then this module runs on its defaults, and changes can\'t be saved. If the app is at fault, a fixed version reads the original settings back; if it still happens after an update, tap Start over.</string>
+    <string name="storage_unreadable_app_body">The original settings were copied aside and won\'t be overwritten. Until then the app runs on default settings (theme, module switches, card order), and changes to them can\'t be saved. If the app is at fault, a fixed version reads the original settings back; if it still happens after an update, tap Start over.</string>
+    <string name="storage_unreadable_places_body">The original places were copied aside and won\'t be overwritten. Until then the app acts as if no places were saved, and changes to them can\'t be saved. If the app is at fault, a fixed version reads the original places back; if it still happens after an update, tap Start over.</string>
+    <string name="storage_home_hint_settings">The original settings were copied aside. Tap to see.</string>
+    <string name="storage_home_hint_places">The original places were copied aside. Tap to see.</string>
+    <string name="storage_start_over">Start over</string>
+    <string name="storage_start_over_module_title">Start the settings of %1$s over?</string>
+    <string name="storage_start_over_app_title">Start the app settings over?</string>
+    <string name="storage_start_over_places_title">Start the saved places over?</string>
+    <string name="storage_start_over_module_body">This module switches to its default settings, and later changes are saved as usual. The unreadable copy is not deleted; it stays on the phone.</string>
+    <string name="storage_start_over_app_body">The app settings switch to their defaults (without the first-run setup), and later changes are saved as usual. The unreadable copy is not deleted; it stays on the phone.</string>
+    <string name="storage_start_over_places_body">You start with no saved places, and later changes are saved as usual. The unreadable copy is not deleted; it stays on the phone.</string>
+    <string name="storage_started_over_modules_title">Module settings were damaged</string>
+    <string name="storage_started_over_modules_body">The file could not be read at all, so it was copied aside and every module started over on its defaults. Check the settings of the modules you use.</string>
+    <string name="storage_started_over_keys_title">Saved keys were damaged</string>
+    <string name="storage_started_over_keys_body">The file could not be read at all, so it was copied aside and cleared. Enter the keys again in the modules that need them.</string>
+    <string name="storage_started_over_modules_body_not_copied">The file could not be read at all, and it could not be copied aside either (the phone\'s storage may be full), so every module started over on its defaults. Check the settings of the modules you use.</string>
+    <string name="storage_started_over_keys_body_not_copied">The file could not be read at all, and it could not be copied aside either (the phone\'s storage may be full), so it was cleared. Enter the keys again in the modules that need them.</string>
+    <string name="storage_got_it">Got it</string>
+    <string name="settings_status_unreadable">Settings can\'t be read</string>
 
     <string name="football_title">Football</string>
     <string name="football_summary">Your team\'s fixtures, results and table from football-data.org, with your own free key</string>
@@ -817,11 +851,11 @@
     <string name="about_source_places">Place search without a key: Entur Geocoder (Kartverket addresses, NLOD) and Nominatim, © OpenStreetMap contributors, under ODbL.</string>
     <string name="about_source_google">Place search and traffic with your key: Google Maps Platform (Places API, Routes API), under Google\'s terms.</string>
     <string name="about_source_football">Football: football-data.org, with your own key, under its terms.</string>
-    <string name="about_source_news">News: your own Miniflux server. AI summaries: the endpoint you configure.</string>
+    <string name="about_source_news">News: the websites of the feeds you follow, or your own Miniflux server. AI summaries: the endpoint you configure.</string>
     <string name="about_source_blanket">Temperature blanket: Open-Meteo.com (historical archive and forecast), under CC BY 4.0.</string>
     <string name="about_source_lunar">Lunar calendar and solar terms: computed on the phone with lunar-java (MIT).</string>
     <string name="about_source_update">Update check: the latest release of Dayloom on GitHub (api.github.com).</string>
-    <string name="about_privacy_body">Dayloom has no server of its own and collects nothing: no analytics, no crash reports, no ads.\n\nYour settings, places and keys stay on this phone. There is no cloud backup; moving to a new phone copies your settings but not your keys, which are encrypted with this phone\'s Android Keystore.\n\nThe app only contacts the services of the modules you turn on, and sends each only what it needs: the coordinates of Home to MET Norway (and, rounded to about a kilometre, to Open-Meteo for the temperature blanket), your stops to Entur, what you type into place search to Google, or else to Entur and OpenStreetMap, your saved places to Google Routes, your team to football-data.org, and your token to your own Miniflux server. An article\'s text goes to your AI endpoint only when you tap Summarize.\n\nOnce a day, while Home is open, the app asks GitHub for the latest version of Dayloom. The request says nothing about you: like every request, it only names the app and its version. You can turn this off under Settings › About.\n\nThe app asks for no location permission. It asks for the notification permission only when you turn on a notification.</string>
+    <string name="about_privacy_body">Dayloom has no server of its own and collects nothing: no analytics, no crash reports, no ads.\n\nYour settings, places and keys stay on this phone. There is no cloud backup; moving to a new phone copies your settings but not your keys, which are encrypted with this phone\'s Android Keystore.\n\nThe app only contacts the services of the modules you turn on, and sends each only what it needs: the coordinates of the place the weather is for (Home, unless you pick another) to MET Norway, the coordinates of Home, rounded to about a kilometre, to Open-Meteo for the temperature blanket, your stops to Entur, what you type into place search to Google, or else to Entur and OpenStreetMap, your saved places to Google Routes, and your team to football-data.org, whose server also sends the team crests. News comes straight from the websites of the feeds you follow, which learn only that a reader fetched the feed; with Miniflux, only your own server is contacted, with your token. An article\'s text goes to your AI endpoint only when you tap Summarize.\n\nOnce a day, while Home is open, the app asks GitHub for the latest version of Dayloom. The request says nothing about you: like every request, it only names the app and its version. You can turn this off under Settings › About.\n\nThe app asks for no location permission. It asks for the notification permission only when you turn on a notification.</string>
     <!-- Update check / 检查更新 -->
     <string name="update_card_title">Dayloom %1$s is out</string>
     <string name="update_card_body">Tap to see what\'s new and download it</string>

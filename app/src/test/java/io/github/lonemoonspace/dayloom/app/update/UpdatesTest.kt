@@ -6,6 +6,7 @@ import io.github.lonemoonspace.dayloom.core.refresh.SourceId
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
 import io.github.lonemoonspace.dayloom.core.storage.InMemorySnapshotStore
 import io.github.lonemoonspace.dayloom.core.storage.InMemoryValueStore
+import io.github.lonemoonspace.dayloom.core.storage.Saves
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
 import io.github.lonemoonspace.dayloom.core.time.FixedClock
 import io.github.lonemoonspace.dayloom.core.update.GitHubReleaseApi
@@ -38,7 +39,7 @@ class UpdatesTest {
         val source = UpdateSource(InMemorySnapshotStore(snapshot), clock, GitHubReleaseApi(OkHttpClient(), "http://localhost/".toHttpUrl()))
         val coordinator = RefreshCoordinator(FakeNetworkStatus(), clock, backgroundScope, watchInputs = false)
         coordinator.register(listOf(source))
-        return Updates(source, coordinator, settings, backgroundScope, clock, currentVersion = "0.3.5")
+        return Updates(source, coordinator, settings, backgroundScope, Saves(backgroundScope), clock, currentVersion = "0.3.5")
     }
 
     @Test

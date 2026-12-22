@@ -4,6 +4,7 @@ import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.json.AppJson
 import io.github.lonemoonspace.dayloom.core.network.decodeOrBadData
 import io.github.lonemoonspace.dayloom.core.network.executeOrAppError
+import io.github.lonemoonspace.dayloom.feature.news.domain.NewsSyncPolicy
 import io.github.lonemoonspace.dayloom.feature.news.domain.SummaryPrompt
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
@@ -59,13 +60,20 @@ class LlmApi(http: OkHttpClient, private val io: CoroutineContext = Dispatchers.
                 val body = response.body.string()
                 if (!response.isSuccessful) throw AppError.Http(SERVICE, response.code, body.take(200))
                 val answer = decodeOrBadData(SERVICE, "chat completion") { AppJson.standard.decodeFromString(CompletionDto.serializer(), body) }
-                answer.choices.firstOrNull()?.message?.content?.trim()?.takeIf { it.isNotEmpty() }
+                answer.choices.firstOrNull()?.message?.content?.trim()?.take(MAX_ANSWER_CHARS)?.takeIf { it.isNotEmpty() }
                     ?: throw AppError.BadData(SERVICE, "empty answer")
             }
         }
 
     companion object {
         const val SERVICE = "AI summary"
+
+        /**
+         * Far more than the few points asked for. A model that never stops must not fill the article's database row, which
+         * would then be too long to read ([NewsSyncPolicy.MAX_HTML_CHARS]).
+         * 远多于要求的那几条要点。停不下来的模型不能把文章在数据库里的那一行撑到读不出来（见 [NewsSyncPolicy.MAX_HTML_CHARS]）。
+         */
+        const val MAX_ANSWER_CHARS = 20_000
         private val JSON = "application/json".toMediaType()
     }
 }

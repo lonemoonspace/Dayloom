@@ -50,9 +50,11 @@ internal fun articleParagraphs(html: String, onLink: (url: String) -> Unit): Lis
         convert(html)
     } catch (_: IllegalArgumentException) {
         // Compose refuses some mixes of alignment and lists, such as a list item that starts with something centred. The
-        // article then goes without its alignment; the list bullets alone never clash.
-        // 有些对齐与列表的组合 Compose 不接受，比如以居中内容开头的列表项。这时整篇不要对齐；只剩列表圆点就不会冲突。
-        convert(html.replace("text-align", "", ignoreCase = true))
+        // article then goes without its alignment; the list bullets alone never clash. Another hyphen is enough for Android
+        // not to know the style any more, and an article that is about text-align still reads the same.
+        // 有些对齐与列表的组合 Compose 不接受，比如以居中内容开头的列表项。这时整篇不要对齐；只剩列表圆点就不会冲突。换一种连字符，
+        // Android 就不再认得这个样式，而正文里本来就在讲 text-align 的文章读起来没有变化。
+        convert(html.replace("text-align", "text\u2011align", ignoreCase = true))
     }
 }
 

@@ -270,15 +270,21 @@ object NewsSyncPolicy {
     /**
      * An article's text as it may be stored: unchanged unless it is over [MAX_HTML_CHARS]. Then its pictures go first, since the
      * app shows none and one written into the text itself (a data: address) is nearly always what makes an article this long;
-     * what is still too long is cut, without leaving half a tag at the end that would show up as text.
+     * what is still too long is cut, without leaving half a tag, entity or emoji at the end that would show up as odd text.
      * 可以存下来的正文：不超过 [MAX_HTML_CHARS] 时原样不动。超过时先去掉图片，因为 App 不显示图片，而文章长成这样几乎总是因为图片
-     * 直接写在了正文里（data: 地址）；仍然太长就截断，末尾不留半个标签，否则它会当成文字显示出来。
+     * 直接写在了正文里（data: 地址）；仍然太长就截断，末尾不留半个标签、半个实体或半个表情，否则会显示成奇怪的文字。
      */
-    fun storable(html: String): String =
-        if (html.length <= MAX_HTML_CHARS) html else html.replace(PICTURE, "").take(MAX_HTML_CHARS).replace(HALF_TAG, "")
+    fun storable(html: String): String {
+        if (html.length <= MAX_HTML_CHARS) return html
+        val text = html.replace(PICTURE, "")
+        if (text.length <= MAX_HTML_CHARS) return text
+        return text.take(MAX_HTML_CHARS).trimEnd { it.isHighSurrogate() }.replace(CUT_IN_HALF, "")
+    }
 
     private val PICTURE = Regex("(?i)<img\\b[^>]*>")
-    private val HALF_TAG = Regex("<[a-zA-Z/!][^>]*$")
+
+    /** A tag or an entity that starts but does not end. / 开了头却没有结尾的标签或实体。 */
+    private val CUT_IN_HALF = Regex("(<[a-zA-Z/!][^>]*|&[#a-zA-Z0-9]*)$")
 
     /** Shorter readable text than this is a feed's excerpt, not the article. / 可读文字短于这个长度的是订阅源的摘要，不是全文。 */
     const val STUB_TEXT_CHARS = 100

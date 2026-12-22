@@ -127,6 +127,12 @@ class NewsApiTest {
         assertEquals(401, (runCatching { LlmApi(OkHttpClient()).summarize(base, "key", "m", "T", "X", "en") }.exceptionOrNull() as AppError.Http).code)
     }
 
+    @Test
+    fun `a summary that never stops is cut`() = runTest {
+        server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"content":"${"a".repeat(3 * LlmApi.MAX_ANSWER_CHARS)}"}}]}"""))
+        assertEquals(LlmApi.MAX_ANSWER_CHARS, LlmApi(OkHttpClient()).summarize(base, "key", "m", "T", "X", "en").length)
+    }
+
     private class MemoryOwner(var value: String = "") : ArticleOwner {
         override suspend fun get() = value
         override suspend fun set(baseUrl: String) {

@@ -34,8 +34,10 @@ interface ModuleContext {
     /**
      * Saves a change the user made: [write] runs in the app scope, so leaving the screen does not cancel it, and a failure is
      * shown as "Not saved" instead of crashing the app. Writes nobody asked for (caches, clean-ups) do not belong here.
+     * [write] must stay on the phone: the whole app saves one change at a time, so a request to a server in it would hold up
+     * every other save.
      * 保存用户做的改动：[write] 在应用级作用域里运行，离开页面不会取消它；失败时显示「没保存成功」，而不是让 App 崩溃。没有人
-     * 要求的写入（缓存、清理）不走这里。
+     * 要求的写入（缓存、清理）不走这里。[write] 只能写手机本地：整个 App 的改动一次只存一个，在里面请求服务器会让其他保存都等着。
      */
     fun save(write: suspend () -> Unit)
 

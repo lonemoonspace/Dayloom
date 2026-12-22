@@ -67,6 +67,17 @@ class FeedPolicyTest {
     }
 
     @Test
+    fun `an overlong article is stored within the limit and not written again by every sync`() {
+        val huge = item("huge").copy(html = "<p>" + "word ".repeat(NewsSyncPolicy.MAX_HTML_CHARS) + "</p>")
+        val fetched = mapOf(a.url to ParsedFeed("A", listOf(huge)))
+        val first = FeedPolicy.merge(emptyList(), fetched, listOf(a), now).upsert.single()
+        assertEquals(NewsSyncPolicy.MAX_HTML_CHARS, first.contentHtml.length)
+        assertEquals(emptyList<StoredArticle>(), FeedPolicy.merge(listOf(first), fetched, listOf(a), now).upsert)
+        // An article stored before there was a limit reads as having no text; the sync puts it back. / 有上限之前存下的超长文章读出来没有正文，同步会补上。
+        assertEquals(listOf(first), FeedPolicy.merge(listOf(first.copy(contentHtml = "")), fetched, listOf(a), now).upsert)
+    }
+
+    @Test
     fun `articles of a feed that was not read this round are never written back`() {
         // They reach the merge without their text, so writing one back would erase it. / 它们进入合并时不带正文，写回去就会把正文抹掉。
         val other = stored(b, "kept").copy(pendingRead = true)

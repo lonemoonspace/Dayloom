@@ -158,6 +158,27 @@ class NewsSyncPolicyTest {
     }
 
     @Test
+    fun `an overlong article loses its pictures first and is cut only if that is not enough`() {
+        val max = NewsSyncPolicy.MAX_HTML_CHARS
+        val picture = "<img alt=\"\" src=\"data:image/jpeg;base64,${"A".repeat(max)}\"/>"
+        assertEquals("<p>Before</p><p>After</p>", NewsSyncPolicy.storable("<p>Before</p>$picture<p>After</p>"))
+
+        val usual = "<p>Text</p><img src=\"https://example.org/a.jpg\"/>"
+        assertEquals("a normal article is left as it is", usual, NewsSyncPolicy.storable(usual))
+        val longest = "x".repeat(max)
+        assertEquals("the longest one too", longest, NewsSyncPolicy.storable(longest))
+
+        val cut = NewsSyncPolicy.storable("<p>" + "x".repeat(max - 10) + "</p><a href=\"https://example.org/\">link</a>")
+        assertEquals("not half a link at the end", "<p>" + "x".repeat(max - 10) + "</p>", cut)
+        assertEquals("nor half an entity", "x".repeat(max - 3), NewsSyncPolicy.storable("x".repeat(max - 3) + "&amp; more"))
+        assertEquals("nor half an emoji", "x".repeat(max - 1), NewsSyncPolicy.storable("x".repeat(max - 1) + "😀 more"))
+        // Only a cut leaves something half; an ending of the article's own stays. / 只有截断才会留下半个；文章自己的结尾不动。
+        assertEquals("<p>AT&T", NewsSyncPolicy.storable("$picture<p>AT&T"))
+        // A picture in some other tag cannot be told from text, but nothing of it may show. / 藏在别的标签里的图片认不出来，但也不能露出来。
+        assertEquals("<p>Before</p>", NewsSyncPolicy.storable("<p>Before</p><object data=\"data:image/png;base64,${"A".repeat(max)}\"></object><p>After</p>"))
+    }
+
+    @Test
     fun `entities are decoded once, numeric and named, and unknown ones are left alone`() {
         assertEquals("It’s — “fine” … 5 < 6 & Å", NewsSyncPolicy.decodeEntities("It&#8217;s &mdash; &ldquo;fine&rdquo; &hellip; 5 &lt; 6 &amp; &#xC5;"))
         assertEquals("a double-escaped entity is unwrapped one level only", "&lt;b&gt;", NewsSyncPolicy.decodeEntities("&amp;lt;b&amp;gt;"))

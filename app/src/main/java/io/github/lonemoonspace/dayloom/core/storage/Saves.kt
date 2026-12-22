@@ -20,9 +20,12 @@ import kotlinx.coroutines.yield
  * Saves what the user changed. Each write runs in the app scope, so leaving the screen does not cancel it, and a failed write
  * becomes one entry on [failures] (the app says "Not saved") instead of an exception that would crash the app. Saves run one at
  * a time in the order they were asked for, so when a switch is flipped twice quickly the last flip is what stays stored.
+ * Because every save in the app waits for the ones before it, a write only touches the phone's own storage: a request to a
+ * server belongs after the save, not in it.
  * Background writes (caches, notification state) do not come here: nobody is waiting for them, so they fail quietly.
  * 保存用户改动的东西。每次写入都在应用级作用域里运行，离开页面不会把它取消；写入失败时变成 [failures] 上的一条（App 显示
  * 「没保存成功」），而不是让 App 崩溃的异常。保存一次只做一个，按要求的先后顺序进行，所以开关连拨两下时，存下的是最后那一下。
+ * 整个 App 的每次保存都要等前面的做完，所以写入只碰手机自己的存储：发给服务器的请求放在保存之后，不放在里面。
  * 后台自己写的东西（缓存、通知状态）不走这里：没有人在等它们，失败了就悄悄放下。
  */
 class Saves(

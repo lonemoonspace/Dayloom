@@ -88,7 +88,7 @@ data class ArticlePending(val id: Long, val pendingRead: Boolean?, val pendingSt
 
 @Dao
 interface ArticleDao {
-    @Query("SELECT * FROM article")
+    @Query("SELECT $COLUMNS, $TEXT FROM article")
     suspend fun all(): List<ArticleEntity>
 
     @Query("SELECT id FROM article")
@@ -114,7 +114,7 @@ interface ArticleDao {
     @Query("SELECT $ROW_COLUMNS FROM article")
     suspend fun rows(): List<ArticleRow>
 
-    @Query("SELECT id, contentHtml FROM article WHERE id IN (:ids)")
+    @Query("SELECT id, $TEXT FROM article WHERE id IN (:ids)")
     suspend fun texts(ids: List<Long>): List<ArticleText>
 
     @Query("SELECT $ROW_COLUMNS FROM article WHERE read = 0 ORDER BY publishedAt DESC")
@@ -127,7 +127,7 @@ interface ArticleDao {
     @Query("SELECT $ROW_COLUMNS FROM article ORDER BY publishedAt DESC LIMIT 300")
     fun recent(): Flow<List<ArticleRow>>
 
-    @Query("SELECT * FROM article WHERE id = :id")
+    @Query("SELECT $COLUMNS, $TEXT FROM article WHERE id = :id")
     fun byId(id: Long): Flow<ArticleEntity?>
 
     /** Counted in SQL, so a tap does not read the whole table back. / 在 SQL 里计数，点一下不会把整张表读回来。 */
@@ -159,9 +159,21 @@ interface ArticleDao {
     suspend fun saveContent(id: Long, html: String)
 
     companion object {
-        /** Every column but the text, whose length takes its place. / 除正文外的所有列，正文用它的长度代替。 */
-        const val ROW_COLUMNS = "id, feedTitle, title, url, author, publishedAt, read, starred, readingMinutes, pendingRead, " +
-            "pendingStarred, readAt, summary, summaryLanguage, fullTextTriedAt, length(contentHtml) AS textLength"
+        /** Every column but the text; read the text through [TEXT], never with `*`. / 除正文外的所有列；正文要通过 [TEXT] 读，不要用 `*`。 */
+        const val COLUMNS = "id, feedTitle, title, url, author, publishedAt, read, starred, readingMinutes, pendingRead, " +
+            "pendingStarred, readAt, summary, summaryLanguage, fullTextTriedAt"
+
+        /** [COLUMNS] with the text's length in place of the text. / [COLUMNS]，正文用它的长度代替。 */
+        const val ROW_COLUMNS = "$COLUMNS, length(contentHtml) AS textLength"
+
+        /**
+         * The text, or an empty one when it is too long to be read: such a row throws every time, and a phone may still hold
+         * one stored before [NewsSyncPolicy.MAX_HTML_CHARS] was there. A character is at most three bytes, so nothing stored
+         * since is affected; the old one gets its text back from the next sync that still lists the article.
+         * 正文；太长、读不出来时为空：这样的行每次读都会抛异常，而手机里可能还留着有 [NewsSyncPolicy.MAX_HTML_CHARS] 之前存下的。
+         * 一个字符最多三个字节，所以之后存下的都不受影响；旧的那篇在下一次仍列出它的同步里换回正文。
+         */
+        const val TEXT = "CASE WHEN length(CAST(contentHtml AS BLOB)) > ${3 * NewsSyncPolicy.MAX_HTML_CHARS} THEN '' ELSE contentHtml END AS contentHtml"
 
         /** Ids per statement, under SQLite's cap on bound variables. / 每条语句的 id 数，低于 SQLite 对绑定变量数的上限。 */
         const val ID_CHUNK = 500

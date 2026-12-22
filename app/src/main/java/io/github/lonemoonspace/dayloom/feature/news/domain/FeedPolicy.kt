@@ -90,12 +90,17 @@ object FeedPolicy {
 
     /**
      * The newest [ITEMS_PER_FEED] items of a feed, the only ones [merge] can keep; an undated item counts as new, as merge
-     * dates it now. Trimming right after parsing keeps fifty feeds' worth of article bodies out of memory.
+     * dates it now. Each comes with its text as it may be stored ([NewsSyncPolicy.storable]). Trimming right after parsing
+     * keeps fifty feeds' worth of article bodies out of memory.
      * 一个订阅源最新的 [ITEMS_PER_FEED] 条，也就是 [merge] 唯一可能保留的那些；没有日期的条目算作新的，因为合并时会把它记为现在。
-     * 解析后立刻裁剪，五十个源的正文不会同时占着内存。
+     * 每条的正文都已处理成可以存下来的样子（[NewsSyncPolicy.storable]）。解析后立刻裁剪，五十个源的正文不会同时占着内存。
      */
-    fun newest(feed: ParsedFeed, nowMillis: Long): ParsedFeed =
-        feed.copy(items = feed.items.distinctBy { it.key }.sortedByDescending { it.publishedAt.takeIf { t -> t > 0 } ?: nowMillis }.take(ITEMS_PER_FEED))
+    fun newest(feed: ParsedFeed, nowMillis: Long): ParsedFeed = feed.copy(
+        items = feed.items.distinctBy { it.key }
+            .sortedByDescending { it.publishedAt.takeIf { t -> t > 0 } ?: nowMillis }
+            .take(ITEMS_PER_FEED)
+            .map { it.copy(html = NewsSyncPolicy.storable(it.html)) },
+    )
 
     /**
      * Merges freshly read feeds into the stored articles. A known item keeps its read, starred and summary state and gets

@@ -50,10 +50,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
@@ -368,12 +365,7 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
     var summarizing by remember(article.id) { mutableStateOf(false) }
     var summaryError by remember(article.id) { mutableStateOf<AppError?>(null) }
     // Links inside the text get the same check as the button. / 正文里的链接与按钮走同样的检查。
-    val content = remember(article.contentHtml, uri) {
-        AnnotatedString.fromHtml(
-            article.contentHtml,
-            linkInteractionListener = { annotation -> (annotation as? LinkAnnotation.Url)?.let { uri.openWebLink(it.url) } },
-        )
-    }
+    val paragraphs = remember(article.contentHtml, uri) { articleParagraphs(article.contentHtml, onLink = uri::openWebLink) }
     val link = remember(article.url) { NewsSyncPolicy.webLink(article.url) }
     // An excerpt asks for the full text once when opened; the text updates as soon as it is saved. / 只有摘要的文章打开时请求一次全文，保存后正文随即更新。
     val clock = LocalAppClock.current
@@ -445,7 +437,7 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
                 summaryError?.let { ErrorLine(it) }
             }
         }
-        item { SelectionContainer { Text(content, style = MaterialTheme.typography.bodyLarge) } }
+        item { ArticleText(paragraphs) }
     }
 }
 

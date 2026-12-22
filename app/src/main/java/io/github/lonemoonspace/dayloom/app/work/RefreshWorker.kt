@@ -2,12 +2,14 @@ package io.github.lonemoonspace.dayloom.app.work
 
 import android.content.Context
 import android.util.Log
+import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.lonemoonspace.dayloom.DayloomApp
+import io.github.lonemoonspace.dayloom.core.refresh.BackgroundRefreshPolicy
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 
@@ -18,14 +20,17 @@ import kotlinx.coroutines.CancellationException
  */
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = try {
-        val retry = DayloomApp.from(applicationContext).graph.backgroundRound.run()
-        if (retry) Result.retry() else Result.success()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Log.w(TAG, "background round failed, retrying", e)
-        Result.retry()
+    override suspend fun doWork(): Result {
+        val retry = try {
+            DayloomApp.from(applicationContext).graph.backgroundRound.run()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "background round failed", e)
+            true
+        }
+        // 0 on a round's first try; every round that ends in success starts the count over. / 一轮的第一次是 0；每轮以 success 结束后从头数起。
+        return if (retry && BackgroundRefreshPolicy.mayRetry(earlier = runAttemptCount)) Result.retry() else Result.success()
     }
 
     companion object {
@@ -40,7 +45,11 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
          * 离线时也得运行，离线的来源会直接跳过、不发请求。UPDATE 保留已有排期的节奏，但 App 更新后改过的请求也会生效。
          */
         fun schedule(context: Context) {
-            val request = PeriodicWorkRequestBuilder<RefreshWorker>(15, TimeUnit.MINUTES).build()
+            val request = PeriodicWorkRequestBuilder<RefreshWorker>(15, TimeUnit.MINUTES)
+                // WorkManager's default, written out because [BackgroundRefreshPolicy.MAX_RETRIES] was chosen for these waits.
+                // 就是 WorkManager 的默认值；写出来是因为 [BackgroundRefreshPolicy.MAX_RETRIES] 是按这个间隔定的。
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
     }

@@ -7,33 +7,30 @@ import io.github.lonemoonspace.dayloom.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.lonemoonspace.dayloom.core.time.minuteTicks
 import java.time.Duration
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.Locale
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
 
 /**
  * The current time from [LocalAppClock], updated at every minute boundary so clocks and "in N minutes" text stay current
- * while the screen is shown.
- * 来自 [LocalAppClock] 的当前时刻，每到整分钟更新一次，屏幕显示期间时钟与「N 分钟后」之类的文字保持最新。
+ * while the screen is shown. It stops in the background and starts afresh on return: timers stand still while the phone
+ * sleeps, so a wait for the next minute that went on would leave the old time on screen for most of a minute after waking.
+ * 来自 [LocalAppClock] 的当前时刻，每到整分钟更新一次，屏幕显示期间时钟与「N 分钟后」之类的文字保持最新。切到后台就停，回来时
+ * 重新开始：手机睡着时计时器也停着，如果让「等到下一分钟」接着等，醒来后大半分钟里屏幕上还是旧时间。
  */
 @Composable
 fun rememberMinuteTick(): ZonedDateTime {
     val clock = LocalAppClock.current
-    val now by produceState(clock.now().truncatedTo(ChronoUnit.MINUTES), clock) {
-        while (true) {
-            val current = clock.now()
-            value = current.truncatedTo(ChronoUnit.MINUTES)
-            val untilNextMinute = Duration.between(current, current.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1))
-            delay(untilNextMinute.toMillis().coerceAtLeast(1))
-        }
-    }
+    val now by remember(clock) { clock.minuteTicks().map { it.truncatedTo(ChronoUnit.MINUTES) } }
+        .collectAsStateWithLifecycle(initialValue = clock.now().truncatedTo(ChronoUnit.MINUTES))
     return now
 }
 

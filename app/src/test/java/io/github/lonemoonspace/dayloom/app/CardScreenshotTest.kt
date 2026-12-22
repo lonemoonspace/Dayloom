@@ -63,6 +63,7 @@ import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketYear
 import io.github.lonemoonspace.dayloom.feature.calendar.CalendarModule
 import io.github.lonemoonspace.dayloom.feature.football.FootballModule
 import io.github.lonemoonspace.dayloom.feature.news.NewsModule
+import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleFilter
 import io.github.lonemoonspace.dayloom.feature.news.domain.Headline
 import io.github.lonemoonspace.dayloom.feature.reminders.RemindersModule
 import io.github.lonemoonspace.dayloom.feature.traffic.TrafficModule
@@ -73,7 +74,10 @@ import io.github.lonemoonspace.dayloom.feature.weather.WeatherModule
 import io.github.lonemoonspace.dayloom.feature.weather.data.WeatherParams
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherWarning
 import io.github.lonemoonspace.dayloom.feature.news.domain.SyncSummary
+import io.github.lonemoonspace.dayloom.feature.news.domain.StoredArticle
+import io.github.lonemoonspace.dayloom.feature.news.ui.NewsActions
 import io.github.lonemoonspace.dayloom.feature.news.ui.NewsCard
+import io.github.lonemoonspace.dayloom.feature.news.ui.NewsTab
 import io.github.lonemoonspace.dayloom.feature.reminders.RemindersSettings
 import io.github.lonemoonspace.dayloom.feature.reminders.domain.ReminderItem
 import io.github.lonemoonspace.dayloom.feature.reminders.ui.RemindersCard
@@ -426,6 +430,69 @@ class CardScreenshotTest {
             ),
         )
         shots("news", variants = listOf("en", "zh")) { NewsCard(summary, configured = true, feeds = true, error = null, stale = false, pushRejected = false) }
+    }
+
+    private val article = StoredArticle(
+        id = 1,
+        feedTitle = "Example Blog",
+        title = "Three weaves to start with",
+        url = "https://example.org/weaves",
+        author = "A. Writer",
+        contentHtml = """
+            <p><img src="https://example.org/loom.jpg"/></p>
+            <p>Weaving crosses two sets of threads. The <b>warp</b> is held tight on the loom, and the <b>weft</b> goes over and under it.</p>
+            <h2>What you need</h2>
+            <ul><li>A small table loom</li><li>Cotton yarn for the warp, a little stronger than you think</li><li>Wool, see <a href="https://example.org/yarn">the yarn guide</a></li></ul>
+            <h2>The weaves</h2>
+            <p><img src="https://example.org/plain.jpg"/>Plain weave: over one thread, under the next.<br/>Twill: the same, moved along by one thread in every row.<br/><br/>Satin hides the crossings, which is why it shines.</p>
+            <p style="text-align: center"><img src="https://example.org/cloth.jpg"/><br/><i>The same yarn in all three</i></p>
+            <p>Begin with plain weave. Its mistakes are easy to see and easy to undo.</p>
+        """,
+        publishedAt = at(7, 40),
+        readingMinutes = 3,
+    )
+
+    private val articleZh = article.copy(
+        feedTitle = "示例周刊",
+        title = "编织的历史：从平纹到提花",
+        author = "",
+        contentHtml = """
+            <p><img src="https://example.org/loom.jpg"/></p>
+            <p>织物由两组线交错而成：<b>经线</b>绷在织机上，<b>纬线</b>在它上下穿过。不同的穿法织出不同的花纹。</p>
+            <h2>三种基本组织</h2>
+            <ul><li>平纹：一上一下，最结实</li><li>斜纹：每一行错开一根线，牛仔布就是斜纹</li><li>缎纹：把交叉点藏起来，所以有光泽，见<a href="https://example.org/yarn">选线指南</a></li></ul>
+            <h2>怎么开始</h2>
+            <ul><li><p style="text-align: center"><img src="https://example.org/warp.jpg"/></p><p>先把经线一根根穿过综眼。</p></li><li>再织几行平纹，把边拉直。</li></ul>
+            <p><img src="https://example.org/cloth.jpg"/>第一块布不必很大。<br/>织错了可以拆，拆掉重来也很快。</p>
+            <p>等手熟了，再试提花。</p>
+        """,
+    )
+
+    /**
+     * An open article with what feeds usually send: pictures (the app shows none), headings, lists and line breaks. In the
+     * Chinese one a list item starts with something centred, which Compose cannot convert as it is and used to crash on.
+     * 打开的文章，内容是订阅源里常见的：图片（App 不显示）、小标题、列表、换行。中文那篇里有个列表项以居中内容开头，Compose 无法
+     * 直接转换，会让 App 崩溃。
+     */
+    @Test
+    @Config(qualifiers = "w384dp-h760dp-xhdpi")
+    fun `news article`() {
+        val actions = object : NewsActions {
+            override fun open(article: StoredArticle) = Unit
+            override fun setRead(id: Long, read: Boolean) = Unit
+            override fun setStarred(id: Long, starred: Boolean) = Unit
+            override suspend fun summarize(article: StoredArticle, language: String) = Unit
+            override fun fetchFullText(article: StoredArticle) = Unit
+        }
+        for ((variant, open) in mapOf("en" to article, "zh" to articleZh)) {
+            shots("news-article", variants = listOf(variant), margin = false) {
+                NewsTab(
+                    configured = true, feeds = true, failingFeeds = emptyList(), canSummarize = false, filter = ArticleFilter.ALL, onFilter = {},
+                    query = "", onQuery = {}, articles = emptyList(), open = open, onClose = {}, counts = null, error = null, pushRejected = false,
+                    actions = actions,
+                )
+            }
+        }
     }
 
     /** A newer version as GitHub would describe it; the notes follow the CHANGELOG layout. / GitHub 描述的新版本；说明按 CHANGELOG 的格式。 */

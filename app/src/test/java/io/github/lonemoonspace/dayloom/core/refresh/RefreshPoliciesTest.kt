@@ -64,6 +64,11 @@ class RefreshPoliciesTest {
     }
 
     @Test
+    fun `a failed round is tried again twice, then the normal schedule takes over`() {
+        assertEquals(listOf(true, true, false, false), (0..3).map(BackgroundRefreshPolicy::mayRetry))
+    }
+
+    @Test
     fun `the background refreshes a module only for an enabled rule or a brief that is about to quote it`() {
         assertTrue(BackgroundRefreshPolicy.wanted(anyRuleEnabled = true, hasBriefLine = false, briefNeedsData = false))
         assertTrue(BackgroundRefreshPolicy.wanted(anyRuleEnabled = false, hasBriefLine = true, briefNeedsData = true))

@@ -17,6 +17,18 @@ object BackgroundRefreshPolicy {
         return attempted.isNotEmpty() && attempted.all { it is SourceResult.Failed }
     }
 
+    /** Quick tries after the first one of a failed round, 30 seconds and then a minute later. / 一轮失败后尽快再试的次数：30 秒后一次，再过一分钟一次。 */
+    const val MAX_RETRIES = 2
+
+    /**
+     * Whether a round that failed after [earlier] failed tries may be tried again soon. WorkManager doubles the wait before
+     * every retry, up to five hours, and no 15-minute round runs meanwhile, not even for the rules that need only the clock.
+     * After [MAX_RETRIES] the round therefore counts as done, and the next one comes on schedule.
+     * 一轮在之前已失败 [earlier] 次、这次又失败时，还要不要尽快再试。WorkManager 每次重试前等待的时间都翻倍，最长到五小时，期间
+     * 15 分钟一轮的排期停着，只看时间的规则也不运行。所以重试 [MAX_RETRIES] 次后这一轮就算结束，下一轮按时开始。
+     */
+    fun mayRetry(earlier: Int): Boolean = earlier < MAX_RETRIES
+
     /**
      * Whether a module's sources are worth refreshing while the app is closed: only when something will use the result
      * without the user opening the app, i.e. one of its notification rules is on, or the morning brief is about to quote

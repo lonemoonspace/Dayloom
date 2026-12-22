@@ -8,6 +8,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.lonemoonspace.dayloom.DayloomApp
+import io.github.lonemoonspace.dayloom.core.refresh.BackgroundRefreshPolicy
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 
@@ -18,14 +19,16 @@ import kotlinx.coroutines.CancellationException
  */
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = try {
-        val retry = DayloomApp.from(applicationContext).graph.backgroundRound.run()
-        if (retry) Result.retry() else Result.success()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Log.w(TAG, "background round failed, retrying", e)
-        Result.retry()
+    override suspend fun doWork(): Result {
+        val retry = try {
+            DayloomApp.from(applicationContext).graph.backgroundRound.run()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "background round failed", e)
+            true
+        }
+        return if (retry && BackgroundRefreshPolicy.mayRetry(runAttemptCount)) Result.retry() else Result.success()
     }
 
     companion object {

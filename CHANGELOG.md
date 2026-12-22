@@ -38,6 +38,8 @@ looks it up literally.
   time the News tab opens, and its feed goes on updating. The app now keeps at most 500,000 characters of an article.
 - The clock, the date and times such as "5 min ago" are right as soon as you come back to the app. After the phone had
   slept, the old ones could stay on screen for up to a minute.
+- Background: when nothing can be loaded, because of a longer outage for example, reminders and the morning brief are still
+  checked every 15 minutes. Before, the app waited longer after every failure, up to five hours.
 
 - 到期提醒：「提前几天提醒」现在名副其实。设 3 天时，第一条提醒在截止日前三天到（以前剩两天时才到）；设 1 天时也会收到
   「明天到期」。纪念日本来就是这样算的。已保存的条目天数不变，所以第一条提醒比以前早一天。
@@ -61,6 +63,7 @@ looks it up literally.
 - 新闻：遇到一篇特别长的文章（通常是图片直接写在正文里），不再每次打开新闻标签页都闪退，这个订阅源也能照常更新。一篇文章
   现在最多保存 50 万个字符。
 - 时钟、日期和「5 分钟前」这类时间，回到 App 时立刻就是对的。以前手机休眠过后，旧的时间最多会停留一分钟。
+- 后台：什么都加载不出来时（比如较长时间的故障），提醒和早间简报仍然每 15 分钟检查一次。以前每失败一次就等得更久，最长五小时。
 
 ## 0.3.5
 

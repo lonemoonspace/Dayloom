@@ -2,8 +2,12 @@ package io.github.lonemoonspace.dayloom.feature.news
 
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.json.AppJson
+import io.github.lonemoonspace.dayloom.core.storage.Saves
+import io.github.lonemoonspace.dayloom.core.time.FixedClock
+import io.github.lonemoonspace.dayloom.feature.news.data.ArticleMarks
 import io.github.lonemoonspace.dayloom.feature.news.data.LlmApi
 import io.github.lonemoonspace.dayloom.feature.news.data.MinifluxApi
+import io.github.lonemoonspace.dayloom.feature.news.data.MinifluxServer
 import io.github.lonemoonspace.dayloom.feature.news.data.NewsSync
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleFilter
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleOwner
@@ -12,19 +16,31 @@ import io.github.lonemoonspace.dayloom.feature.news.domain.ListedArticle
 import io.github.lonemoonspace.dayloom.feature.news.domain.MergeResult
 import io.github.lonemoonspace.dayloom.feature.news.domain.NewsSyncPolicy
 import io.github.lonemoonspace.dayloom.feature.news.domain.StoredArticle
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -223,6 +239,37 @@ class NewsApiTest {
         sync.pushReadStates(base, "tok")
         assertEquals("nothing new to send", 1 + 2, server.requestCount)
         assertEquals(true, store.rows.value.getValue(1).pendingRead)
+    }
+
+    /**
+     * The app saves one change at a time, so a request inside a save would make a to-do tick or a settings switch wait for it.
+     * 整个 App 的改动一次只存一个，保存里要是带着请求，勾一条待办、拨一个开关都得等它。
+     */
+    @Test
+    fun `a server that does not answer holds up no other change`() = runBlocking {
+        val store = MemoryStore()
+        store.apply(MergeResult(listOf(StoredArticle(id = 1, title = "T1")), emptyList()))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val saves = Saves(scope)
+        val marks = ArticleMarks(
+            sync = NewsSync(store, MinifluxApi(OkHttpClient()), MemoryOwner(base)),
+            clock = FixedClock(ZonedDateTime.of(2026, 10, 9, 8, 0, 0, 0, ZoneOffset.UTC)),
+            scope = scope,
+            save = { saves.launch(it) },
+            server = { MinifluxServer(base, "tok") },
+        )
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+        try {
+            marks.setRead(1, true)
+            assertNotNull("the server is told", server.takeRequest(10, TimeUnit.SECONDS))
+            val other = CompletableDeferred<Unit>()
+            saves.launch { other.complete(Unit) }
+            assertNotNull("saved while the server is silent", withTimeoutOrNull(5_000) { other.await() })
+            assertTrue(store.rows.value.getValue(1).read)
+            assertEquals("still to be confirmed by a sync", true, store.rows.value.getValue(1).pendingRead)
+        } finally {
+            scope.cancel()
+        }
     }
 
     @Test

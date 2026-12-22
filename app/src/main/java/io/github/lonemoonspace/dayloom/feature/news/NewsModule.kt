@@ -24,11 +24,13 @@ import io.github.lonemoonspace.dayloom.core.refresh.SourceResult
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
 import io.github.lonemoonspace.dayloom.core.secret.SecretState
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
+import io.github.lonemoonspace.dayloom.feature.news.data.ArticleMarks
 import io.github.lonemoonspace.dayloom.feature.news.data.FeedApi
 import io.github.lonemoonspace.dayloom.feature.news.data.FeedFinder
 import io.github.lonemoonspace.dayloom.feature.news.data.FeedSync
 import io.github.lonemoonspace.dayloom.feature.news.data.LlmApi
 import io.github.lonemoonspace.dayloom.feature.news.data.MinifluxApi
+import io.github.lonemoonspace.dayloom.feature.news.data.MinifluxServer
 import io.github.lonemoonspace.dayloom.feature.news.data.NewsDatabase
 import io.github.lonemoonspace.dayloom.feature.news.data.NewsSync
 import io.github.lonemoonspace.dayloom.feature.news.data.NewsSourceSettings
@@ -272,6 +274,16 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
         }
     }.await()
 
+    /** Null while the feeds are read here, or while the address or the token is missing. / 在本机读取订阅源时，或缺少地址、令牌时为 null。 */
+    private suspend fun minifluxServer(): MinifluxServer? {
+        val settings = store.get()
+        if (settings.kind() != NewsSourceKind.MINIFLUX) return null
+        val base = NewsSyncPolicy.normalizeBaseUrl(settings.serverUrl) ?: return null
+        return MinifluxServer(base, token.usable().ifBlank { return null })
+    }
+
+    private val marks = ArticleMarks(sync, ctx.clock, ctx.appScope, ctx::save, ::minifluxServer)
+
     // Everything runs in the app scope, so leaving the tab right after a tap does not cancel it; marks the user made are saves.
     // 都在应用级作用域里运行，点完立刻离开也不会被取消；用户做的标记算保存。
     private val actions = object : NewsActions {
@@ -279,23 +291,14 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
             if (!article.read) setRead(article.id, true)
         }
 
-        override fun setRead(id: Long, read: Boolean) {
-            ctx.save {
-                sync.markRead(id, read, ctx.clock.now().toInstant().toEpochMilli())
-                pushReadStates()
-            }
-        }
+        override fun setRead(id: Long, read: Boolean) = marks.setRead(id, read)
 
-        override fun setStarred(id: Long, starred: Boolean) {
-            ctx.save { sync.markStarred(id, starred) }
-        }
+        override fun setStarred(id: Long, starred: Boolean) = marks.setStarred(id, starred)
 
         override fun fetchFullText(article: StoredArticle) {
             ctx.appScope.launch {
-                if (store.get().kind() != NewsSourceKind.MINIFLUX) return@launch
-                val base = NewsSyncPolicy.normalizeBaseUrl(store.get().serverUrl) ?: return@launch
-                val key = token.usable().ifBlank { return@launch }
-                sync.fetchFullText(base, key, article.id, ctx.clock.now().toInstant().toEpochMilli())
+                val server = minifluxServer() ?: return@launch
+                sync.fetchFullText(server.baseUrl, server.token, article.id, ctx.clock.now().toInstant().toEpochMilli())
             }
         }
 
@@ -306,20 +309,6 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
             if (base == null || settings.llmModel.isBlank() || key.isBlank()) throw AppError.NotConfigured(uiText(R.string.news_setup_llm))
             val summary = llm.summarize(base, key, settings.llmModel, article.title, NewsSyncPolicy.plainText(article.contentHtml), language)
             articles.saveSummary(article.id, summary, language)
-        }
-    }
-
-    /** Best effort: whatever fails here goes out with the next sync. / 尽力而为：这里失败的会随下一次同步发出。 */
-    private suspend fun pushReadStates() {
-        if (store.get().kind() != NewsSourceKind.MINIFLUX) return
-        val base = NewsSyncPolicy.normalizeBaseUrl(store.get().serverUrl) ?: return
-        val key = token.usable().ifBlank { return }
-        try {
-            sync.pushReadStates(base, key)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Still pending; the next sync retries. / 仍是待发送，下一次同步会重试。
         }
     }
 

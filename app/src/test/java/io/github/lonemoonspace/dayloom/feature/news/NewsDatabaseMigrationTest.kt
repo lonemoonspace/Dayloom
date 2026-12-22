@@ -6,8 +6,10 @@ import androidx.room.Room
 import io.github.lonemoonspace.dayloom.feature.news.data.NewsDatabase
 import io.github.lonemoonspace.dayloom.feature.news.data.RoomArticleStore
 import io.github.lonemoonspace.dayloom.feature.news.domain.MergeResult
+import io.github.lonemoonspace.dayloom.feature.news.domain.NewsSyncPolicy
 import io.github.lonemoonspace.dayloom.feature.news.domain.StoredArticle
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -15,6 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -96,6 +99,31 @@ class NewsDatabaseMigrationTest {
 
             store.clear()
             assertEquals(emptyList<StoredArticle>(), store.all())
+        } finally {
+            db.close()
+        }
+    }
+
+    /**
+     * Android reads rows through a window of about 2 MB and throws on one that does not fit. Rows stored before articles had a
+     * longest length must not do that; the longest text stored now, in characters of three bytes each, must still fit.
+     * Android 通过一个约 2 MB 的窗口读取每一行，装不下就抛异常。文章有长度上限之前存下的行不能再这样；现在能存的最长正文，即使每个字
+     * 占三个字节，也必须装得下。
+     */
+    @Test
+    fun `a row too long to read comes back without its text, the longest one stored comes back whole`() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, NewsDatabase::class.java).allowMainThreadQueries().build()
+        try {
+            val store = RoomArticleStore(db.articles())
+            val tooLong = StoredArticle(id = 1, title = "Pictures", contentHtml = "A".repeat(2_300 * 1024))
+            val longest = StoredArticle(id = 2, title = "Book", contentHtml = "织".repeat(NewsSyncPolicy.MAX_HTML_CHARS))
+            store.apply(MergeResult(listOf(tooLong, longest), emptyList()))
+
+            val readable = listOf(tooLong.copy(contentHtml = ""), longest)
+            // Compared as a whole, not printed: a failure would write megabytes to the log. / 整体比较、不打印：失败时会往日志里写好几 MB。
+            assertTrue("all", store.all() == readable)
+            assertTrue("texts", store.texts(listOf(1, 2)) == readable.associate { it.id to it.contentHtml })
+            assertTrue("one article", store.observe(1).first() == readable[0] && store.observe(2).first() == readable[1])
         } finally {
             db.close()
         }

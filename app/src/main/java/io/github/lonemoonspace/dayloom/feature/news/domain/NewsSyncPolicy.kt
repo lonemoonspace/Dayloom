@@ -258,6 +258,28 @@ object NewsSyncPolicy {
 
     const val SUMMARY_INPUT_CHARS = 12_000
 
+    /**
+     * The longest article text kept, in characters. Android reads the database through a window of about 2 MB, and a row that
+     * does not fit throws every time it is read; a character takes at most 3 bytes there, so this always fits with room to
+     * spare for the other columns.
+     * 正文最长保留多少个字符。Android 通过一个约 2 MB 的窗口读数据库，装不下的行每次读都会抛异常；一个字符在库里最多占 3 个字节，
+     * 所以这个长度总能装下，还给其他列留了余地。
+     */
+    const val MAX_HTML_CHARS = 500_000
+
+    /**
+     * An article's text as it may be stored: unchanged unless it is over [MAX_HTML_CHARS]. Then its pictures go first, since the
+     * app shows none and one written into the text itself (a data: address) is nearly always what makes an article this long;
+     * what is still too long is cut, without leaving half a tag at the end that would show up as text.
+     * 可以存下来的正文：不超过 [MAX_HTML_CHARS] 时原样不动。超过时先去掉图片，因为 App 不显示图片，而文章长成这样几乎总是因为图片
+     * 直接写在了正文里（data: 地址）；仍然太长就截断，末尾不留半个标签，否则它会当成文字显示出来。
+     */
+    fun storable(html: String): String =
+        if (html.length <= MAX_HTML_CHARS) html else html.replace(PICTURE, "").take(MAX_HTML_CHARS).replace(HALF_TAG, "")
+
+    private val PICTURE = Regex("(?i)<img\\b[^>]*>")
+    private val HALF_TAG = Regex("<[a-zA-Z/!][^>]*$")
+
     /** Shorter readable text than this is a feed's excerpt, not the article. / 可读文字短于这个长度的是订阅源的摘要，不是全文。 */
     const val STUB_TEXT_CHARS = 100
 

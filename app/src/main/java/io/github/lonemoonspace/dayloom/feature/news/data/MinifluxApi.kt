@@ -60,7 +60,8 @@ class MinifluxApi(private val http: OkHttpClient, private val io: CoroutineConte
         http.newCall(Request.Builder().url(url).header(TOKEN_HEADER, token).build()).executeOrAppError().use { response ->
             val body = response.body.string()
             if (!response.isSuccessful) throw AppError.Http(SERVICE, response.code, body.take(200))
-            decodeOrBadData(SERVICE, "content response") { AppJson.standard.decodeFromString(ContentDto.serializer(), body) }.content
+            val content = decodeOrBadData(SERVICE, "content response") { AppJson.standard.decodeFromString(ContentDto.serializer(), body) }.content
+            NewsSyncPolicy.storable(content)
         }
     }
 
@@ -151,7 +152,7 @@ internal data class EntryDto(
         title = title,
         url = url,
         author = author,
-        contentHtml = content,
+        contentHtml = NewsSyncPolicy.storable(content),
         publishedAt = MinifluxApi.parseMillis(publishedAt),
         read = status == "read",
         starred = starred,

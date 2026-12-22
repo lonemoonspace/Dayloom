@@ -388,6 +388,16 @@ class NewsApiTest {
     }
 
     @Test
+    fun `overlong texts are cut as they arrive, both from a list and as a full text`() = runTest {
+        val huge = "x".repeat(2 * NewsSyncPolicy.MAX_HTML_CHARS)
+        val api = MinifluxApi(OkHttpClient())
+        server.enqueue(MockResponse().setBody("""{"total":1,"entries":[{"id":1,"content":"$huge"}]}"""))
+        assertEquals(NewsSyncPolicy.MAX_HTML_CHARS, api.unread(base, "tok").entries.single().contentHtml.length)
+        server.enqueue(MockResponse().setBody("""{"content":"$huge"}"""))
+        assertEquals(NewsSyncPolicy.MAX_HTML_CHARS, api.fetchContent(base, "tok", 1).length)
+    }
+
+    @Test
     fun `an article that is short on the server too is not fetched again`() = runTest {
         val store = MemoryStore()
         val sync = NewsSync(store, MinifluxApi(OkHttpClient()), MemoryOwner())

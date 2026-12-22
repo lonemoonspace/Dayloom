@@ -32,6 +32,8 @@ looks it up literally.
   another), that news comes straight from the websites of your feeds, and that team crests come from football-data.org.
   Data sources lists your feeds for news, not only Miniflux. Open-source licenses add Okio and the other libraries the
   app includes, and the full text of the Apache License 2.0.
+- News: one extremely long article, usually one with its pictures written into the text, no longer closes the app every
+  time the News tab opens, and its feed goes on updating. The app now keeps at most 500,000 characters of an article.
 
 - 到期提醒：「提前几天提醒」现在名副其实。设 3 天时，第一条提醒在截止日前三天到（以前剩两天时才到）；设 1 天时也会收到
   「明天到期」。纪念日本来就是这样算的。已保存的条目天数不变，所以第一条提醒比以前早一天。
@@ -50,6 +52,8 @@ looks it up literally.
 - 隐私与关于：隐私说明写明天气用的是你为它选的地点（默认是家）、新闻直接从订阅的网站获取、队徽来自 football-data.org。
   「数据来源」里新闻也列上了订阅的网站，不只是 Miniflux。「开源许可」补上 Okio 等 App 里用到的库，以及 Apache License 2.0
   全文。
+- 新闻：遇到一篇特别长的文章（通常是图片直接写在正文里），不再每次打开新闻标签页都闪退，这个订阅源也能照常更新。一篇文章
+  现在最多保存 50 万个字符。
 
 ## 0.3.5
 

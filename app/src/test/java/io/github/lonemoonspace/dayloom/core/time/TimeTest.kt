@@ -5,10 +5,17 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TimeTest {
 
     private val oslo = ZoneId.of("Europe/Oslo")
@@ -57,6 +64,29 @@ class TimeTest {
         assertEquals(3, TimeParsing.delayMinutes(aimed, aimed.plusMinutes(3).plusSeconds(40)))
         assertEquals(0, TimeParsing.delayMinutes(aimed, aimed.minusMinutes(1)))
         assertNull(TimeParsing.delayMinutes(null, aimed))
+    }
+
+    /** The timers of a phone that slept did not move, but its clock did. / 手机睡着时计时器没走，时钟走了。 */
+    @Test
+    fun `minute ticks come at once and then on the minute, and starting again gives the current time`() = runTest {
+        val clock = FixedClock(ZonedDateTime.of(2026, 10, 9, 23, 41, 10, 0, oslo))
+        val seen = mutableListOf<ZonedDateTime>()
+        fun collect() = backgroundScope.launch { clock.minuteTicks().toList(seen) }
+        val evening = collect()
+        runCurrent()
+        assertEquals(listOf(clock.current), seen)
+
+        clock.current = clock.current.plusSeconds(50)
+        advanceTimeBy(49_999)
+        assertEquals("not before the minute is over", 1, seen.size)
+        advanceTimeBy(2)
+        assertEquals(clock.current, seen.last())
+
+        clock.current = ZonedDateTime.of(2026, 10, 10, 7, 0, 5, 0, oslo)
+        evening.cancel()
+        collect()
+        runCurrent()
+        assertEquals(clock.current, seen.last())
     }
 
     @Test

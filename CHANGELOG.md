@@ -4,7 +4,7 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
-## Unreleased
+## 0.3.6
 
 - Expiry reminders: "Remind this many days ahead" now means what it says. With 3 days the first reminder comes three
   days before the last day (it used to come with two days left), and with 1 day you also get "expires tomorrow".
@@ -40,6 +40,7 @@ looks it up literally.
   slept, the old ones could stay on screen for up to a minute.
 - Background: when nothing can be loaded, because of a longer outage for example, reminders and the morning brief are still
   checked every 15 minutes. Before, the app waited longer after every failure, up to five hours.
+- Build: core-ktx 1.20.0, Haze 2.3.0, KSP 2.3.16, Roborazzi 1.82.0.
 
 - 到期提醒：「提前几天提醒」现在名副其实。设 3 天时，第一条提醒在截止日前三天到（以前剩两天时才到）；设 1 天时也会收到
   「明天到期」。纪念日本来就是这样算的。已保存的条目天数不变，所以第一条提醒比以前早一天。
@@ -64,6 +65,7 @@ looks it up literally.
   现在最多保存 50 万个字符。
 - 时钟、日期和「5 分钟前」这类时间，回到 App 时立刻就是对的。以前手机休眠过后，旧的时间最多会停留一分钟。
 - 后台：什么都加载不出来时（比如较长时间的故障），提醒和早间简报仍然每 15 分钟检查一次。以前每失败一次就等得更久，最长五小时。
+- 构建：core-ktx 1.20.0、Haze 2.3.0、KSP 2.3.16、Roborazzi 1.82.0。
 
 ## 0.3.5
 

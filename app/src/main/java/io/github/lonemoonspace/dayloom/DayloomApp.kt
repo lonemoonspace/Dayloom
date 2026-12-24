@@ -26,6 +26,7 @@ class DayloomApp : Application() {
                 NotificationChannels.ensure(this@DayloomApp, ModuleHost.channels(active))
             }
         }
+        graph.appScope.launch { graph.notificationEngine.watch() }
         RefreshWorker.schedule(this)
     }
 

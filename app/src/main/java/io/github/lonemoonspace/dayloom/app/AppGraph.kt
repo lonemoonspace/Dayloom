@@ -173,16 +173,10 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         fetchContext = Dispatchers.IO,
     )
 
-    private val notifier = NotificationSender(appContext)
+    private val notifier = NotificationSender(appContext, clock)
 
     // Losing it only means a reminder may come again, so no notice. / 丢了它最多是某条提醒再来一次，所以不提示。
     private val notificationState = PrefsNotificationStateStore(preferenceFile(PreferenceFiles.NOTIFY_STATE, notice = false))
-
-    val notificationEngine = NotificationEngine(
-        stateStore = notificationState,
-        notifier = notifier,
-        onError = { rule, e -> Log.w(TAG, "notification rule ${rule.stateKey} failed", e) },
-    )
 
     // A file may have only one DataStore instance per process. / 同一文件在进程内只能有一个 DataStore 实例。
     private val snapshotFiles = mutableSetOf<String>()
@@ -231,7 +225,13 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         },
         coordinator = coordinator,
         scope = appScope,
-        cancelNotifications = notifier::cancelShown,
+    )
+
+    val notificationEngine = NotificationEngine(
+        rules = ModuleHost.rulesInForce(host.active, appSettings) { Log.w(TAG, "a morning brief line failed", it) },
+        stateStore = notificationState,
+        notifier = notifier,
+        onError = { rule, e -> Log.w(TAG, "notification rule ${rule.stateKey} failed", e) },
     )
 
     val backgroundRound = BackgroundRound(
@@ -242,7 +242,6 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         morningBrief = { appSettings.get().morningBrief },
         briefMinute = { appSettings.get().morningBriefMinute },
         briefLastSent = { LocalDateStateCodec.decode(notificationState.read(CoreNotifications.BRIEF_STATE_KEY)) },
-        onBriefError = { Log.w(TAG, "a morning brief line failed", it) },
     )
 
     /** The update check belongs to the app, not to a module, so it is registered here. / 检查更新属于 App 而不是某个模块，所以在这里注册。 */

@@ -119,9 +119,9 @@ object ReminderPolicy {
     /**
      * Items of [before] that were deleted or given another date in [after]. Their notifications are withdrawn so the shade
      * never shows a deleted item or a stale date; a new date re-arms the reminders anyway. A rename keeps the notification,
-     * since nothing would send it again.
+     * which the next background round rewrites.
      * [before] 里在 [after] 中被删除或改了日期的条目。撤下它们的通知，通知栏不会再显示已删除的条目或旧日期；改日期本来就会重新计提醒。
-     * 只改名时保留通知，因为不会有人再发一次。
+     * 只改名时保留通知，下一轮后台会改写它。
      */
     fun outdated(before: List<ReminderItem>, after: List<ReminderItem>): List<ReminderItem> {
         val now = after.associateBy { it.id }
@@ -136,7 +136,12 @@ object ReminderPolicy {
 
     data class Reminder(val status: Status, val stage: Stage)
 
-    data class Decision(val reminders: List<Reminder>, val newState: NotifiedState)
+    data class Decision(
+        val reminders: List<Reminder>,
+        val newState: NotifiedState,
+        /** Reminded of before; what their notifications say may have changed since ("in 3 days"). / 之前提醒过的；它们的通知现在说法可能不同了（「3 天后」）。 */
+        val updates: List<Status> = emptyList(),
+    )
 
     /**
      * Each item and expiry time is reminded once per stage: when it enters its warning days, on the last day, and once it
@@ -150,7 +155,8 @@ object ReminderPolicy {
         val statuses = statuses(items, now)
         val liveKeys = statuses.flatMap { s -> Stage.entries.map { key(s, it) } }.toSet()
         val kept = previous.keys.filterTo(mutableSetOf()) { it in liveKeys }
-        if (now.hour !in NOTIFY_FROM_HOUR until NOTIFY_UNTIL_HOUR) return Decision(emptyList(), NotifiedState(kept))
+        val toldBefore = statuses.filter { s -> Stage.entries.any { key(s, it) in kept } }
+        if (now.hour !in NOTIFY_FROM_HOUR until NOTIFY_UNTIL_HOUR) return Decision(emptyList(), NotifiedState(kept), toldBefore)
         val reminders = mutableListOf<Reminder>()
         for (s in statuses) {
             val stage = when {
@@ -166,7 +172,7 @@ object ReminderPolicy {
             if (stage == Stage.EXPIRED && now.isAfter(s.until.plus(EXPIRED_NOTICE_WINDOW))) continue
             reminders += Reminder(s, stage)
         }
-        return Decision(reminders, NotifiedState(kept))
+        return Decision(reminders, NotifiedState(kept), toldBefore - reminders.mapTo(mutableSetOf()) { it.status })
     }
 
     private fun key(s: Status, stage: Stage) = "${s.item.id}:${format(s.until)}:${stage.name}"

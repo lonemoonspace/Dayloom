@@ -1,13 +1,9 @@
 package io.github.lonemoonspace.dayloom.app.work
 
 import io.github.lonemoonspace.dayloom.app.ActiveModule
-import io.github.lonemoonspace.dayloom.app.ModuleHost
-import io.github.lonemoonspace.dayloom.core.notify.CoreNotifications
 import io.github.lonemoonspace.dayloom.core.notify.MorningBriefPolicy
-import io.github.lonemoonspace.dayloom.core.notify.MorningBriefRule
 import io.github.lonemoonspace.dayloom.core.notify.NotificationEngine
 import io.github.lonemoonspace.dayloom.core.notify.RuleInput
-import io.github.lonemoonspace.dayloom.core.notify.ScopedRule
 import io.github.lonemoonspace.dayloom.core.refresh.BackgroundRefreshPolicy
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshCoordinator
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
@@ -32,12 +28,12 @@ class BackgroundRound(
     private val active: Flow<List<ActiveModule>?>,
     private val clock: AppClock,
     private val coordinator: RefreshCoordinator,
+    /** Runs the rules in force once the refresh is done, so a module turned off meanwhile stays quiet. / 刷新完才取当时生效的规则来运行，期间被关掉的模块不会再出声。 */
     private val engine: NotificationEngine,
     private val morningBrief: suspend () -> Boolean,
     private val briefMinute: suspend () -> Int,
     /** The day the last brief went out, from the brief rule's saved state. / 上一条简报是哪天发的，取自简报规则保存的状态。 */
     private val briefLastSent: suspend () -> LocalDate?,
-    private val onBriefError: (Exception) -> Unit = {},
 ) {
     /** Returns whether WorkManager should retry soon. / 返回是否应让 WorkManager 尽快重试。 */
     suspend fun run(): Boolean {
@@ -52,28 +48,18 @@ class BackgroundRound(
         val report = coordinator.refreshDue(ids, Trigger.BACKGROUND, RoutinePolicy.isDaytime(now), throttleFailures = false)
         // Read again on purpose: the refresh may have taken a while, and the rules compare its data with the clock.
         // 特意重新取一次时间：刷新可能花了一阵子，而规则要拿刷新到的数据和时钟比。
-        engine.run(rules(modules), RuleInput(report, clock.now()))
+        engine.run(RuleInput(report, clock.now()))
         return BackgroundRefreshPolicy.shouldRetry(report.results.values)
     }
 
     /** A rule that cannot say whether it is on counts as on: refreshing once too often is the smaller mistake. / 说不清自己开没开的规则按「开」算：多刷新一次是较小的错。 */
     private suspend fun anyRuleEnabled(module: ActiveModule): Boolean = module.instance.notificationRules.any { rule ->
         try {
-            rule.isEnabled()
+            rule.enabled.first()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             true
         }
-    }
-
-    private fun rules(modules: List<ActiveModule>): List<ScopedRule> {
-        val brief = MorningBriefRule(
-            enabled = morningBrief,
-            briefMinute = briefMinute,
-            contributors = { modules.mapNotNull { it.instance.brief } },
-            onError = onBriefError,
-        )
-        return ModuleHost.rules(modules) + ScopedRule(CoreNotifications.BRIEF_STATE_KEY, brief)
     }
 }

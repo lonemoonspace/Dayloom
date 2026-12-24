@@ -499,6 +499,10 @@
     <string name="transit_notify_window_empty">No alerts here: the end must be later than the start</string>
     <string name="transit_notify_to_work">Disruption on your way to work</string>
     <string name="transit_notify_back_home">Disruption on your way home</string>
+    <string name="transit_notify_less_late_to_work">Shorter delay on your way to work</string>
+    <string name="transit_notify_less_late_back_home">Shorter delay on your way home</string>
+    <string name="transit_notify_runs_to_work">No longer cancelled on your way to work</string>
+    <string name="transit_notify_runs_back_home">No longer cancelled on your way home</string>
     <string name="transit_opposing_switch">Note crossing delays</string>
     <string name="transit_opposing_switch_summary">When a train of the same line going the other way is late at the first stop and your train waits, or may have to wait, for it at the crossing, names it under the row. Inferred from signs, platforms and times; Entur has no track data</string>
     <plurals name="transit_opposing">
@@ -507,9 +511,15 @@
     </plurals>
     <string name="transit_notify_cancelled">%1$s at %2$s is cancelled</string>
     <plurals name="transit_notify_delayed">
-        <item quantity="one">%1$s at %2$s is %3$d minute late</item>
-        <item quantity="other">%1$s at %2$s is %3$d minutes late</item>
+        <item quantity="one">%1$s at %2$s is %3$d minute late, leaving about %4$s</item>
+        <item quantity="other">%1$s at %2$s is %3$d minutes late, leaving about %4$s</item>
     </plurals>
+    <plurals name="transit_notify_less_late">
+        <item quantity="one">%1$s at %2$s is only %3$d minute late now, leaving about %4$s</item>
+        <item quantity="other">%1$s at %2$s is only %3$d minutes late now, leaving about %4$s</item>
+    </plurals>
+    <string name="transit_notify_on_time">%1$s at %2$s is back on time</string>
+    <string name="transit_notify_runs">%1$s at %2$s runs as planned</string>
 
     <string name="nav_home">Home</string>
     <string name="nav_settings">Settings</string>

@@ -6,11 +6,29 @@ looks it up literally.
 
 ## Unreleased
 
+- Train and bus: one delay no longer rings again and again. The phone rings when a train is cancelled or first at least 5
+  minutes late, when it gets at least 10 minutes later than the last alert said, and when it leaves at least 5 minutes
+  earlier than that, because you may be on your way there at the later time. Smaller changes only correct the text, which
+  now also says when the train is expected to leave. When the trains after it are late too, that rings at most once an hour.
+  The alert stays until the train leaves and then goes away by itself.
 - Train and bus: with Weekdays only on, there are no alerts on Norwegian public holidays either.
+- Weather warnings ring only when they are new or their level rises. One that was lowered, or whose start moved by an hour,
+  used to ring again; now only its text changes.
+- A notification you swiped away no longer comes back with a sound because of a small change to the same thing.
+- Expiry reminders and anniversaries: the number of days on a notification that is still there is corrected every day.
+  Notifications of anniversaries and the morning brief go away by themselves when their day is over.
+- Turning an alert off takes away its notifications at once; they used to stay until you removed them.
 - Home: when something failed to load in the background just before you open the app, it is loaded again at once. Before,
   the next try could be half an hour away or more.
 
+- 火车和公交：一次晚点不再反复响铃。被取消，或第一次晚点 5 分钟以上时响；比上次提醒说的又多晚 10 分钟以上时响；比说过的早开
+  5 分钟以上时也响，因为你可能正按晚点的时间慢慢走。更小的变化只把文字改对，文字里现在也写着预计几点开。后面的车也晚点时，一小时
+  最多响一次。通知一直留到车开走，然后自己消失。
 - 火车和公交：打开「仅工作日提醒」后，挪威公共假日也不提醒。
+- 天气预警：只有新的预警，或级别升高时才响。以前降级、开始时间挪了一小时也会再响一次，现在只改文字。
+- 被你划掉的通知，不会再因为同一件事的小变化响着回来。
+- 到期提醒和纪念日：还挂着的通知每天把天数改对。纪念日和早间简报的通知在当天过完后自己消失。
+- 关掉一个提醒，它的通知马上消失；以前会一直留到你自己清掉。
 - 首页：打开 App 前，后台刚好有数据没取到时，会马上再取一次；以前可能要等半小时或更久才再试。
 
 ## 0.3.7

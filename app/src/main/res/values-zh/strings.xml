@@ -478,6 +478,10 @@
     <string name="transit_notify_window_empty">这一段不会提醒：结束要晚于开始</string>
     <string name="transit_notify_to_work">上班路上有异常</string>
     <string name="transit_notify_back_home">回家路上有异常</string>
+    <string name="transit_notify_less_late_to_work">上班的车晚点缩短了</string>
+    <string name="transit_notify_less_late_back_home">回家的车晚点缩短了</string>
+    <string name="transit_notify_runs_to_work">上班的车不取消了</string>
+    <string name="transit_notify_runs_back_home">回家的车不取消了</string>
     <string name="transit_opposing_switch">注明会车晚点</string>
     <string name="transit_opposing_switch_summary">同一条线反方向的车在起点站晚点、本车在等或可能要等它会车时，在那一行下面写出来。按终点牌、站台和时刻推断，Entur 没有轨道数据</string>
     <plurals name="transit_opposing">
@@ -485,8 +489,13 @@
     </plurals>
     <string name="transit_notify_cancelled">%2$s 的 %1$s 已取消</string>
     <plurals name="transit_notify_delayed">
-        <item quantity="other">%2$s 的 %1$s 晚点 %3$d 分钟</item>
+        <item quantity="other">%2$s 的 %1$s 晚点 %3$d 分钟，约 %4$s 开</item>
     </plurals>
+    <plurals name="transit_notify_less_late">
+        <item quantity="other">%2$s 的 %1$s 只晚 %3$d 分钟了，约 %4$s 开</item>
+    </plurals>
+    <string name="transit_notify_on_time">%2$s 的 %1$s 恢复准点了</string>
+    <string name="transit_notify_runs">%2$s 的 %1$s 照常开</string>
 
     <string name="nav_home">首页</string>
     <string name="nav_settings">设置</string>

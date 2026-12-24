@@ -107,7 +107,7 @@ private class CalendarInstance(private val ctx: ModuleContext) : ModuleInstance 
 
     override val notificationRules = listOf(
         AnniversaryRule(
-            enabled = { settingsStore.get().notifyAnniversaries },
+            enabled = settingsStore.flow.map { it.notifyAnniversaries },
             entries = { settingsStore.get().anniversaries },
             lunar = lunar,
             channelId = ctx.channelId(channel.name),

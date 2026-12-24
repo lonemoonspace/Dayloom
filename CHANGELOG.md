@@ -28,6 +28,8 @@ looks it up literally.
 - Football: on the large card for the next match, both crests stay level when one team's name takes two lines.
 - Expiry reminders: an item that lasts until the end of its day shows only the date. The 23:59 behind it said nothing and
   made some dates take two lines.
+- Football: during extra time and a penalty shoot-out the card keeps showing the score. It could go back to the kick-off
+  time.
 
 - 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
   22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
@@ -45,6 +47,7 @@ looks it up literally.
   靠到右边。
 - 足球：下一场比赛的大卡片上，只有一队名字占两行时，两边队徽也一样高。
 - 到期提醒：到当天结束才过期的条目只写日期。后面的 23:59 没有信息量，还让有的日期占成两行。
+- 足球：加时赛和点球大战期间继续显示比分；以前卡片可能变回开球时间。
 
 ## 0.3.6
 

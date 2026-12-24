@@ -80,6 +80,12 @@ class FootballDataApiTest {
     }
 
     @Test
+    fun `extra time and the shoot-out are part of a match being played`() {
+        for (status in listOf("LIVE", "IN_PLAY", "EXTRA_TIME", "PENALTY_SHOOTOUT")) assertEquals(status, MatchStatus.IN_PLAY, FootballDataApi.status(status))
+        assertEquals(MatchStatus.UNKNOWN, FootballDataApi.status("SOMETHING_NEW"))
+    }
+
+    @Test
     fun `standings keep only the overall tables`() = runTest {
         server.enqueue(
             MockResponse().setBody(

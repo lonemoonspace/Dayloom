@@ -1,6 +1,7 @@
 package io.github.lonemoonspace.dayloom.app
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.datastore.dataStoreFile
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -9,7 +10,9 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import io.github.lonemoonspace.dayloom.BuildConfig
 import io.github.lonemoonspace.dayloom.app.update.Updates
+import io.github.lonemoonspace.dayloom.app.work.BackgroundRecord
 import io.github.lonemoonspace.dayloom.app.work.BackgroundRound
+import io.github.lonemoonspace.dayloom.app.work.BackgroundRuns
 import io.github.lonemoonspace.dayloom.core.i18n.AppLanguage
 import io.github.lonemoonspace.dayloom.core.i18n.SystemAppLanguage
 import io.github.lonemoonspace.dayloom.core.location.EnturGeocoder
@@ -54,6 +57,7 @@ import io.github.lonemoonspace.dayloom.core.update.GitHubReleaseApi
 import io.github.lonemoonspace.dayloom.core.update.Release
 import io.github.lonemoonspace.dayloom.core.update.UpdateSource
 import java.io.File
+import java.time.Duration
 import java.time.ZoneId
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -234,7 +238,20 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         onError = { rule, e -> Log.w(TAG, "notification rule ${rule.stateKey} failed", e) },
     )
 
+    val backgroundRuns = BackgroundRuns(
+        store = AppStores.jsonStore(
+            serializer = BackgroundRecord.serializer(),
+            default = BackgroundRecord(),
+            scope = ioScope,
+            onUnreadable = { Log.w(TAG, "the record of background rounds is unreadable, started over", it) },
+        ) { appContext.dataStoreFile(AppStores.BACKGROUND_RUNS_FILE) },
+        clock = clock,
+        uptime = { Duration.ofMillis(SystemClock.elapsedRealtime()) },
+        onError = { Log.w(TAG, "could not note a background round", it) },
+    )
+
     val backgroundRound = BackgroundRound(
+        runs = backgroundRuns,
         active = host.active,
         clock = clock,
         coordinator = coordinator,

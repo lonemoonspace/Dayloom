@@ -619,6 +619,28 @@
     <string name="notify_permission_denied">Dayloom may not send notifications. Allow them in the system settings.</string>
     <string name="notify_channel_off">This kind of notification is turned off in the system settings, so nothing will arrive.</string>
     <string name="notify_open_settings">Open system settings</string>
+    <string name="background_title">Running in the background</string>
+    <string name="background_last_day">Last 24 hours</string>
+    <string name="background_since">Since %1$s</string>
+    <plurals name="background_runs">
+        <item quantity="one">Ran once</item>
+        <item quantity="other">Ran %1$d times</item>
+    </plurals>
+    <string name="background_longest">Longest gap</string>
+    <string name="background_hours_minutes">%1$d h %2$d min</string>
+    <string name="background_hours">%1$d h</string>
+    <string name="background_minutes">%1$d min</string>
+    <string name="background_today">today %1$s</string>
+    <string name="background_yesterday">yesterday %1$s</string>
+    <string name="background_note">Dayloom checks about every 15 minutes whether there is something to tell you. When the phone lies unused for long, the system stretches the gaps.</string>
+    <string name="background_stopped">Nothing ran in the background from %1$s to %2$s; alerts from that time come late or not at all.</string>
+    <!-- Both times are on the day written with the first. / 两个时刻都在第一个写出的那一天。 -->
+    <string name="background_stopped_same_day">Nothing ran in the background from %1$s to %2$s; alerts from that time come late or not at all.</string>
+    <string name="background_stopped_still">Nothing has run in the background since %1$s; alerts come late or not at all.</string>
+    <string name="background_allow">On the page that opens, tap Battery and let Dayloom run in the background.</string>
+    <string name="background_open_battery">Open battery settings</string>
+    <!-- Under a notification switch, only for more than six hours. / 在通知开关下面，超过六小时才显示。 -->
+    <string name="notify_background_stopped">Nothing ran in the background for %1$d hours; alerts may come late.</string>
 
     <string name="error_offline">You are offline; showing the last saved data.</string>
     <string name="error_network">Network error, check your connection (%1$s)</string>

@@ -79,6 +79,7 @@ io.github.lonemoonspace.dayloom
 │   ├── nav/                     // Bottom navigation and routes (generated from the registry)
 │   ├── home/                    // Home shell: renders module cards in order
 │   ├── settings/                // Settings shell: general settings + one section per module
+│   ├── work/                    // One background round, and the record of when the rounds ran
 │   └── onboarding/              // First-run onboarding
 ├── core/
 │   ├── module/                  // FeatureModule, ModuleContext, HomeCard, ModuleTab…
@@ -223,6 +224,7 @@ The update check is the app's own feature, not a module, so Home and Settings kn
 | `secrets` | DataStore Preferences | All credentials, encrypted with `SecretBox`; key = `<moduleId>.<name>` |
 | `notify_state` | DataStore Preferences | Notification rule state; key = `<moduleId>.<rule>` |
 | `snapshot_*` | DataStore (JSON) | Data source snapshots |
+| `background_runs` | DataStore (JSON) | When each background round of the last 24 hours ran, to explain alerts that come late (§12); it is about this phone, so it is not moved to a new one |
 | `dayloom.db` | Room | Used only by the news module; schema exported to `app/schemas/` from v1 |
 | `unreadable/` | Folder | Copies of data that could not be read (up to 3 per item) and "whole file started over" markers; no cloud backup, not moved to a new phone |
 
@@ -437,6 +439,7 @@ Three modules in one package (`feature/transit`), each with its own switch. They
 - No network constraint: rules that only depend on the clock (expiry reminders) must run offline too, and offline sources are skipped without a request. WorkManager is asked to retry only when every source actually attempted failed, and at most twice (after 30 seconds and a minute later); then the round counts as done and the next one comes on the 15-minute schedule. Retrying on would double the wait every time, up to five hours, and stop the rules that only depend on the clock as well.
 - While the home screen is visible it checks every minute with the same cadences and refreshes the due sources; a source that failed waits an interval before the next try, so a broken service is not hit every minute; failures in the background do not count (§5). The football tab does the same for its sources while it is open; both stop when the app goes to the background.
 - Modules get no WorkManager work of their own: work like the news sync is a `CachedSource` too (`news.sync`), run in the same round on its own `RefreshCadence`, with the same offline skip, error display and failure throttling; a disabled module is simply no longer refreshed. That leaves one worker to freeze.
+- Every round notes when it starts (`BackgroundRuns`, stored in `background_runs`), and from that the card "Running in the background" under Settings › Notifications says how often the app ran in the last 24 hours and how long the longest gap was. Some phones stop apps to save power without a word, and an alert that never came is all the user would notice. There is no "last run": opening the app makes WorkManager catch up at once, so it would always say "just now". A gap of more than 6 hours counts as stopped (Android itself makes an unused phone wait up to 6 hours): the card says in red from when to when and has a button to the app's page in the system settings, one tap away from the battery settings; the same hint is under every module's notification switch that is on. Time the phone was off does not count, a retry within 5 minutes is not another round, and a clock that was set back starts the record over (`BackgroundRunsPolicy`).
 - Worker class names and unique work names are frozen from v1.0 (WorkManager instantiates scheduled work by class name).
 
 ---
@@ -562,6 +565,7 @@ Check every file before porting: remove personal information from defaults, test
 | Update check (2026-12-19) | Of three approaches, "check once a day" was picked: while Home is open the app asks GitHub for the latest release at most once a day; when a newer version is out, a card under the first card opens the notes (the reader's half of the release text) and downloads the APK in the browser; the card can be closed, and a closed version is not offered on Home again. Settings › About shows the last result, a button to check now and the automatic-check switch (on by default: people who install the APK by hand get no other word of updates). No notification; no in-app download and install, which would need the permission to install packages. Test builds (`-rc.N`) are offered the release of the same number or later |
 | Unreadable settings (2026-12-20) | Of two approaches, "keep it as it is, no changes for now" was picked: settings that cannot be read most likely come from the app changing its own format, and kept as they are, a fixed version reads them back with nothing to do; the price is that this part cannot be changed meanwhile, until Start over. The other approach, "back it up and carry on", suits a file that is really damaged, but a fixed version would not read it back by itself. Both keep a copy and neither sends anyone back to the onboarding |
 | When a notification rings (2026-12-24) | Every step a real-time delay crossed (5, 10, 20 minutes and so on) used to count as news, and with the next trains late too the phone could ring four times in one morning. Now only a change that changes the user's plans rings; everything else rewrites the notification that is already there (§7.1, §11.2). A delay that shrinks by 5 minutes or more rings too, because someone on the way there at the later time would miss the train; trains after it that are only late ring at most once an hour. "Weekdays only" counts Norwegian public holidays as days off: hardly anyone commutes on them, and the timetables are those of a Sunday |
+| Whether the background runs (2026-12-24) | When the phone stops the app, alerts come late or not at all, and nothing in the app used to show it. Settings › Notifications gets the card "Running in the background", with the longest gap instead of a "last run"; only when the app was stopped does it turn red and offer the way to the system settings (§12). The notification switches say so too, because that is where someone turns an alert on and needs to know |
 
 ### Rationale (archived)
 

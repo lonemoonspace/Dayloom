@@ -18,6 +18,10 @@ looks it up literally.
 - Expiry reminders and anniversaries: the number of days on a notification that is still there is corrected every day.
   Notifications of anniversaries and the morning brief go away by themselves when their day is over.
 - Turning an alert off takes away its notifications at once; they used to stay until you removed them.
+- Settings › Notifications has a new card, Running in the background: how often the app ran in the last 24 hours, and the
+  longest gap. To save battery some phones stop apps without saying so, and then alerts come late or not at all. When
+  nothing ran for more than 6 hours, the card says from when to when and opens the phone's settings for the app; every
+  alert switch that is on says so too.
 - Home: when something failed to load in the background just before you open the app, it is loaded again at once. Before,
   the next try could be half an hour away or more.
 
@@ -29,6 +33,9 @@ looks it up literally.
 - 被你划掉的通知，不会再因为同一件事的小变化响着回来。
 - 到期提醒和纪念日：还挂着的通知每天把天数改对。纪念日和早间简报的通知在当天过完后自己消失。
 - 关掉一个提醒，它的通知马上消失；以前会一直留到你自己清掉。
+- 「设置 › 通知」新加一张「后台运行」卡片：过去 24 小时 App 在后台跑了几次，最长隔了多久。有些手机为了省电会悄悄停掉 App，
+  提醒就会迟到或漏掉。超过 6 小时没有运行时，卡片写明是哪段时间，并能打开手机里这个 App 的设置；各个打开着的提醒开关下面也会
+  提示。
 - 首页：打开 App 前，后台刚好有数据没取到时，会马上再取一次；以前可能要等半小时或更久才再试。
 
 ## 0.3.7

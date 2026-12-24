@@ -12,7 +12,9 @@ import io.github.lonemoonspace.dayloom.core.module.ModuleSecret
 import io.github.lonemoonspace.dayloom.core.module.ModuleTab
 import io.github.lonemoonspace.dayloom.core.module.SettingsSection
 import io.github.lonemoonspace.dayloom.core.network.FakeNetworkStatus
+import io.github.lonemoonspace.dayloom.app.work.BackgroundRecord
 import io.github.lonemoonspace.dayloom.app.work.BackgroundRound
+import io.github.lonemoonspace.dayloom.app.work.BackgroundRuns
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.notify.AppNotification
 import io.github.lonemoonspace.dayloom.core.notify.BriefContributor
@@ -277,6 +279,9 @@ class ModuleHostTest {
         assertEquals("but keeps its place in the order", listOf("sample.card", "other.card"), vm.state.value.userOrder.map { it.key })
     }
 
+    private val record = InMemoryValueStore(BackgroundRecord())
+    private val runs = BackgroundRuns(record, clock, uptime = { Duration.ofDays(1) })
+
     private class MemoryState : NotificationStateStore {
         val values = mutableMapOf<String, String>()
         override suspend fun read(key: String) = values[key]
@@ -308,6 +313,7 @@ class ModuleHostTest {
         val sent = Sent()
         // Friday 08:00, after the default brief time. / 周五 08:00，已过默认的简报时间。
         val round = BackgroundRound(
+            runs = runs,
             active = host.active,
             clock = clock,
             coordinator = coordinator,
@@ -319,6 +325,7 @@ class ModuleHostTest {
         testScheduler.runCurrent()
 
         assertFalse("success needs no retry", round.run())
+        assertEquals("the round is on record", listOf(clock.instant().toEpochMilli()), record.get().runs.map { it.at })
         assertEquals(1, module.instance.source.fetches)
         assertEquals("\"fresh\"", state.values["sample.seen"])
         val brief = sent.notifications.single()
@@ -337,6 +344,7 @@ class ModuleHostTest {
         val (host, coordinator) = backgroundScope.host(listOf(module), settings)
         val state = MemoryState()
         fun round() = BackgroundRound(
+            runs = runs,
             active = host.active,
             clock = clock,
             coordinator = coordinator,

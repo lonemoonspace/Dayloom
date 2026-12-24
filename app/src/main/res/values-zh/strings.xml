@@ -592,6 +592,27 @@
     <string name="notify_permission_denied">织日没有发通知的权限，请在系统设置里允许。</string>
     <string name="notify_channel_off">这类通知在系统设置里被关掉了，不会送达。</string>
     <string name="notify_open_settings">打开系统设置</string>
+    <string name="background_title">后台运行</string>
+    <string name="background_last_day">过去 24 小时</string>
+    <string name="background_since">从%1$s 起</string>
+    <plurals name="background_runs">
+        <item quantity="other">运行了 %1$d 次</item>
+    </plurals>
+    <string name="background_longest">最长间隔</string>
+    <string name="background_hours_minutes">%1$d 小时 %2$d 分钟</string>
+    <string name="background_hours">%1$d 小时</string>
+    <string name="background_minutes">%1$d 分钟</string>
+    <string name="background_today">今天 %1$s</string>
+    <string name="background_yesterday">昨天 %1$s</string>
+    <string name="background_note">织日大约每 15 分钟在后台看一次有没有要提醒的事。手机久放不动时，系统会让间隔变长。</string>
+    <string name="background_stopped">%1$s 到%2$s 后台没有运行，这段时间的提醒会迟到或漏掉。</string>
+    <!-- Both times are on the day written with the first. / 两个时刻都在第一个写出的那一天。 -->
+    <string name="background_stopped_same_day">%1$s 到 %2$s 后台没有运行，这段时间的提醒会迟到或漏掉。</string>
+    <string name="background_stopped_still">%1$s 到现在后台没有运行，提醒会迟到或漏掉。</string>
+    <string name="background_allow">打开后点「电池」，允许织日在后台运行。</string>
+    <string name="background_open_battery">打开电池设置</string>
+    <!-- Under a notification switch, only for more than six hours. / 在通知开关下面，超过六小时才显示。 -->
+    <string name="notify_background_stopped">后台停过 %1$d 小时，提醒可能会迟到。</string>
 
     <string name="error_offline">当前离线，显示的是上次保存的数据。</string>
     <string name="error_network">网络错误，请检查连接（%1$s）</string>

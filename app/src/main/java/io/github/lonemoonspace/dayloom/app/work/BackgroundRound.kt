@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
  * （到期提醒）只取决于时间。
  */
 class BackgroundRound(
+    private val runs: BackgroundRuns,
     private val active: Flow<List<ActiveModule>?>,
     private val clock: AppClock,
     private val coordinator: RefreshCoordinator,
@@ -37,6 +38,7 @@ class BackgroundRound(
 ) {
     /** Returns whether WorkManager should retry soon. / 返回是否应让 WorkManager 尽快重试。 */
     suspend fun run(): Boolean {
+        runs.add()
         val modules = active.filterNotNull().first()
         val now = clock.now()
         val briefNeedsData = morningBrief() && MorningBriefPolicy.needsData(briefMinute(), now, briefLastSent())

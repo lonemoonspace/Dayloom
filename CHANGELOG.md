@@ -4,6 +4,12 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
+## Unreleased
+
+- Train and bus: with Weekdays only on, there are no alerts on Norwegian public holidays either.
+
+- 火车和公交：打开「仅工作日提醒」后，挪威公共假日也不提醒。
+
 ## 0.3.7
 
 - Train and bus: disruption alerts now come only in the hours you set, one stretch for the way to work (06:00–09:00 to

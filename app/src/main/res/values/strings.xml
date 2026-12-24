@@ -490,7 +490,7 @@
     <string name="transit_notify_switch">Disruption alerts</string>
     <string name="transit_notify_switch_summary">In your hours to work and home, when the next departure within 45 minutes is cancelled or at least 5 minutes late; mornings to work, afternoons home</string>
     <string name="transit_notify_weekdays_switch">Weekdays only</string>
-    <string name="transit_notify_weekdays_switch_summary">No disruption alerts on Saturdays and Sundays</string>
+    <string name="transit_notify_weekdays_switch_summary">No disruption alerts on Saturdays, Sundays and Norwegian public holidays</string>
     <string name="transit_notify_window_to_work">Way to work</string>
     <string name="transit_notify_window_back_home">Way home</string>
     <!-- Read out for the two time buttons of a row. / 一行里两个时间按钮的读屏文字。 -->

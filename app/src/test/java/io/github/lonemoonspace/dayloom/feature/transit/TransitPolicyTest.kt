@@ -25,6 +25,7 @@ import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitStop
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TripOption
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -122,6 +123,17 @@ class TransitPolicyTest {
         assertFalse(TransitPolicy.isAlertTime(saturday, CommuteRoute()))
         assertTrue(TransitPolicy.isAlertTime(saturday, CommuteRoute(notifyWeekdaysOnly = false)))
         assertFalse(TransitPolicy.isAlertTime(t(10, 10), CommuteRoute(notifyWeekdaysOnly = false)))
+    }
+
+    @Test
+    fun `a Norwegian public holiday is no weekday either`() {
+        // 25 December 2026 is a Friday, 1 May 2026 too. / 2026 年 12 月 25 日和 5 月 1 日都是周五。
+        for (holiday in listOf(LocalDate.of(2026, 12, 25), LocalDate.of(2026, 5, 1))) {
+            val morning = holiday.atTime(8, 0).atZone(zone)
+            assertFalse(TransitPolicy.isAlertTime(morning, CommuteRoute()))
+            assertTrue(TransitPolicy.isAlertTime(morning, CommuteRoute(notifyWeekdaysOnly = false)))
+        }
+        assertTrue("Christmas Eve is a working day", TransitPolicy.isAlertTime(LocalDate.of(2026, 12, 24).atTime(8, 0).atZone(zone), CommuteRoute()))
     }
 
     @Test

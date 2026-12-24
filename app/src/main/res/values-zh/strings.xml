@@ -469,7 +469,7 @@
     <string name="transit_notify_switch">异常提醒</string>
     <string name="transit_notify_switch_summary">在上班和回家时段里，45 分钟内的下一班被取消或晚点 5 分钟以上时提醒；上午看去程，下午看返程</string>
     <string name="transit_notify_weekdays_switch">仅工作日提醒</string>
-    <string name="transit_notify_weekdays_switch_summary">周六、周日不发异常提醒</string>
+    <string name="transit_notify_weekdays_switch_summary">周六、周日和挪威公共假日不发异常提醒</string>
     <string name="transit_notify_window_to_work">上班时段</string>
     <string name="transit_notify_window_back_home">回家时段</string>
     <!-- Read out for the two time buttons of a row. / 一行里两个时间按钮的读屏文字。 -->

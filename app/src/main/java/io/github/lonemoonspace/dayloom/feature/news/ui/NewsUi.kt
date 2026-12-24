@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -104,7 +105,7 @@ internal fun NewsCard(summary: SyncSummary?, configured: Boolean, feeds: Boolean
     InfoCard(
         title = stringResource(R.string.news_title),
         icon = R.drawable.ic_news,
-        subtitle = summary?.let { pluralStringResource(R.plurals.news_unread_count, it.unread, it.unread) },
+        subtitle = summary?.takeIf { configured }?.let { pluralStringResource(R.plurals.news_unread_count, it.unread, it.unread) },
         stale = stale,
     ) {
         when {
@@ -155,6 +156,8 @@ internal fun NewsTab(
     actions: NewsActions,
 ) {
     val now = rememberMinuteTick()
+    // Remembered outside the branch below, so closing an article finds the list where it was. / 放在下面的分支之外，关掉文章时列表还在原来的位置。
+    val listState = rememberLazyListState()
     if (open != null) {
         BackHandler(onBack = onClose)
         ArticleDetail(open, now, feeds, canSummarize, onClose, actions)
@@ -162,6 +165,7 @@ internal fun NewsTab(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp).plusBars(top = true),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

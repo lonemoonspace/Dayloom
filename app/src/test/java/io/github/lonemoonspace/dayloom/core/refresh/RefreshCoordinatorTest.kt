@@ -155,6 +155,24 @@ class RefreshCoordinatorTest {
         assertEquals(1, source.fetchCount)
     }
 
+    @Test
+    fun `a refreshKey change during a fetch waits for it and then fetches again`() = runTest {
+        val news = FakeSource("news", clock).apply { gate = CompletableDeferred() }
+        val c = coordinator(news, watch = true)
+        runCurrent()
+        val first = async { c.refresh(setOf(news.id), Trigger.AUTO) }
+        runCurrent()
+
+        news.signal.value = 1 // e.g. a feed added while the others are being read / 例如正在读取时又加了一个订阅源
+        runCurrent()
+        assertEquals("one fetch at a time", 1, news.fetchCount)
+
+        news.gate!!.complete(Unit)
+        first.await()
+        runCurrent()
+        assertEquals("the running fetch knew nothing of the change", 2, news.fetchCount)
+    }
+
     // ---- 3. Offline / 离线 ----
 
     @Test

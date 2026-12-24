@@ -108,6 +108,20 @@ class FeedParserTest {
     }
 
     @Test
+    fun `an archive listed oldest first keeps its newest items`() {
+        val start = Instant.parse("2020-01-01T00:00:00Z")
+        val count = FeedParser.MAX_ITEMS + 50
+        val entries = (1..count).joinToString("") { "<entry><id>$it</id><updated>${start.plusSeconds(it * 86_400L)}</updated></entry>" }
+        val items = FeedParser.parse("""<feed xmlns="http://www.w3.org/2005/Atom">$entries</feed>""".toByteArray())!!.items
+        assertEquals((count downTo 51).map { it.toString() }, items.map { it.key })
+
+        // Without dates the order in the file is all there is to go by. / 没有日期时，只能按文件里的顺序。
+        val undated = (1..count).joinToString("") { "<item><guid>$it</guid></item>" }
+        val first = FeedParser.parse("<rss><channel>$undated</channel></rss>".toByteArray())!!.items
+        assertEquals((1..FeedParser.MAX_ITEMS).map { it.toString() }, first.map { it.key })
+    }
+
+    @Test
     fun `the encoding the document declares is honoured`() {
         val xml = """<?xml version="1.0" encoding="GBK"?><rss><channel><title>新闻</title><item><title>标题</title><link>https://example.org/1</link></item></channel></rss>"""
         val feed = FeedParser.parse(xml.toByteArray(Charset.forName("GBK")))!!

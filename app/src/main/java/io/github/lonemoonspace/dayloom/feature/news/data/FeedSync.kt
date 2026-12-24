@@ -33,6 +33,8 @@ class FeedSync(
     private val fetcher: FeedFetcher,
     private val owner: ArticleOwner,
     private val lock: Mutex,
+    /** The feeds followed at this moment; the list may change while a sync runs. / 此刻订阅着的源；同步途中列表可能会变。 */
+    private val following: suspend () -> List<Feed>,
 ) {
     private class Outcome(val state: FeedState, val parsed: ParsedFeed? = null, val failure: AppError? = null)
 
@@ -43,12 +45,13 @@ class FeedSync(
         // feed added again, a 304 would leave the list empty.
         // 只有校验值对应的文章还在本机时才值得发送；切换来源或重新添加某个源之后，一个 304 会让列表空着。
         val held = lock.withLock {
-            if (owner.get() == FeedPolicy.OWNER) store.ids().mapTo(HashSet()) { FeedPolicy.feedTagOf(it) } else emptySet()
+            if (owner.get() == FeedPolicy.OWNER) store.unstarredIds().mapTo(HashSet()) { FeedPolicy.feedTagOf(it) } else emptySet()
         }
         val before = previous.associateBy { it.url }
         val states = mutableListOf<FeedState>()
         var failure: AppError? = null
         var offline = true
+        var merged = false
         for (batch in feeds.chunked(FeedPolicy.PARALLEL_FETCHES)) {
             val outcomes = coroutineScope {
                 batch.map { feed ->
@@ -71,11 +74,24 @@ class FeedSync(
                 // 只有这一批订阅源的文章可能被改写，所以只读它们的正文。
                 val tags = fetched.keys.mapTo(HashSet()) { FeedPolicy.feedTag(it) }
                 val local = store.all(withText = { FeedPolicy.feedTagOf(it) in tags })
-                store.apply(FeedPolicy.merge(local, fetched, feeds, nowMillis))
+                store.apply(FeedPolicy.merge(local, fetched, following(), nowMillis))
             }
+            merged = true
         }
         if (offline) throw failure ?: AppError.Offline()
+        // Merging also clears out what is due to go; when no feed had anything new, that still has to happen.
+        // 合并时会顺带清掉该删的文章；没有一个源有新内容时，这一步也不能省。
+        if (!merged) tidy(nowMillis)
         return lock.withLock { store.summary() }.copy(feeds = states)
+    }
+
+    /**
+     * Deletes the articles that are due to go by [FeedPolicy.merge]'s rules without reading any feed: those of a feed no longer
+     * followed, first of all. Articles that came from another source are left alone.
+     * 不读取任何订阅源，按 [FeedPolicy.merge] 的规则删掉该删的文章，首先是不再订阅的源的文章。来自另一个来源的文章不动。
+     */
+    suspend fun tidy(nowMillis: Long) = lock.withLock {
+        if (owner.get() == FeedPolicy.OWNER) store.apply(FeedPolicy.merge(store.all(withText = { false }), emptyMap(), following(), nowMillis))
     }
 
     private suspend fun read(feed: Feed, previous: FeedState?, nowMillis: Long): Outcome {

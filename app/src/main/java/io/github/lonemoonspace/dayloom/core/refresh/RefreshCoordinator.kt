@@ -38,8 +38,9 @@ import kotlinx.coroutines.withContext
 /**
  * The single refresh entry point for the UI and background work. Semantics (each covered by RefreshCoordinatorTest):
  * 1. Sources refresh in parallel; one failure does not affect the others.
- * 2. Per-source single-flight: same params key → share the in-flight result; different key → wait for it, re-read the
- *    inputs, then share or refetch (so a caller holding old inputs cannot overwrite a newer snapshot).
+ * 2. Per-source single-flight: same inputs (params key and refreshKey) → share the in-flight result; changed inputs → wait
+ *    for it, re-read them, then share or refetch (so a caller holding old inputs cannot overwrite a newer snapshot, and a
+ *    key corrected or a feed added while a fetch runs is not answered by that fetch).
  * 3. Non-USER triggers while offline → Skipped(OFFLINE), snapshot untouched (a source that is not set up reports NOT_CONFIGURED instead).
  * 4. Inputs are read one-shot at the start of each refresh.
  * 5. With [watchInputs], a change of a source's refreshKey triggers an INPUTS_CHANGED refresh of that source only.
@@ -49,8 +50,8 @@ import kotlinx.coroutines.withContext
  *
  * 前台与后台共用的刷新入口。语义（每条都有 RefreshCoordinatorTest 覆盖）：
  * 1. 各来源并行刷新，一个失败不影响其他。
- * 2. 按来源 single-flight：参数 key 相同 → 共享在途结果；不同 → 等它结束、重新读取输入，再决定共享还是重抓
- *    （持有旧输入的调用方不能覆盖更新的快照）。
+ * 2. 按来源 single-flight：输入相同（参数 key 与 refreshKey）→ 共享在途结果；输入变了 → 等它结束、重新读取输入，再决定共享
+ *    还是重抓（持有旧输入的调用方不能覆盖更新的快照；抓取途中改对的 Key、新加的订阅源，也不会拿这次抓取的结果来搪塞）。
  * 3. 非 USER 触发且离线 → Skipped(OFFLINE)，快照不动（未设置好的来源改报 NOT_CONFIGURED）。
  * 4. 每次刷新开始时一次性读取输入。
  * 5. [watchInputs] 打开时，某个来源的 refreshKey 变化只触发该来源的 INPUTS_CHANGED 刷新。
@@ -95,8 +96,11 @@ class RefreshCoordinator(
     private val lastAttempt = mutableMapOf<SourceId, Instant>()
 
     /** [visible] becomes true once a visible trigger joins a silent flight. Guarded by [lock]. / 有可见触发加入静默的在途刷新后改为 true。由 [lock] 保护。 */
-    private class Flight(val paramsKey: String, var visible: Boolean) {
+    private class Flight(private val input: SourceInput.Ready<*>, var visible: Boolean) {
         lateinit var result: Deferred<SourceResult>
+
+        /** Whether its result will do for [other]: nothing that calls for a fetch is different. / 它的结果对 [other] 是否也算数：没有任何该重新抓取的不同。 */
+        fun answers(other: SourceInput.Ready<*>): Boolean = input.key == other.key && input.refreshKey == other.refreshKey
     }
 
     /** Skipped carries no error, but NotConfigured is still shown as lastError. / Skipped 不带错误，但 NotConfigured 仍作为 lastError 展示。 */
@@ -212,20 +216,20 @@ class RefreshCoordinator(
                 val existing = inFlight[source.id]
                 when {
                     existing == null -> startFlight(source, ready, visible)
-                    existing.paramsKey == ready.key -> existing.also { joinVisibly(source.id, it, visible) }
+                    existing.answers(ready) -> existing.also { joinVisibly(source.id, it, visible) }
                     else -> existing
                 }
             }
-            if (flight.paramsKey == ready.key) return awaitFlight(flight)
+            if (flight.answers(ready)) return awaitFlight(flight)
 
-            // A flight with other params is running: wait for it, then re-read, because our inputs may be the older ones.
-            // 在途的是另一组参数：等它结束再重新读取，因为我们手里的输入可能才是旧的。
+            // A flight with other inputs is running: wait for it, then re-read, because ours may be the older ones.
+            // 在途的是另一组输入：等它结束再重新读取，因为我们手里的可能才是旧的。
             flight.result.join()
             input = when (val read = readInput(source, visible)) {
                 is InputRead.Ok -> read.input
                 is InputRead.Failed -> return SourceResult.Failed(read.error)
             }
-            if (input is SourceInput.Ready && input.key == flight.paramsKey && !flight.result.isCancelled) {
+            if (input is SourceInput.Ready && flight.answers(input) && !flight.result.isCancelled) {
                 return awaitFlight(flight)
             }
         }
@@ -262,7 +266,7 @@ class RefreshCoordinator(
 
     /** Caller holds [lock]. / 调用方需持有 [lock]。 */
     private fun <P> startFlight(source: CachedSource<P, *>, input: SourceInput.Ready<P>, visible: Boolean): Flight {
-        val flight = Flight(input.key, visible)
+        val flight = Flight(input, visible)
         lastAttempt[source.id] = clock.instant()
         flight.result = appScope.async(fetchContext, start = CoroutineStart.LAZY) { execute(source, input, flight) }
         inFlight[source.id] = flight

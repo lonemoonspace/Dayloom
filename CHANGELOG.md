@@ -10,10 +10,20 @@ looks it up literally.
   start with) and one for the way home (15:00–18:00). They used to come at any time from 06:00 to 22:00. Set the end no
   later than the start to get no alerts for that way. After the hours, an alert already shown is still brought up to date
   until the train leaves, without a sound. If you have alerts on, check that the hours suit you: Settings › Train.
+- News: closing an article finds the list where you left it. The tab looks for new articles every time you come back to
+  it, not only the first time you open it.
+- News: removing a feed removes its articles at once (starred ones stay); they and the unread count could stay on before.
+  A feed added while the others are being read is read right after them instead of half an hour later. A feed that lists its
+  whole archive oldest first now shows its newest articles, not its oldest. With Miniflux, a star on an article that has been
+  deleted on the server no longer holds up every star after it.
 
 - 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
   22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
   已经开着提醒的话，请到「设置 › 火车」看看这两段时间合不合适。
+- 新闻：看完一篇文章返回时，列表停在原来的位置。每次回到标签页都会看看有没有新文章，不只是第一次打开时。
+- 新闻：删掉订阅源后，它的文章马上跟着消失（收藏的留下）；以前它们和未读数可能一直留着。正在读取时新加的订阅源，读完
+  其他源就接着读它，不用再等半小时。从最早的文章开始列的订阅源，现在显示的是最新的文章，不再是最早的。用 Miniflux 时，
+  收藏了服务器上已经删掉的文章，不会再卡住后面所有的收藏。
 
 ## 0.3.6
 

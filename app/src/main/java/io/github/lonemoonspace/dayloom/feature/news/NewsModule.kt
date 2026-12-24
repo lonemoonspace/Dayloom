@@ -1,12 +1,13 @@
 package io.github.lonemoonspace.dayloom.feature.news
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
@@ -138,7 +139,7 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
     /** One lock for both syncs: they share the stored articles. / 两种同步共用一把锁：它们读写同一批本地文章。 */
     private val lock = Mutex()
     private val sync = NewsSync(articles, miniflux, owner, lock)
-    private val feedSync = FeedSync(articles, feedApi, owner, lock)
+    private val feedSync = FeedSync(articles, feedApi, owner, lock) { store.get().feeds }
 
     private val kind: Flow<NewsSourceKind> = store.flow.map { it.kind() }.distinctUntilChanged()
 
@@ -224,7 +225,28 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
             connect = ::connect,
             addFeed = ::addFeed,
             saveLlmKey = { plain -> ctx.save { llmKey.put(plain) } },
-        ) { transform -> ctx.save { store.update(transform) } }
+        ) { transform -> change(transform) }
+    }
+
+    /**
+     * Saves a change of the settings. When it removed a feed, that feed's articles go right after the save: the next sync may be
+     * a while off, and once the last feed is gone there is none.
+     * 保存一次设置改动。如果它去掉了某个订阅源，保存之后马上删掉那个源的文章：下一次同步可能还早，而最后一个源去掉之后就不会再同步了。
+     */
+    private fun change(transform: (NewsSettings) -> NewsSettings) = ctx.save {
+        val before = store.get().feeds
+        store.update(transform)
+        if (store.get().feeds.size < before.size) ctx.appScope.launch { dropUnfollowed() }
+    }
+
+    private suspend fun dropUnfollowed() {
+        try {
+            feedSync.tidy(ctx.clock.now().toInstant().toEpochMilli())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // The next sync clears them out. / 下一次同步会清掉它们。
+        }
     }
 
     /**
@@ -349,14 +371,19 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
         val k by kind.collectAsStateWithLifecycle(initialValue = NewsSourceKind.RSS)
         val canSummarize by summarizerReady.collectAsStateWithLifecycle(initialValue = false)
         val feedList by remember { store.flow.map { it.feeds }.distinctUntilChanged() }.collectAsStateWithLifecycle(initialValue = emptyList())
-        LaunchedEffect(Unit) {
-            try {
-                ctx.coordinator.refreshDue(setOf(source.id), Trigger.AUTO, daytime = false, throttleFailures = true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Shown through the coordinator's status. / 通过协调器状态显示。
+        // Every time the tab comes to the front, also when the app does with the tab still open. / 每次标签页回到前台都刷新，包括它一直开着、App 切回前台时。
+        val scope = rememberCoroutineScope()
+        LifecycleStartEffect(ctx.coordinator) {
+            val refresh = scope.launch {
+                try {
+                    ctx.coordinator.refreshDue(setOf(source.id), Trigger.AUTO, daytime = false, throttleFailures = true)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Shown through the coordinator's status. / 通过协调器状态显示。
+                }
             }
+            onStopOrDispose { refresh.cancel() }
         }
         val feeds = k == NewsSourceKind.RSS
         NewsTab(

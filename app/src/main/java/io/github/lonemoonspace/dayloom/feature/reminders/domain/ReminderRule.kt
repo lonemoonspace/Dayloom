@@ -45,7 +45,7 @@ class ReminderRule(
             title = headline(status),
             body = UiText.Res(
                 R.string.reminders_notify_body,
-                listOf(if (ReminderPolicy.lastsAllDay(status.until)) UiText.Day(status.until.toLocalDate()) else UiText.DateTime(status.until)),
+                listOf(if (ReminderPolicy.lastsAllDay(status.until)) UiText.Date(status.until.toLocalDate()) else UiText.DateTime(status.until)),
             ),
             deepLink = deepLink,
             // Each stage is a new reminder under the item's id; it must ring even if the previous stage is still shown.

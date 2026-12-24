@@ -236,7 +236,8 @@ private class NewsInstance(private val ctx: ModuleContext) : ModuleInstance {
     private fun change(transform: (NewsSettings) -> NewsSettings) = ctx.save {
         val before = store.get().feeds
         store.update(transform)
-        if (store.get().feeds.size < before.size) ctx.appScope.launch { dropUnfollowed() }
+        val followed = store.get().feeds.mapTo(HashSet()) { it.url }
+        if (before.any { it.url !in followed }) ctx.appScope.launch { dropUnfollowed() }
     }
 
     private suspend fun dropUnfollowed() {

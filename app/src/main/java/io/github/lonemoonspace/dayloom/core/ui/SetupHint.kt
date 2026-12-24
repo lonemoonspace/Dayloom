@@ -47,8 +47,10 @@ fun SetupHint(text: String, page: SetupPage = SetupPage.MODULE) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (open != null) {
-            // Not a TextButton: its 48 dp row would push a one-line hint away from the title. Touches just outside count anyway.
-            // 不用 TextButton：它那一行有 48dp 高，会把一行提示推得离标题很远。点在边上一点仍然算数。
+            // Not a TextButton: its 48 dp row would push a one-line hint away from the title. The touch area is 48 dp all the
+            // same, because Compose widens that of a small clickable without moving anything.
+            // 不用 TextButton：它那一行有 48dp 高，会把一行提示推得离标题很远。能点到的范围照样有 48dp：可点击的东西太小时，
+            // Compose 会放大它的触控区，而不移动任何东西。
             Text(
                 stringResource(R.string.common_set_up),
                 Modifier

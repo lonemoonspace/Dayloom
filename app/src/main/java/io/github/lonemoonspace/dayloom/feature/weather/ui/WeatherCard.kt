@@ -289,6 +289,9 @@ private fun NowRow(current: ForecastPoint, outlook: DayOutlook?, stale: Boolean,
 @Composable
 private fun AdvicePills(outlook: DayOutlook, amountsInChart: Boolean) {
     val time = rememberTimeFormatter()
+    // Icon and text of the first pill go together, so both speak only for the spells it names; what a later one brings
+    // stays a tip of its own below.
+    // 第一颗胶囊的图标和文字说的是同一件事，都只针对它写出来的几段；更晚的一段带来的变化，在下面单独成一颗提示。
     val spells = outlook.wetSpells.take(MAX_SPELLS)
     val umbrella = spells.any { it.kind != PrecipKind.SNOW }
     val snow = spells.any { it.kind != PrecipKind.RAIN }

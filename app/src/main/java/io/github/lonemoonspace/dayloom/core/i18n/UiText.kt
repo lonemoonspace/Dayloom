@@ -45,13 +45,16 @@ sealed interface UiText {
     /** A date with its clock time, e.g. "Nov 10, 2026, 14:05". / 日期加时刻，如「2026年11月10日 14:05」。 */
     data class DateTime(val at: LocalDateTime) : UiText
 
+    /** A date with its year, e.g. "Nov 10, 2026". / 带年份的日期，如「2026年11月10日」。 */
+    data class Date(val date: LocalDate) : UiText
+
     /**
      * A weekday in its short form ("Wed", "周三"), for days within the coming week.
      * 星期的简写（「Wed」「周三」），用于一周之内的日子。
      */
     data class Weekday(val day: DayOfWeek) : UiText
 
-    /** A date with its weekday, e.g. "Thu, Dec 10" / "12月10日周四". / 日期加星期，如「12月10日周四」。 */
+    /** A date with its weekday, for days near enough to need no year, e.g. "Thu, Dec 10". / 日期加星期，用于不写年份也清楚的日子，如「12月10日周四」。 */
     data class Day(val date: LocalDate) : UiText
 
     /** One entry of a string array, such as a lunar month name. / 字符串数组里的一项，比如农历月名。 */
@@ -73,6 +76,7 @@ fun UiText.resolve(resources: Resources, clock24: Boolean = true): String = when
     is UiText.Plural -> resources.getQuantityString(id, count, *resolveArgs(args, resources, clock24))
     is UiText.Time -> time.format(formatter(resources, if (clock24) "Hm" else "hm"))
     is UiText.DateTime -> at.format(formatter(resources, if (clock24) "yMMMdHm" else "yMMMdhm"))
+    is UiText.Date -> date.format(formatter(resources, "yMMMd"))
     is UiText.Day -> date.format(formatter(resources, "MMMEd"))
     is UiText.Item -> resources.getStringArray(id)[index]
     is UiText.Weekday -> day.getDisplayName(TextStyle.SHORT, resources.textLocale())

@@ -70,8 +70,8 @@ import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
+import io.github.lonemoonspace.dayloom.core.ui.dateText
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
-import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.feature.todo.TodoSettings
 import io.github.lonemoonspace.dayloom.feature.todo.domain.TodoItem
@@ -475,11 +475,6 @@ private fun dueText(entry: TodoPolicy.Entry): String {
         else -> if (entry.days == 1L) stringResource(R.string.todo_tomorrow) else dateText(entry.date!!, entry.date.minusDays(entry.days))
     }
 }
-
-/** Month and day; the year only when it is not this year's. / 月和日；不是今年时才加年份。 */
-@Composable
-private fun dateText(date: LocalDate, today: LocalDate): String =
-    date.format(rememberPatternFormatter(if (date.year == today.year) "MMMd" else "yMMMd"))
 
 @Composable
 private fun dueColor(group: TodoPolicy.Group): Color = when (group) {

@@ -45,6 +45,7 @@ import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.STATUS_CHIP_PADDING
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
 import io.github.lonemoonspace.dayloom.core.ui.TimeDialog
+import io.github.lonemoonspace.dayloom.core.ui.hourText
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
@@ -152,7 +153,7 @@ internal fun RemindersSettingsSection(
     FlushTextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.reminders_add)) }
     NotifySwitch(
         label = stringResource(R.string.reminders_notify_switch),
-        summary = stringResource(R.string.reminders_notify_switch_summary),
+        summary = stringResource(R.string.reminders_notify_switch_summary, hourText(ReminderPolicy.NOTIFY_FROM_HOUR), hourText(ReminderPolicy.NOTIFY_UNTIL_HOUR)),
         checked = saved.notify,
         channelId = channelId,
     ) { on -> update { it.copy(notify = on) } }

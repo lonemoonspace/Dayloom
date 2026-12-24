@@ -4,6 +4,9 @@
     <string name="app_name">织日</string>
     <string name="app_slogan">千丝万缕，织成一日</string>
 
+    <!-- The language of the texts in this file. Never shown: dates and times are written in it. / 本文件文字的语言。不显示，日期和时间按它书写。 -->
+    <string name="ui_language">zh</string>
+
     <string name="common_cached">缓存</string>
     <string name="common_flip_direction">切换方向</string>
     <string name="common_loading">加载中</string>
@@ -176,7 +179,7 @@
     <string name="calendar_anniv_born">%1$d 年生</string>
     <string name="calendar_anniv_since">%1$d 年起</string>
     <string name="calendar_anniv_notify_switch">纪念日提醒</string>
-    <string name="calendar_anniv_notify_switch_summary">按每条设置的天数提前通知，当天再通知一次，08:00 后发送</string>
+    <string name="calendar_anniv_notify_switch_summary">按每条设置的天数提前通知，当天再通知一次，%1$s 后发送</string>
     <string name="calendar_anniv_channel">纪念日</string>
     <string name="calendar_anniv_channel_description">生日和纪念日的提前提醒与当天提醒</string>
     <plurals name="calendar_anniv_count">
@@ -376,7 +379,7 @@
     </plurals>
     <string name="reminders_notify_body">有效期至 %1$s。续期后记得回到织日更新截止时间。</string>
     <string name="reminders_notify_switch">到期提醒</string>
-    <string name="reminders_notify_switch_summary">快到期、最后一天和过期时各提醒一次（08:00–21:00）</string>
+    <string name="reminders_notify_switch_summary">快到期、最后一天和过期时各提醒一次（%1$s–%2$s）</string>
     <plurals name="reminders_brief_more">
         <item quantity="other">%1$s（另有 %2$d 项）</item>
     </plurals>

@@ -57,6 +57,7 @@ import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
+import io.github.lonemoonspace.dayloom.core.ui.hourText
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
@@ -191,7 +192,7 @@ internal fun AnniversarySettings(
     FlushTextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.calendar_anniv_add)) }
     NotifySwitch(
         label = stringResource(R.string.calendar_anniv_notify_switch),
-        summary = stringResource(R.string.calendar_anniv_notify_switch_summary),
+        summary = stringResource(R.string.calendar_anniv_notify_switch_summary, hourText(AnniversaryPolicy.NOTIFY_FROM_HOUR)),
         checked = saved.notifyAnniversaries,
         channelId = channelId,
     ) { on -> update { it.copy(notifyAnniversaries = on) } }

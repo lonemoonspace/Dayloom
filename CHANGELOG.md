@@ -30,6 +30,11 @@ looks it up literally.
   made some dates take two lines.
 - Football: during extra time and a penalty shoot-out the card keeps showing the score. It could go back to the kick-off
   time.
+- Update times: data from another day now shows the date too, on every card; "08:15" alone did not say which day it was.
+  The traffic card shows when its data came in.
+- Dates and times are written in the language of the app's texts. On a phone in Norwegian or German, the English texts had
+  Norwegian or German dates in them. The date on top of an article and the hours in the reminder settings follow the
+  12-hour clock.
 
 - 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
   22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
@@ -48,6 +53,9 @@ looks it up literally.
 - 足球：下一场比赛的大卡片上，只有一队名字占两行时，两边队徽也一样高。
 - 到期提醒：到当天结束才过期的条目只写日期。后面的 23:59 没有信息量，还让有的日期占成两行。
 - 足球：加时赛和点球大战期间继续显示比分；以前卡片可能变回开球时间。
+- 更新时间：不是今天的数据会写上日期，所有卡片都一样；以前只写「08:15」，看不出是哪一天。路况卡片也会写明数据是什么时候的。
+- 日期和时间按 App 文字的语言书写；以前在挪威语或德语手机上，英文界面里夹着挪威语或德语的日期。文章顶上的日期、提醒设置里的
+  钟点也跟随 12 小时制。
 
 ## 0.3.6
 

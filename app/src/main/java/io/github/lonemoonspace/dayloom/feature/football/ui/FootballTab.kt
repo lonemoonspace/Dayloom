@@ -53,8 +53,8 @@ import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.LocalBarInsets
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
+import io.github.lonemoonspace.dayloom.core.ui.momentText
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
-import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.CARD_BORDER_WIDTH
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
@@ -325,7 +325,7 @@ private fun LeagueHeader(competition: String, matchday: Int?, fetchedAt: Long?, 
         competition.takeIf { it.isNotBlank() },
         stage,
         matchday?.let { stringResource(R.string.football_matchday, it) },
-        fetchedAt?.let { stringResource(R.string.football_updated_at, Instant.ofEpochMilli(it).atZone(now.zone).format(rememberTimeFormatter())) },
+        fetchedAt?.let { stringResource(R.string.football_updated_at, momentText(it, now)) },
     )
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
         Text(

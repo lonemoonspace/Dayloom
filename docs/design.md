@@ -310,6 +310,7 @@ val allModules: List<FeatureModule> = listOf(
 ### 10.3 语言切换
 
 - 设置里「跟随系统 / English / 中文」，直接用系统的按应用语言 API（`LocaleManager`，Android 13 起提供），不需要 AppCompat；声明 `locales_config.xml`，系统设置里也能给织日单独选语言。
+- 日期、时间和星期按**屏幕上文字的语言**书写（`Resources.textLocale()`，看资源 `ui_language`），地区写法仍跟手机：挪威语手机显示英文界面，日期也用英文。地名搜索和推荐订阅源的排序才看手机的首选语言。
 
 ### 10.4 后台与通知
 

@@ -32,6 +32,7 @@ import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
+import io.github.lonemoonspace.dayloom.core.ui.updatedAgo
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.traffic.domain.Direction
 import io.github.lonemoonspace.dayloom.feature.traffic.domain.TrafficLevel
@@ -76,6 +77,7 @@ internal fun TrafficCard(
         icon = R.drawable.ic_traffic,
         subtitle = route,
         stale = snapshot?.let { isStale(it, now.toInstant()) } == true,
+        meta = snapshot?.let { updatedAgo(it.fetchedAt, now) },
         titleAction = if (origin != null && destination != null && onFlip != null) {
             { FlipButton(RoutinePolicy.isFlipped(now, flippedAtMillis), onFlip) }
         } else {

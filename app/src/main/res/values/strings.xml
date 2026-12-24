@@ -7,6 +7,8 @@
     <!-- Language names are shown in their own language, so they are not translated. / 语言名用其自身语言显示，不翻译。 -->
     <string name="language_name_english" translatable="false">English</string>
     <string name="language_name_chinese" translatable="false">中文</string>
+    <!-- The language of the texts in this file. Never shown: dates and times are written in it. / 本文件文字的语言。不显示，日期和时间按它书写。 -->
+    <string name="ui_language">en</string>
 
     <string name="common_cached">Cached</string>
     <string name="common_flip_direction">Switch direction</string>
@@ -185,7 +187,7 @@
     <string name="calendar_anniv_born">born %1$d</string>
     <string name="calendar_anniv_since">since %1$d</string>
     <string name="calendar_anniv_notify_switch">Birthday and anniversary reminders</string>
-    <string name="calendar_anniv_notify_switch_summary">Ahead by each entry\'s setting and on the day, from 08:00</string>
+    <string name="calendar_anniv_notify_switch_summary">Ahead by each entry\'s setting and on the day, from %1$s</string>
     <string name="calendar_anniv_channel">Birthdays and anniversaries</string>
     <string name="calendar_anniv_channel_description">Reminders before and on your saved days</string>
     <plurals name="calendar_anniv_count">
@@ -394,7 +396,7 @@
     </plurals>
     <string name="reminders_notify_body">Valid until %1$s. Renew it, then update the date in Dayloom.</string>
     <string name="reminders_notify_switch">Remind me</string>
-    <string name="reminders_notify_switch_summary">When an item is about to expire, on its last day and when it expires (08:00–21:00)</string>
+    <string name="reminders_notify_switch_summary">When an item is about to expire, on its last day and when it expires (%1$s–%2$s)</string>
     <plurals name="reminders_brief_more">
         <item quantity="one">%1$s (and %2$d more)</item>
         <item quantity="other">%1$s (and %2$d more)</item>

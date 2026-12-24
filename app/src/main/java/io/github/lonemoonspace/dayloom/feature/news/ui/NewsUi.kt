@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -58,14 +59,14 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.error.toAppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
+import io.github.lonemoonspace.dayloom.core.ui.momentText
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
-import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
-import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.cardSurface
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
@@ -319,7 +320,7 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(moment(article.publishedAt, now), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(momentText(article.publishedAt, now), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 if (showFullText && item.fullText) {
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.news_full_text), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.statusColors.amber, maxLines = 1)
@@ -336,14 +337,6 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
             )
         }
     }
-}
-
-/** Today's articles by their time, older ones with the date too. / 今天的文章只写时间，更早的加上日期。 */
-@Composable
-private fun moment(millis: Long, now: ZonedDateTime): String {
-    val at = Instant.ofEpochMilli(millis).atZone(now.zone)
-    val time = at.format(rememberTimeFormatter())
-    return if (at.toLocalDate() == now.toLocalDate()) time else at.format(rememberPatternFormatter("MMMd")) + " " + time
 }
 
 /**
@@ -380,7 +373,8 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The arrow sits 12 dp inside its touch target; moved out, it lines up with the title below. / 箭头在触摸区域里缩进 12dp，往外移后与下面的标题对齐。
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.news_back)) }
                 Text(article.feedTitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -388,16 +382,18 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
             Hint(
                 listOfNotNull(
                     article.author.takeIf { it.isNotBlank() },
-                    Instant.ofEpochMilli(article.publishedAt).atZone(now.zone).format(rememberPatternFormatter("MMMdHm")),
+                    momentText(article.publishedAt, now, dateToday = true),
                     article.readingMinutes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.news_reading_minutes, it, it) },
                 ).joinToString(" · "),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val toggleStar = { actions.setStarred(article.id, !article.starred) }
+                val starLabel = stringResource(if (article.starred) R.string.news_unstar else R.string.news_star)
                 if (link != null) {
                     Button(onClick = { uri.openWebLink(link) }) { Text(stringResource(R.string.news_open_original)) }
-                }
-                TextButton(onClick = { actions.setStarred(article.id, !article.starred) }) {
-                    Text(stringResource(if (article.starred) R.string.news_unstar else R.string.news_star))
+                    TextButton(onClick = toggleStar) { Text(starLabel) }
+                } else {
+                    FlushTextButton(onClick = toggleStar) { Text(starLabel) }
                 }
                 TextButton(onClick = { actions.setRead(article.id, !article.read) }) {
                     Text(stringResource(if (article.read) R.string.news_mark_unread else R.string.news_mark_read))

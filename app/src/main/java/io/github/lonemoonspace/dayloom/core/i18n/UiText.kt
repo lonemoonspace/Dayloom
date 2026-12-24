@@ -15,7 +15,6 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Locale
 
 /**
  * User-facing text that is resolved in the current language only when it is shown.
@@ -76,12 +75,12 @@ fun UiText.resolve(resources: Resources, clock24: Boolean = true): String = when
     is UiText.DateTime -> at.format(formatter(resources, if (clock24) "yMMMdHm" else "yMMMdhm"))
     is UiText.Day -> date.format(formatter(resources, "MMMEd"))
     is UiText.Item -> resources.getStringArray(id)[index]
-    is UiText.Weekday -> day.getDisplayName(TextStyle.SHORT, resources.configuration.locales[0] ?: Locale.ROOT)
+    is UiText.Weekday -> day.getDisplayName(TextStyle.SHORT, resources.textLocale())
     is UiText.Lines -> lines.joinToString("\n") { it.resolve(resources, clock24) }
 }
 
 private fun formatter(resources: Resources, skeleton: String): DateTimeFormatter {
-    val locale = resources.configuration.locales[0] ?: Locale.ROOT
+    val locale = resources.textLocale()
     return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
 }
 

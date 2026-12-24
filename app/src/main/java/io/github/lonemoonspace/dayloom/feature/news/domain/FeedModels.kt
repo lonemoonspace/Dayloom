@@ -100,8 +100,8 @@ object StarterFeeds {
     )
 
     /**
-     * The groups, the one matching the app [language] (an ISO 639 code) first, then the rest in a fixed order.
-     * 各个分组：与 App [language]（ISO 639 代码）相同的那组排最前，其余按固定顺序。
+     * The groups, the one matching the user's [language] (an ISO 639 code) first, then the rest in a fixed order.
+     * 各个分组：与用户 [language]（ISO 639 代码）相同的那组排最前，其余按固定顺序。
      */
     fun grouped(language: String): List<Pair<StarterLanguage, List<StarterFeed>>> {
         val first = when (language.lowercase()) {

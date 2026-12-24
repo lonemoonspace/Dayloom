@@ -57,8 +57,8 @@ import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.SwitchRow
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
-import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
-import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
+import io.github.lonemoonspace.dayloom.core.ui.dateText
+import io.github.lonemoonspace.dayloom.core.ui.momentText
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.core.update.Release
@@ -280,22 +280,19 @@ private fun failure(error: AppError): String = when {
     else -> error.userMessage().asString()
 }
 
-/** "20 Dec" / 「12月20日」 in the app's zone. / 按 App 时区显示的日期。 */
+/** The day in the app's zone. / 按 App 时区算的那一天。 */
 @Composable
-private fun date(millis: Long): String =
-    Instant.ofEpochMilli(millis).atZone(LocalAppClock.current.now().zone).format(rememberPatternFormatter("MMMd"))
+private fun date(millis: Long): String {
+    val now = LocalAppClock.current.now()
+    return dateText(Instant.ofEpochMilli(millis).atZone(now.zone).toLocalDate(), now.toLocalDate())
+}
 
 /** Today only the time, otherwise the date too. / 今天只写时间，其他日子加上日期。 */
 @Composable
 private fun checkedAt(millis: Long): String {
     val now = LocalAppClock.current.now()
-    val at = Instant.ofEpochMilli(millis).atZone(now.zone)
-    val time = at.format(rememberTimeFormatter())
-    return if (at.toLocalDate() == now.toLocalDate()) {
-        stringResource(R.string.update_checked_today, time)
-    } else {
-        stringResource(R.string.update_checked_on, at.format(rememberPatternFormatter("MMMd")) + " " + time)
-    }
+    val today = Instant.ofEpochMilli(millis).atZone(now.zone).toLocalDate() == now.toLocalDate()
+    return stringResource(if (today) R.string.update_checked_today else R.string.update_checked_on, momentText(millis, now))
 }
 
 /** Compose rethrows "no app can open this" as IllegalArgumentException; then there is nothing to do. / 没有 App 能打开链接时 Compose 抛出 IllegalArgumentException；此时无事可做。 */

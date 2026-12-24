@@ -53,6 +53,15 @@ class StringResourcesTest {
         }
     }
 
+    /** Dates are written in the language each file names, see `Resources.textLocale`. / 日期按每个文件自报的语言书写，见 `Resources.textLocale`。 */
+    @Test
+    fun `each file names its own language`() {
+        for ((folder, language) in mapOf("values" to "en", "values-zh" to "zh")) {
+            val text = File("src/main/res/$folder/strings.xml").readText()
+            assertEquals(folder, language, Regex("""<string name="ui_language">(.*?)</string>""").find(text)?.groupValues?.get(1))
+        }
+    }
+
     private companion object {
         val PLACEHOLDER = Regex("""%(\d+\$)?[sdf]""")
     }

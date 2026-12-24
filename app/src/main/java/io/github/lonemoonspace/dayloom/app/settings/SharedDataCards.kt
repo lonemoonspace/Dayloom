@@ -36,9 +36,9 @@ import io.github.lonemoonspace.dayloom.core.location.PlaceCandidate
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SecretInput
-import io.github.lonemoonspace.dayloom.core.ui.currentLocale
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
 import io.github.lonemoonspace.dayloom.core.ui.notSavedMessage
+import io.github.lonemoonspace.dayloom.core.ui.preferredLocale
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 
 /**
@@ -113,7 +113,7 @@ private fun PlaceRow(title: String, subtitle: String, onClick: () -> Unit) {
  */
 @Composable
 private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedDataViewModel) {
-    val locale = currentLocale()
+    val locale = preferredLocale()
     var query by rememberSaveable(editor.id) { mutableStateOf("") }
     val custom = editor.id.isEmpty() || existing?.isPreset == false
     val key by vm.googleKey.collectAsStateWithLifecycle()

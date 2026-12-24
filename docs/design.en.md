@@ -311,6 +311,7 @@ Module settings refer to these shared items — weather defaults to "Home", traf
 ### 10.3 Language switching
 
 - Settings offer "Follow system / English / 中文", implemented directly with the system per-app language API (`LocaleManager`, available from Android 13); no AppCompat needed. A declared `locales_config.xml` also lets users pick Dayloom's language in system settings.
+- Dates, times and weekdays are written in the **language of the texts on screen** (`Resources.textLocale()`, from the resource `ui_language`), with the phone's region: a Norwegian phone shows the English texts, so its dates are English too. Only place search and the order of the suggested feeds go by the phone's first language.
 
 ### 10.4 Background work and notifications
 

@@ -37,9 +37,12 @@ import io.github.lonemoonspace.dayloom.core.error.toAppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.SwitchRow
+import io.github.lonemoonspace.dayloom.core.ui.TimeButton
+import io.github.lonemoonspace.dayloom.core.ui.TimeDialog
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteKind
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteRoute
+import io.github.lonemoonspace.dayloom.feature.transit.domain.DayWindow
 import io.github.lonemoonspace.dayloom.feature.transit.domain.FavouriteBoard
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitPolicy
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitProvider
@@ -56,13 +59,12 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun RouteSettingsSection(
     kind: CommuteKind,
-    saved: Flow<CommuteRoute>,
+    route: CommuteRoute,
     provider: TransitProvider,
     outsideNorway: Boolean,
     channelId: String,
     updateRoute: ((CommuteRoute) -> CommuteRoute) -> Unit,
 ) {
-    val route by saved.collectAsStateWithLifecycle(initialValue = CommuteRoute())
     var picking by rememberSaveable(kind) { mutableStateOf<String?>(null) }
 
     if (outsideNorway) Hint(stringResource(R.string.transit_region_note), color = MaterialTheme.colorScheme.error)
@@ -94,6 +96,12 @@ internal fun RouteSettingsSection(
             onCheckedChange = { on -> updateRoute { it.copy(notifyWeekdaysOnly = on) } },
             summary = stringResource(R.string.transit_notify_weekdays_switch_summary),
         )
+        WindowRow(stringResource(R.string.transit_notify_window_to_work), route.notifyToWork) { change ->
+            updateRoute { it.copy(notifyToWork = change(it.notifyToWork)) }
+        }
+        WindowRow(stringResource(R.string.transit_notify_window_back_home), route.notifyBackHome) { change ->
+            updateRoute { it.copy(notifyBackHome = change(it.notifyBackHome)) }
+        }
     }
     // Only rail has single-track crossings. / 只有铁路有单线会车。
     if (kind == CommuteKind.TRAIN) {
@@ -115,6 +123,33 @@ internal fun RouteSettingsSection(
             picking = null
             updateRoute { it.copy(destination = stop) }
         }
+    }
+}
+
+/**
+ * When alerts may come on one way of the commute. A window that does not end after it starts gives none, and says so: moving
+ * it later passes through that state when its start is set first.
+ * 某一程的提醒时段。结束不晚于开始时这一程不提醒，并写明：先改开始时间、把时段往后挪时，中间就会经过这个状态。
+ */
+@Composable
+private fun WindowRow(label: String, window: DayWindow, onChange: ((DayWindow) -> DayWindow) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        TimeButton(window.from, description = { stringResource(R.string.transit_notify_window_from, label, it) }) { picking = FROM }
+        Text("–", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 6.dp))
+        TimeButton(window.until, description = { stringResource(R.string.transit_notify_window_until, label, it) }) { picking = UNTIL }
+    }
+    if (window.isEmpty) Hint(stringResource(R.string.transit_notify_window_empty))
+    picking?.let { end ->
+        TimeDialog(
+            initialMinute = if (end == FROM) window.from else window.until,
+            onDismiss = { picking = null },
+            onConfirm = { minute ->
+                picking = null
+                onChange { if (end == FROM) it.copy(from = minute) else it.copy(until = minute) }
+            },
+        )
     }
 }
 
@@ -326,3 +361,5 @@ private fun Hint(text: String, maxLines: Int = 2, color: androidx.compose.ui.gra
 private const val ORIGIN = "origin"
 private const val DESTINATION = "destination"
 private const val NEW = ""
+private const val FROM = "from"
+private const val UNTIL = "until"

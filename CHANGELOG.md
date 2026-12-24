@@ -4,6 +4,17 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
+## Unreleased
+
+- Train and bus: disruption alerts now come only in the hours you set, one stretch for the way to work (06:00–09:00 to
+  start with) and one for the way home (15:00–18:00). They used to come at any time from 06:00 to 22:00. Set the end no
+  later than the start to get no alerts for that way. After the hours, an alert already shown is still brought up to date
+  until the train leaves, without a sound. If you have alerts on, check that the hours suit you: Settings › Train.
+
+- 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
+  22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
+  已经开着提醒的话，请到「设置 › 火车」看看这两段时间合不合适。
+
 ## 0.3.6
 
 - Expiry reminders: "Remind this many days ahead" now means what it says. With 3 days the first reminder comes three

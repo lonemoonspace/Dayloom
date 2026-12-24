@@ -76,6 +76,8 @@ import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.SwitchRow
+import io.github.lonemoonspace.dayloom.core.ui.TimeButton
+import io.github.lonemoonspace.dayloom.core.ui.TimeDialog
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
 
@@ -503,7 +505,7 @@ private fun NotificationsCard(morningBrief: Boolean, briefMinute: Int, onMorning
         if (morningBrief) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.brief_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                TimeButton(LocalTime.MIDNIGHT.plusMinutes(briefMinute.toLong()).format(rememberTimeFormatter())) { picking = true }
+                TimeButton(briefMinute) { picking = true }
             }
         }
         Text(

@@ -477,9 +477,15 @@
     <string name="transit_bus_channel">Bus disruptions</string>
     <string name="transit_channel_description">When the next departure on your commute is cancelled or heavily delayed</string>
     <string name="transit_notify_switch">Disruption alerts</string>
-    <string name="transit_notify_switch_summary">When the next departure, within 45 minutes, is cancelled or at least 5 minutes late; mornings to work, afternoons home, never 22:00–06:00</string>
+    <string name="transit_notify_switch_summary">In your hours to work and home, when the next departure within 45 minutes is cancelled or at least 5 minutes late; mornings to work, afternoons home</string>
     <string name="transit_notify_weekdays_switch">Weekdays only</string>
     <string name="transit_notify_weekdays_switch_summary">No disruption alerts on Saturdays and Sundays</string>
+    <string name="transit_notify_window_to_work">Way to work</string>
+    <string name="transit_notify_window_back_home">Way home</string>
+    <!-- Read out for the two time buttons of a row. / 一行里两个时间按钮的读屏文字。 -->
+    <string name="transit_notify_window_from">%1$s, from %2$s</string>
+    <string name="transit_notify_window_until">%1$s, until %2$s</string>
+    <string name="transit_notify_window_empty">No alerts here: the end must be later than the start</string>
     <string name="transit_notify_to_work">Disruption on your way to work</string>
     <string name="transit_notify_back_home">Disruption on your way home</string>
     <string name="transit_opposing_switch">Note crossing delays</string>

@@ -9,7 +9,9 @@ import io.github.lonemoonspace.dayloom.core.refresh.SourceId
 import io.github.lonemoonspace.dayloom.core.refresh.SourceResult
 import io.github.lonemoonspace.dayloom.feature.transit.domain.BoardDeparture
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteMode
+import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteRoute
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteTrips
+import io.github.lonemoonspace.dayloom.feature.transit.domain.DayWindow
 import io.github.lonemoonspace.dayloom.feature.transit.domain.DisruptionPolicy
 import io.github.lonemoonspace.dayloom.feature.transit.domain.DisruptionRule
 import io.github.lonemoonspace.dayloom.feature.transit.domain.FavouriteBoard
@@ -19,6 +21,7 @@ import io.github.lonemoonspace.dayloom.feature.transit.domain.TransferGainKind
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitBrief
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitLeg
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitPolicy
+import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitStop
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TripOption
 import java.time.Duration
 import java.time.Instant
@@ -87,14 +90,45 @@ class TransitPolicyTest {
     }
 
     @Test
-    fun `alerts only in the daytime and for trips leaving within 45 minutes`() {
-        assertTrue(TransitPolicy.isAlertable(option(leg(dep = now.plusMinutes(45))), now))
-        assertFalse(TransitPolicy.isAlertable(option(leg(dep = now.plusMinutes(46))), now))
-        assertFalse("already left", TransitPolicy.isAlertable(option(leg(dep = now.minusMinutes(1))), now))
-        val late = t(5, 22, 5)
-        assertFalse(TransitPolicy.isAlertable(option(leg(dep = late.plusMinutes(5))), late))
-        val early = t(5, 5, 50)
-        assertFalse(TransitPolicy.isAlertable(option(leg(dep = early.plusMinutes(5))), early))
+    fun `alerts only for trips leaving within 45 minutes`() {
+        val route = CommuteRoute(notify = true)
+        assertTrue(TransitPolicy.isAlertable(option(leg(dep = now.plusMinutes(45))), now, route))
+        assertFalse(TransitPolicy.isAlertable(option(leg(dep = now.plusMinutes(46))), now, route))
+        assertFalse("already left", TransitPolicy.isAlertable(option(leg(dep = now.minusMinutes(1))), now, route))
+        val midday = t(5, 11, 0)
+        assertFalse("outside the hours", TransitPolicy.isAlertable(option(leg(dep = midday.plusMinutes(5))), midday, route))
+    }
+
+    @Test
+    fun `alerts ring only in the hours to work and back home, the start included and the end not`() {
+        fun ringing(route: CommuteRoute, vararg times: ZonedDateTime) = times.map { TransitPolicy.isAlertTime(it, route) }
+        val usual = CommuteRoute()
+        assertEquals(listOf(false, true, true, false), ringing(usual, t(5, 5, 59), t(5, 6), t(5, 8, 59), t(5, 9)))
+        assertEquals(listOf(false, false, true, true, false), ringing(usual, t(5, 12), t(5, 14, 59), t(5, 15), t(5, 17, 59), t(5, 18)))
+
+        val early = usual.copy(notifyToWork = DayWindow(4 * 60 + 30, 5 * 60 + 15))
+        assertEquals(listOf(true, false, true), ringing(early, t(5, 4, 30), t(5, 7), t(5, 16)))
+        // Ending when it starts, or before, leaves that way out; the other one is not affected.
+        // 结束等于或早于开始，就是不要这一程；另一程不受影响。
+        for (none in listOf(DayWindow(6 * 60, 6 * 60), DayWindow(9 * 60, 6 * 60))) {
+            assertTrue(none.isEmpty)
+            assertEquals(listOf(false, false, false, true), ringing(usual.copy(notifyToWork = none), t(5, 6), t(5, 7), t(5, 10), t(5, 16)))
+        }
+    }
+
+    @Test
+    fun `alerts skip the weekend unless told not to`() {
+        val saturday = t(10, 7, 30)
+        assertFalse(TransitPolicy.isAlertTime(saturday, CommuteRoute()))
+        assertTrue(TransitPolicy.isAlertTime(saturday, CommuteRoute(notifyWeekdaysOnly = false)))
+        assertFalse(TransitPolicy.isAlertTime(t(10, 10), CommuteRoute(notifyWeekdaysOnly = false)))
+    }
+
+    @Test
+    fun `changing an alert setting leaves the trips alone`() {
+        val route = CommuteRoute(TransitStop("stop:1", "Stop A"), TransitStop("stop:2", "Stop B"), options = 4, opposingHint = true)
+        val changed = route.copy(notify = true, notifyWeekdaysOnly = false, notifyToWork = DayWindow(1, 2), notifyBackHome = DayWindow(3, 4))
+        assertEquals(route, changed.withoutAlerts())
     }
 
     @Test
@@ -408,26 +442,17 @@ class TransitPolicyTest {
     }
 
     @Test
-    fun `the rule only acts on a fresh snapshot of a trip leaving soon in the daytime and sends structured text`() = runTest {
+    fun `the rule only acts on a fresh snapshot of a trip leaving soon in the hours set and sends structured text`() = runTest {
         val id = SourceId("transit.train")
         val fresh = RefreshReport(mapOf(id to SourceResult.Success(Instant.EPOCH)), Instant.EPOCH)
         val failed = RefreshReport(mapOf(id to SourceResult.Failed(io.github.lonemoonspace.dayloom.core.error.AppError.Offline())), Instant.EPOCH)
         var trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", delay = 12))))
-        var weekdaysOnly = false
-        val rule = DisruptionRule(
-            name = "train_disruption",
-            enabled = { true },
-            weekdaysOnly = { weekdaysOnly },
-            refreshed = { it.succeeded(id) },
-            trips = { trips },
-            channelId = "transit.disruption",
-            deepLink = "dayloom://transit",
-            notificationId = 2_000,
-        )
+        val rule = rule(id) { trips }
         assertEquals("kept", rule.evaluate(RuleInput(failed, now), "kept").newState)
 
         val decision = rule.evaluate(RuleInput(fresh, now), null)
         val notification = decision.notifications.single()
+        assertFalse("rings", notification.alertOnce)
         assertEquals(UiText.Res(R.string.transit_notify_to_work), notification.title)
         assertEquals(UiText.Plural(R.plurals.transit_notify_delayed, 12, listOf("R1", UiText.Time(LocalTime.of(7, 40)), 12)), notification.body)
         assertTrue(rule.evaluate(RuleInput(fresh, now), decision.newState).notifications.isEmpty())
@@ -438,26 +463,24 @@ class TransitPolicyTest {
         val worse = rule.evaluate(RuleInput(fresh, now), decision.newState)
         assertEquals(UiText.Res(R.string.transit_notify_cancelled, listOf("B2", UiText.Time(LocalTime.of(8, 15)))), worse.notifications.single().body)
 
-        // Further ahead than 45 minutes, or at night, nothing is said; once it comes close it is told once.
-        // 超过 45 分钟之后的班次或夜里都不提醒；临近时提醒一次。
+        // Further ahead than 45 minutes, or outside the hours set, nothing is said; once it comes close it is told once.
+        // 超过 45 分钟之后的班次、或在设定的时段之外都不提醒；临近时提醒一次。
         trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R5", dep = now.plusMinutes(50), cancelled = true))))
         val early = rule.evaluate(RuleInput(fresh, now), null)
         assertTrue(early.notifications.isEmpty())
         assertEquals(1, rule.evaluate(RuleInput(fresh, now.plusMinutes(10)), early.newState).notifications.size)
-        val night = t(5, 22, 30)
-        trips = CommuteTrips(CommuteMode.INBOUND, inbound = listOf(option(leg(line = "R5", dep = night.plusMinutes(10), cancelled = true))))
-        assertTrue(rule.evaluate(RuleInput(fresh, night), null).notifications.isEmpty())
+        val midday = t(5, 13, 0)
+        trips = CommuteTrips(CommuteMode.INBOUND, inbound = listOf(option(leg(line = "R5", dep = midday.plusMinutes(10), cancelled = true))))
+        assertTrue(rule.evaluate(RuleInput(fresh, midday), null).notifications.isEmpty())
 
         // With "weekdays only" a Saturday trip says nothing; the same trip on Monday does.
         // 打开「仅工作日」后周六的班次不提醒；同样的班次在周一会提醒。
-        weekdaysOnly = true
         val saturday = now.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SATURDAY))
         val monday = saturday.plusDays(2)
         trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", dep = saturday.plusMinutes(10), cancelled = true))))
         assertTrue(rule.evaluate(RuleInput(fresh, saturday), null).notifications.isEmpty())
         trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", dep = monday.plusMinutes(10), cancelled = true))))
         assertEquals(1, rule.evaluate(RuleInput(fresh, monday), null).notifications.size)
-        weekdaysOnly = false
 
         // Once the delay is over, the alert about it is taken down; with nothing told, nothing is.
         // 延误结束后撤下关于它的通知；没提醒过的就什么都不撤。
@@ -474,16 +497,7 @@ class TransitPolicyTest {
         val fresh = RefreshReport(mapOf(id to SourceResult.Success(Instant.EPOCH)), Instant.EPOCH)
         val failed = RefreshReport(mapOf(id to SourceResult.Failed(io.github.lonemoonspace.dayloom.core.error.AppError.Offline())), Instant.EPOCH)
         var trips = CommuteTrips(CommuteMode.OUTBOUND)
-        val rule = DisruptionRule(
-            name = "train_disruption",
-            enabled = { true },
-            weekdaysOnly = { false },
-            refreshed = { it.succeeded(id) },
-            trips = { trips },
-            channelId = "transit.disruption",
-            deepLink = "dayloom://transit",
-            notificationId = 2_000,
-        )
+        val rule = rule(id) { trips }
 
         // Leaves 07:52 instead of 07:40; the next train is more than 45 minutes after it.
         // 计划 07:40、实际 07:52 发车；下一班在它 45 分钟之后。
@@ -502,16 +516,59 @@ class TransitPolicyTest {
         // With nothing told there is nothing to take down. / 没提醒过就没什么可撤。
         assertTrue(rule.evaluate(RuleInput(fresh, gone), null).cancel.isEmpty())
 
-        // Night falls while a late train is still ahead: the alert stays until it has left.
-        // 入夜时那班晚点的车还没开：通知保留，直到它开走。
-        val evening = option(leg(line = "R1", dep = t(5, 21, 55), delay = 12))
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(evening, option(leg(line = "R1", dep = t(5, 22, 40)))))
-        val toldEvening = rule.evaluate(RuleInput(fresh, t(5, 21, 50)), null).newState!!
-        val stillAhead = rule.evaluate(RuleInput(fresh, t(5, 22, 2)), toldEvening)
+        // The hours set end while a late train is still ahead: the alert stays until it has left.
+        // 设定的时段结束时那班晚点的车还没开：通知保留，直到它开走。
+        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", dep = t(5, 8, 55), delay = 12)), option(leg(line = "R1", dep = t(5, 9, 40)))))
+        val toldLate = rule.evaluate(RuleInput(fresh, t(5, 8, 50)), null).newState!!
+        val stillAhead = rule.evaluate(RuleInput(fresh, t(5, 9, 2)), toldLate)
         assertTrue(stillAhead.cancel.isEmpty())
-        assertEquals(toldEvening, stillAhead.newState)
-        assertEquals(listOf(2_000), rule.evaluate(RuleInput(fresh, t(5, 22, 15)), toldEvening).cancel)
+        assertTrue(stillAhead.notifications.isEmpty())
+        assertEquals(toldLate, stillAhead.newState)
+        assertEquals(listOf(2_000), rule.evaluate(RuleInput(fresh, t(5, 9, 15)), toldLate).cancel)
     }
+
+    @Test
+    fun `a train told about is followed until it leaves, without ringing outside the hours set`() = runTest {
+        val id = SourceId("transit.train")
+        val fresh = RefreshReport(mapOf(id to SourceResult.Success(Instant.EPOCH)), Instant.EPOCH)
+        fun train(delay: Long = 0, cancelled: Boolean = false) = option(leg(line = "R1", dep = t(5, 9, 20), delay = delay, cancelled = cancelled))
+        var trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(train(delay = 6)))
+        val rule = rule(id) { trips }
+        val told = rule.evaluate(RuleInput(fresh, t(5, 8, 50)), null).newState!!
+
+        // Cancelled after the hours end: taking the alert down would read as "all is well again".
+        // 时段结束后被取消：这时撤下通知，看着就像「已经没事了」。
+        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(train(cancelled = true)))
+        val cancelled = rule.evaluate(RuleInput(fresh, t(5, 9, 5)), told)
+        val update = cancelled.notifications.single()
+        assertEquals(UiText.Res(R.string.transit_notify_cancelled, listOf("R1", UiText.Time(LocalTime.of(9, 20)))), update.body)
+        assertTrue("only the shown alert is updated", update.alertOnce)
+        assertTrue(cancelled.cancel.isEmpty())
+        assertTrue("and once", rule.evaluate(RuleInput(fresh, t(5, 9, 10)), cancelled.newState).notifications.isEmpty())
+        // Another train is not told about any more. / 别的车不再提醒。
+        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", dep = t(5, 9, 40), cancelled = true))))
+        val other = rule.evaluate(RuleInput(fresh, t(5, 9, 25)), cancelled.newState)
+        assertTrue(other.notifications.isEmpty())
+        assertEquals(listOf(2_000), other.cancel)
+        // On time after all: withdrawn. / 又恢复准点：撤下。
+        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(train()))
+        assertEquals(listOf(2_000), rule.evaluate(RuleInput(fresh, t(5, 9, 5)), told).cancel)
+
+        // Inside the hours a delay that grows past 45 minutes from now still rings. / 时段之内，延误大到 45 分钟以后才开也照样响。
+        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(train(delay = 40)))
+        assertFalse(rule.evaluate(RuleInput(fresh, t(5, 8, 55)), told).notifications.single().alertOnce)
+    }
+
+    /** Rings at the usual hours, on weekdays. / 在平常的时段、只在工作日响铃。 */
+    private fun rule(id: SourceId, trips: () -> CommuteTrips) = DisruptionRule(
+        name = "train_disruption",
+        route = { CommuteRoute(notify = true) },
+        refreshed = { it.succeeded(id) },
+        trips = { trips() },
+        channelId = "transit.disruption",
+        deepLink = "dayloom://transit",
+        notificationId = 2_000,
+    )
 
     // Morning brief / 早间简报
 

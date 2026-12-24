@@ -142,7 +142,7 @@ private class CommuteInstance(private val ctx: ModuleContext, private val kind: 
         store = ctx.snapshots(ctx.sourceId("commute"), CommuteTrips.serializer()),
         clock = ctx.clock,
         kind = kind,
-        route = route.map { it.copy(notify = false, notifyWeekdaysOnly = true) }.distinctUntilChanged(),
+        route = route.map { it.withoutAlerts() }.distinctUntilChanged(),
         // Re-evaluated every minute, emits only when the direction changes (noon, midnight or a manual flip), which then
         // triggers a refresh.
         // 每分钟重新判断，只在方向变化时发出（中午、午夜或手动掉头），随后触发一次刷新。
@@ -175,9 +175,10 @@ private class CommuteInstance(private val ctx: ModuleContext, private val kind: 
 
     override val settingsSections = listOf(
         SettingsSection {
+            val saved by route.collectAsStateWithLifecycle(initialValue = CommuteRoute())
             RouteSettingsSection(
                 kind = kind,
-                saved = route,
+                route = saved,
                 provider = provider,
                 outsideNorway = homeOutsideNorway(ctx),
                 channelId = ctx.channelId(channel.name),
@@ -194,8 +195,7 @@ private class CommuteInstance(private val ctx: ModuleContext, private val kind: 
     override val notificationRules = listOf(
         DisruptionRule(
             name = "disruption",
-            enabled = { store.get().route.notify },
-            weekdaysOnly = { store.get().route.notifyWeekdaysOnly },
+            route = { store.get().route },
             refreshed = { report -> report.succeeded(source.id) },
             trips = { source.current()?.value },
             channelId = ctx.channelId(channel.name),

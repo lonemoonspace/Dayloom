@@ -18,7 +18,7 @@ object RoutinePolicy {
     /** From this hour on the cards look homewards. / 从这个钟点起卡片改看回家方向。 */
     const val SWITCH_HOUR = 12
 
-    /** No commute alerts from this hour... / 从这个钟点起不发通勤提醒…… */
+    /** Night begins: sources that change quickly refresh less often from this hour... / 夜里开始：变化快的来源从这个钟点起刷新得少一些…… */
     const val QUIET_FROM_HOUR = 22
 
     /** ...until this one. / ……直到这个钟点。 */
@@ -49,9 +49,6 @@ object RoutinePolicy {
     fun toggleFlip(now: ZonedDateTime, flippedAtMillis: Long): Long =
         if (isFlipped(now, flippedAtMillis)) 0 else now.toInstant().toEpochMilli()
 
-    /**
-     * Daytime: sources that change quickly refresh more often, and commute alerts may go out.
-     * 白天：变化快的来源刷新得更勤，通勤提醒也可以发出。
-     */
+    /** Daytime: sources that change quickly refresh more often. / 白天：变化快的来源刷新得更勤。 */
     fun isDaytime(now: ZonedDateTime): Boolean = now.hour in QUIET_UNTIL_HOUR until QUIET_FROM_HOUR
 }

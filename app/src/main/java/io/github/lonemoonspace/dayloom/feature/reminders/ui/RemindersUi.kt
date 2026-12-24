@@ -18,9 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -31,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +43,7 @@ import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.STATUS_CHIP_PADDING
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
+import io.github.lonemoonspace.dayloom.core.ui.TimeDialog
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
@@ -272,25 +270,14 @@ private fun ItemDialog(
                 dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.common_cancel)) } },
             ) { DatePicker(state) }
         }
-        TIME -> {
-            val current = LocalTime.parse(time)
-            val state = rememberTimePickerState(
-                initialHour = current.hour,
-                initialMinute = current.minute,
-                is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current),
-            )
-            AlertDialog(
-                onDismissRequest = { picking = null },
-                text = { TimePicker(state) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        time = LocalTime.of(state.hour, state.minute).toString()
-                        picking = null
-                    }) { Text(stringResource(R.string.common_save)) }
-                },
-                dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.common_cancel)) } },
-            )
-        }
+        TIME -> TimeDialog(
+            initialMinute = LocalTime.parse(time).toSecondOfDay() / 60,
+            onDismiss = { picking = null },
+            onConfirm = { minute ->
+                time = LocalTime.of(minute / 60, minute % 60).toString()
+                picking = null
+            },
+        )
     }
 }
 

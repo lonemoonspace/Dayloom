@@ -1,5 +1,6 @@
 package io.github.lonemoonspace.dayloom.feature.transit.domain
 
+import java.time.LocalTime
 import kotlinx.serialization.Serializable
 
 /**
@@ -18,6 +19,18 @@ data class TransitStop(val id: String = "", val name: String = "", val locality:
  */
 enum class CommuteKind { TRAIN, BUS }
 
+/**
+ * A stretch of the day in minutes after midnight, [from] included and [until] not. One that does not end after it starts is
+ * empty: that is how the alerts for one way of the commute are left out.
+ * 一天里的一段时间，以零点后的分钟数计，含 [from]、不含 [until]。结束不晚于开始就是空的：不想要某一程的提醒时就这样设。
+ */
+@Serializable
+data class DayWindow(val from: Int = 0, val until: Int = 0) {
+    val isEmpty: Boolean get() = until <= from
+
+    operator fun contains(time: LocalTime): Boolean = time.toSecondOfDay() / 60 in from until until
+}
+
 /** One commute route: two stops and how many options to show. / 一条通勤路线：两个站点与显示几个方案。 */
 @Serializable
 data class CommuteRoute(
@@ -29,6 +42,14 @@ data class CommuteRoute(
     /** Alerts skip Saturday and Sunday, when most people do not commute. / 周六周日不提醒，多数人这两天不通勤。 */
     val notifyWeekdaysOnly: Boolean = true,
     /**
+     * Alerts come only in this stretch of the day and in [notifyBackHome], for whichever way the card looks then. The usual
+     * commuting hours to start with: all day long, most alerts were about trains nobody was going to take.
+     * 只在这段时间和 [notifyBackHome] 里提醒，说的是卡片当时看的那个方向。默认是常见的上下班时间：全天都提醒的话，说的多半是
+     * 没人要坐的车。
+     */
+    val notifyToWork: DayWindow = DayWindow(from = 6 * 60, until = 9 * 60),
+    val notifyBackHome: DayWindow = DayWindow(from = 15 * 60, until = 18 * 60),
+    /**
      * Train only, opt-in: name the late opposing train the first train waits, or may have to wait, for at a crossing
      * ([OpposingPolicy]).
      * 仅火车、需用户打开：第一班车在等、或可能要等晚点的对向车会车时，写出那班对向车（[OpposingPolicy]）。
@@ -36,6 +57,9 @@ data class CommuteRoute(
     val opposingHint: Boolean = false,
 ) {
     val isSet: Boolean get() = origin.isSet && destination.isSet
+
+    /** What the trips depend on. Alert settings are left out, so changing those fetches nothing. / 行程取决于哪些设置。不含提醒设置，改它们就不会重新抓取。 */
+    fun withoutAlerts(): CommuteRoute = CommuteRoute(origin, destination, options, opposingHint = opposingHint)
 }
 
 /**

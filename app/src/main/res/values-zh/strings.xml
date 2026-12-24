@@ -456,9 +456,15 @@
     <string name="transit_bus_channel">公交异常</string>
     <string name="transit_channel_description">通勤的下一班被取消或严重延误时</string>
     <string name="transit_notify_switch">异常提醒</string>
-    <string name="transit_notify_switch_summary">45 分钟内的下一班被取消或晚点 5 分钟以上时提醒；上午看去程，下午看返程，22:00–06:00 不提醒</string>
+    <string name="transit_notify_switch_summary">在上班和回家时段里，45 分钟内的下一班被取消或晚点 5 分钟以上时提醒；上午看去程，下午看返程</string>
     <string name="transit_notify_weekdays_switch">仅工作日提醒</string>
     <string name="transit_notify_weekdays_switch_summary">周六、周日不发异常提醒</string>
+    <string name="transit_notify_window_to_work">上班时段</string>
+    <string name="transit_notify_window_back_home">回家时段</string>
+    <!-- Read out for the two time buttons of a row. / 一行里两个时间按钮的读屏文字。 -->
+    <string name="transit_notify_window_from">%1$s，从 %2$s 开始</string>
+    <string name="transit_notify_window_until">%1$s，到 %2$s 结束</string>
+    <string name="transit_notify_window_empty">这一段不会提醒：结束要晚于开始</string>
     <string name="transit_notify_to_work">上班路上有异常</string>
     <string name="transit_notify_back_home">回家路上有异常</string>
     <string name="transit_opposing_switch">注明会车晚点</string>

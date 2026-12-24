@@ -1,5 +1,6 @@
 package io.github.lonemoonspace.dayloom.app
 
+import android.Manifest
 import android.app.Application
 import android.provider.Settings
 import androidx.compose.foundation.background
@@ -31,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.lonemoonspace.dayloom.R
+import io.github.lonemoonspace.dayloom.app.settings.ModuleSettingsScreen
 import io.github.lonemoonspace.dayloom.app.settings.ModuleStatus
 import io.github.lonemoonspace.dayloom.app.settings.ModuleToggle
 import io.github.lonemoonspace.dayloom.app.settings.SettingsPage
@@ -47,6 +49,7 @@ import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.i18n.uiText
 import io.github.lonemoonspace.dayloom.core.location.Place
+import io.github.lonemoonspace.dayloom.core.module.SettingsSection
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
 import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
 import io.github.lonemoonspace.dayloom.core.storage.StoredItem
@@ -96,12 +99,15 @@ import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteKind
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteMode
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteRoute
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteTrips
+import io.github.lonemoonspace.dayloom.feature.transit.domain.DayWindow
 import io.github.lonemoonspace.dayloom.feature.transit.domain.FavouriteBoard
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitLeg
+import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitProvider
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitStop
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TripOption
 import io.github.lonemoonspace.dayloom.feature.transit.ui.BoardsCard
 import io.github.lonemoonspace.dayloom.feature.transit.ui.CommuteCard
+import io.github.lonemoonspace.dayloom.feature.transit.ui.RouteSettingsSection
 import io.github.lonemoonspace.dayloom.feature.weather.domain.Forecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.ui.WeatherCard
@@ -116,6 +122,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -618,6 +625,34 @@ class CardScreenshotTest {
         )
         shots("settings-list", margin = false) {
             SettingsScreen(state, listOf(Place(Place.HOME), Place(Place.WORK)), onOpenPage = {}, onOpenModule = {}, onModuleEnabled = { _, _ -> })
+        }
+    }
+
+    /**
+     * The train's settings with its alerts on: the two stretches of the day they may come in, one of them left out.
+     * 火车的设置页，异常提醒已打开：两个提醒时段，其中一个设成不提醒。
+     */
+    @Test
+    @Config(qualifiers = "w384dp-h800dp-xhdpi")
+    fun `train settings page`() {
+        val application = RuntimeEnvironment.getApplication()
+        Shadows.shadowOf(application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val provider = object : TransitProvider {
+            override suspend fun searchStops(query: String) = emptyList<TransitStop>()
+            override suspend fun planTrips(from: TransitStop, to: TransitStop, at: ZonedDateTime, count: Int, kind: CommuteKind) = emptyList<TripOption>()
+            override suspend fun departures(stopIds: List<String>, at: ZonedDateTime) = emptyMap<String, List<BoardDeparture>>()
+        }
+        fun page(route: CommuteRoute) = ModuleToggle(
+            TrainModule,
+            enabled = true,
+            sections = listOf(
+                SettingsSection { RouteSettingsSection(CommuteKind.TRAIN, route, provider, outsideNorway = false, channelId = "train.disruption") {} },
+            ),
+        )
+        val alerting = route.copy(notify = true)
+        shots("settings-train", variants = listOf("en", "zh"), margin = false) { ModuleSettingsScreen(page(alerting), onToggle = { _, _ -> }) }
+        shots("settings-train-one-way", variants = listOf("zh"), margin = false) {
+            ModuleSettingsScreen(page(alerting.copy(notifyBackHome = DayWindow(from = 15 * 60, until = 15 * 60))), onToggle = { _, _ -> })
         }
     }
 

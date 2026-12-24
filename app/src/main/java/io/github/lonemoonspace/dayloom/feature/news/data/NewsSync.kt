@@ -17,6 +17,7 @@ import io.github.lonemoonspace.dayloom.feature.news.domain.Feed
 import io.github.lonemoonspace.dayloom.feature.news.domain.FeedPolicy
 import io.github.lonemoonspace.dayloom.feature.news.domain.NewsSourceKind
 import io.github.lonemoonspace.dayloom.feature.news.domain.NewsSyncPolicy
+import io.github.lonemoonspace.dayloom.feature.news.domain.PushPlan
 import io.github.lonemoonspace.dayloom.feature.news.domain.SyncSummary
 import java.time.Duration
 import java.time.ZonedDateTime
@@ -61,31 +62,56 @@ class NewsSync(
             NewsSyncPolicy.pushPlan(store.pending(), unread, starred)
         }
         // A failed push keeps the changes pending for the next sync; the download still lands. / 推送失败时修改保留待发送，下载的内容照样写入。
-        val pushed = try {
-            api.setStatus(baseUrl, token, plan.markRead, read = true)
-            api.setStatus(baseUrl, token, plan.markUnread, read = false)
-            plan.toggleStar.forEach { api.toggleStar(baseUrl, token, it) }
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            false
-        }
+        val unsent = push(baseUrl, token, plan)
         lock.withLock {
             if (!owns(baseUrl)) return store.summary()
             val result = NewsSyncPolicy.merge(
                 local = store.all(),
                 unread = unread,
                 starred = starred,
-                sentRead = if (pushed) plan.sentRead else emptyMap(),
-                sentStarred = if (pushed) plan.sentStarred else emptyMap(),
+                sentRead = if (unsent.read) emptyMap() else plan.sentRead,
+                sentStarred = plan.sentStarred - unsent.stars,
                 nowMillis = nowMillis,
             )
             store.apply(result)
             sentSinceSync.clear()
         }
         fetchFullTexts(baseUrl, token, nowMillis)
-        return lock.withLock { store.summary() }.copy(pushRejected = !pushed)
+        return lock.withLock { store.summary() }.copy(pushRejected = unsent.read || unsent.stars.isNotEmpty())
+    }
+
+    /** What a push did not get to the server: the read states, and the stars of these articles. / 一次推送没能送到服务器的东西：已读状态，以及这些文章的收藏。 */
+    private class Unsent(val read: Boolean, val stars: Set<Long>)
+
+    /**
+     * Sends [plan]. The stars go one by one and each stands for itself: a refused one does not hold up those after it, and one
+     * whose article is gone from the server is let go, or it would be refused with every sync from then on.
+     * 发送 [plan]。收藏一个一个发，各算各的：被拒绝的不耽误后面的；文章在服务器上已经没有了的就放下，否则从此每次同步都会被拒绝。
+     */
+    private suspend fun push(baseUrl: String, token: String, plan: PushPlan): Unsent {
+        val stars = plan.toggleStar.toMutableSet()
+        try {
+            api.setStatus(baseUrl, token, plan.markRead, read = true)
+            api.setStatus(baseUrl, token, plan.markUnread, read = false)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return Unsent(read = true, stars)
+        }
+        for (id in plan.toggleStar) {
+            try {
+                api.toggleStar(baseUrl, token, id)
+                stars -= id
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: AppError.Http) {
+                // This one waits for the next sync. / 这一个等下次同步。
+            } catch (_: Exception) {
+                // No answer at all: the others would only time out one after another. / 完全没有应答：剩下的也只会一个接一个地超时。
+                break
+            }
+        }
+        return Unsent(read = false, stars)
     }
 
     /**

@@ -49,12 +49,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
+import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.LocalBarInsets
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
+import io.github.lonemoonspace.dayloom.core.ui.momentText
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
-import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.CARD_BORDER_WIDTH
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
@@ -325,7 +326,7 @@ private fun LeagueHeader(competition: String, matchday: Int?, fetchedAt: Long?, 
         competition.takeIf { it.isNotBlank() },
         stage,
         matchday?.let { stringResource(R.string.football_matchday, it) },
-        fetchedAt?.let { stringResource(R.string.football_updated_at, Instant.ofEpochMilli(it).atZone(now.zone).format(rememberTimeFormatter())) },
+        fetchedAt?.let { stringResource(R.string.football_updated_at, momentText(it, now)) },
     )
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
         Text(
@@ -464,7 +465,8 @@ private fun NextMatchHero(match: Match, teamId: Int, now: ZonedDateTime, crests:
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // From the top, so the crests stay level when only one of the names takes two lines. / 从顶端对齐，只有一边队名占两行时队徽也一样高。
+            Row(verticalAlignment = Alignment.Top) {
                 HeroTeam(match.home, ours = match.home.id == teamId, crests, Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 8.dp)) {
                     val started = match.status.isLive || match.status.isFinished

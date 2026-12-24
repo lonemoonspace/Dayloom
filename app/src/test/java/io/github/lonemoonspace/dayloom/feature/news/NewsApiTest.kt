@@ -393,6 +393,39 @@ class NewsApiTest {
         assertEquals(true, store.rows.value.getValue(1).pendingRead)
     }
 
+    /** The answers to the stars of articles 1, 2 and 3, in that order; what stays pending and whether that is reported. / 依次对文章 1、2、3 的收藏应答；哪些仍待发送，以及是否报告。 */
+    private suspend fun pushStars(vararg answers: MockResponse): Pair<Set<Long>, Boolean> {
+        val store = MemoryStore()
+        val sync = NewsSync(store, MinifluxApi(OkHttpClient()), MemoryOwner())
+        server.enqueue(MockResponse().setBody(entries(1, 2, 3)))
+        server.enqueue(MockResponse().setBody(entries()))
+        sync.sync(base, "tok", nowMillis = 0)
+        for (id in 1L..3L) sync.markStarred(id, true)
+        server.enqueue(MockResponse().setBody(entries(1, 3)))
+        server.enqueue(MockResponse().setBody(entries()))
+        answers.forEach { server.enqueue(it) }
+        val summary = sync.sync(base, "tok", nowMillis = 10)
+        return store.pending().mapTo(HashSet()) { it.id } to summary.pushRejected
+    }
+
+    @Test
+    fun `a star whose article is gone from the server is let go, a refused one waits, and neither holds up the next`() = runTest {
+        val done = MockResponse().setResponseCode(204)
+        val gone = MockResponse().setResponseCode(404).setBody("""{"error_message":"Resource Not Found"}""")
+        assertEquals(emptySet<Long>() to false, pushStars(done, gone, done))
+        val goneBefore = MockResponse().setResponseCode(500).setBody("""{"error_message":"store: nothing has been updated"}""")
+        assertEquals("as older servers put it", emptySet<Long>() to false, pushStars(done, goneBefore, done))
+        assertEquals(setOf(2L) to true, pushStars(done, MockResponse().setResponseCode(500), done))
+        val stars = generateSequence { server.takeRequest(0, TimeUnit.SECONDS) }.map { it.path!! }.filter { it.endsWith("/bookmark") }
+        assertEquals("every star went out in every round", 9, stars.count())
+    }
+
+    @Test
+    fun `without an answer to a star the ones after it are not tried`() = runTest {
+        val lost = MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST)
+        assertEquals(setOf(1L, 2L, 3L) to true, pushStars(lost))
+    }
+
     @Test
     fun `overlong texts are cut as they arrive, both from a list and as a full text`() = runTest {
         val huge = "x".repeat(2 * NewsSyncPolicy.MAX_HTML_CHARS)

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -37,6 +36,7 @@ import io.github.lonemoonspace.dayloom.core.refresh.Trigger
 import io.github.lonemoonspace.dayloom.core.secret.SecretState
 import io.github.lonemoonspace.dayloom.core.time.minuteTicks
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.updatedAgo
@@ -60,7 +60,6 @@ import io.github.lonemoonspace.dayloom.feature.football.ui.CrestLoader
 import io.github.lonemoonspace.dayloom.feature.football.ui.FootballSettingsSection
 import io.github.lonemoonspace.dayloom.feature.football.ui.FootballTab
 import io.github.lonemoonspace.dayloom.feature.football.ui.FootballTabData
-import io.github.lonemoonspace.dayloom.feature.football.ui.Hint
 import io.github.lonemoonspace.dayloom.feature.football.ui.Scoreboard
 import io.github.lonemoonspace.dayloom.feature.football.ui.competitionLabel
 import kotlinx.coroutines.CancellationException
@@ -283,7 +282,7 @@ private class FootballInstance(private val ctx: ModuleContext) : ModuleInstance 
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp).plusBars(top = true),
             ) {
-                item { InfoCard(title = stringResource(R.string.football_title), icon = R.drawable.ic_football) { Hint(stringResource(R.string.football_tab_setup)) } }
+                item { InfoCard(title = stringResource(R.string.football_title), icon = R.drawable.ic_football) { SetupHint(stringResource(R.string.football_tab_setup)) } }
             }
             return
         }

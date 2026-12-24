@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
-import io.github.lonemoonspace.dayloom.core.ui.currentLocale
+import io.github.lonemoonspace.dayloom.core.ui.preferredLocale
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
@@ -350,14 +350,14 @@ private fun addFeedMessage(result: AddFeedResult?): String? = when (result) {
 }
 
 /**
- * The suggested feeds by language, the app's own first. Nothing is ticked to begin with; feeds already followed show as
+ * The suggested feeds by language, the user's own first. Nothing is ticked to begin with; feeds already followed show as
  * ticked and cannot be unticked here.
- * 按语言分组的推荐源，App 当前语言的那组在最前。一开始都不勾选；已经订阅的显示为已勾选，在这里不能取消。
+ * 按语言分组的推荐源，用户首选语言的那组在最前。一开始都不勾选；已经订阅的显示为已勾选，在这里不能取消。
  */
 @Composable
 private fun StarterDialog(followed: Set<String>, onDismiss: () -> Unit, onAdd: (List<Feed>) -> Unit) {
     val picked = remember { mutableStateListOf<String>() }
-    val groups = StarterFeeds.grouped(currentLocale().language)
+    val groups = StarterFeeds.grouped(preferredLocale().language)
     val full = followed.size + picked.size >= FeedPolicy.MAX_FEEDS
     AlertDialog(
         onDismissRequest = onDismiss,

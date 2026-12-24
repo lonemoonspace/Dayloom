@@ -19,7 +19,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,15 +49,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
-import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
+import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.SetupPage
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
-import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
-import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.blanket.domain.BlanketPolicy
 import io.github.lonemoonspace.dayloom.feature.blanket.domain.BlanketStats
 import io.github.lonemoonspace.dayloom.feature.blanket.domain.YearTemps
@@ -118,7 +117,7 @@ internal fun BlanketCard(
         modifier = Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen),
     ) {
         if (temps == null || stats == null) {
-            if (error == null) SkeletonLines() else Text(error.userMessage().asString(), color = MaterialTheme.statusColors.red, style = MaterialTheme.typography.bodySmall)
+            if (error == null) SkeletonLines() else ErrorLine(error, SetupPage.PLACES)
             return@InfoCard
         }
         Spacer(Modifier.height(2.dp))
@@ -170,7 +169,7 @@ internal fun BlanketYear(snapshot: Snapshot<YearTemps>?, error: AppError?, place
     )
     Spacer(Modifier.height(12.dp))
     if (temps == null || stats == null) {
-        if (error == null) SkeletonLines(lines = 4) else Text(error.userMessage().asString(), color = MaterialTheme.statusColors.red, style = MaterialTheme.typography.bodySmall)
+        if (error == null) SkeletonLines(lines = 4) else ErrorLine(error, SetupPage.PLACES)
         return
     }
     var selected by rememberSaveable(temps.year) { mutableStateOf<String?>(null) }
@@ -393,5 +392,5 @@ internal fun BlanketSettingsSection(onOpen: () -> Unit) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    TextButton(onClick = onOpen) { Text(stringResource(R.string.blanket_open)) }
+    FlushTextButton(onClick = onOpen) { Text(stringResource(R.string.blanket_open)) }
 }

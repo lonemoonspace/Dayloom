@@ -11,7 +11,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +31,7 @@ import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.secret.SecretField
 import io.github.lonemoonspace.dayloom.core.secret.SecretState
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.SecretInput
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
@@ -80,7 +80,7 @@ internal fun NewsSettingsSection(
         label = { Text(stringResource(R.string.news_llm_model)) },
         modifier = Modifier.fillMaxWidth(),
     )
-    TextButton(onClick = { update { it.copy(llmModel = model.trim()) } }, enabled = model.trim() != saved.llmModel) {
+    FlushTextButton(onClick = { update { it.copy(llmModel = model.trim()) } }, enabled = model.trim() != saved.llmModel) {
         Text(stringResource(R.string.common_save))
     }
     SecretInput(stringResource(R.string.news_llm_key), llmKey, saveLlmKey)
@@ -140,7 +140,7 @@ private fun ServerForm(savedUrl: String, token: SecretState, connect: suspend (u
         modifier = Modifier.fillMaxWidth(),
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { visible = !visible }) {
+        FlushTextButton(onClick = { visible = !visible }) {
             Text(stringResource(if (visible) R.string.secret_hide else R.string.secret_show))
         }
         Spacer(Modifier.weight(1f))
@@ -197,7 +197,7 @@ private fun UrlField(label: String, saved: String, onSave: (String) -> Unit) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
         modifier = Modifier.fillMaxWidth(),
     )
-    TextButton(onClick = { onSave(normalized.orEmpty()) }, enabled = !invalid && normalized.orEmpty() != saved) {
+    FlushTextButton(onClick = { onSave(normalized.orEmpty()) }, enabled = !invalid && normalized.orEmpty() != saved) {
         Text(stringResource(R.string.common_save))
     }
 }

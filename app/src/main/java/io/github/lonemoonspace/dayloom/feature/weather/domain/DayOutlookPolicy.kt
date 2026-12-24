@@ -15,8 +15,12 @@ enum class OutlookDay { TODAY, TOMORROW }
  */
 enum class WeatherTip { THUNDER, HEAVY_RAIN, HEAVY_SNOW, UMBRELLA, SNOW, SLIPPERY, STRONG_WIND, HEAT, SUNSCREEN, LAYERS, PLEASANT }
 
-/** A stretch of hours with rain worth an umbrella; [end] is exclusive. / 一段需要带伞的降雨时段；[end] 不含。 */
-data class RainSpell(val start: ZonedDateTime, val end: ZonedDateTime)
+/**
+ * A stretch of hours with precipitation worth knowing about; [end] is exclusive. [kind] is what falls in every hour of it,
+ * [PrecipKind.MIXED] when that changes on the way.
+ * 一段值得一提的降水时段；[end] 不含。[kind] 是这段时间里下的东西，中途有变化时为 [PrecipKind.MIXED]。
+ */
+data class WetSpell(val start: ZonedDateTime, val end: ZonedDateTime, val kind: PrecipKind)
 
 /** One hour of the day's chart. / 当天图表上的一个小时。 */
 data class HourWeather(val time: ZonedDateTime, val symbolCode: String, val temperature: Double?, val precipMm: Double)
@@ -28,7 +32,7 @@ data class HourWeather(val time: ZonedDateTime, val symbolCode: String, val temp
 data class DayOutlook(
     val date: LocalDate,
     val day: OutlookDay,
-    /** The symbol of the wettest hour if it rains, else of the hour closest to noon. / 有雨时取最湿那小时的符号，否则取最接近正午的。 */
+    /** The symbol of the wettest hour if it rains or snows, else of the hour closest to noon. / 有雨雪时取最湿那小时的符号，否则取最接近正午的。 */
     val symbolCode: String,
     val minTemp: Double,
     val maxTemp: Double,
@@ -36,14 +40,14 @@ data class DayOutlook(
     val feelsMax: Double,
     /** Total over the daytime hours, mm. / 白天时段的累计降水，毫米。 */
     val precipMm: Double,
-    /** Highest hourly chance of rain, 0–100; null without data. / 单小时降水概率最大值，0–100；没有数据时为 null。 */
+    /** Highest hourly chance of precipitation, 0–100; null without data. / 单小时降水概率最大值，0–100；没有数据时为 null。 */
     val precipChance: Int?,
-    val rainSpells: List<RainSpell>,
+    val wetSpells: List<WetSpell>,
     val maxWind: Double,
     val maxGust: Double?,
     val uvMax: Double?,
     val tips: List<WeatherTip>,
-    /** Every hour of the window, for the temperature curve and rain bars. / 时间窗内的每个小时，用于温度曲线与雨量柱。 */
+    /** Every hour of the window, for the temperature curve and the precipitation bars. / 时间窗内的每个小时，用于温度曲线与降水柱。 */
     val hours: List<HourWeather>,
 )
 
@@ -88,7 +92,6 @@ object DayOutlookPolicy {
         if (temps.isEmpty()) return null
         val feels = hours.mapNotNull { (_, p) -> p.apparentTemperature ?: p.temperature }
         val precip = hours.map { it.second.precipMm }
-        val spells = rainSpells(hours)
         val wettest = hours.maxByOrNull { it.second.precipMm }?.takeIf { it.second.precipMm >= UMBRELLA_MM }
         val noon = date.atTime(12, 0).atZone(now.zone)
         val shown = wettest ?: hours.minByOrNull { (t, _) -> abs(t.toEpochSecond() - noon.toEpochSecond()) }
@@ -100,6 +103,8 @@ object DayOutlookPolicy {
             feelsMax = feels.maxOrNull() ?: temps.max(),
             precipMm = precip.sum(),
             maxHourlyMm = precip.maxOrNull() ?: 0.0,
+            maxRainMm = hours.filter { it.second.kind != PrecipKind.SNOW }.maxOfOrNull { it.second.precipMm } ?: 0.0,
+            snowMm = hours.filter { it.second.kind == PrecipKind.SNOW }.sumOf { it.second.precipMm },
             thunderChance = hours.mapNotNull { it.second.thunderProbability1h }.maxOrNull(),
             maxWind = hours.mapNotNull { it.second.windSpeed }.maxOrNull() ?: 0.0,
             maxGust = hours.mapNotNull { it.second.windGust }.maxOrNull(),
@@ -116,7 +121,7 @@ object DayOutlookPolicy {
             feelsMax = summary.feelsMax,
             precipMm = summary.precipMm,
             precipChance = hours.mapNotNull { it.second.precipProbability1h }.maxOrNull()?.roundToInt(),
-            rainSpells = spells,
+            wetSpells = wetSpells(hours),
             maxWind = summary.maxWind,
             maxGust = summary.maxGust,
             uvMax = summary.uvMax,
@@ -137,6 +142,10 @@ object DayOutlookPolicy {
         val feelsMax: Double,
         val precipMm: Double,
         val maxHourlyMm: Double,
+        /** The most in one hour that is not plain snow; sleet wets like rain. / 除纯雪之外单小时最大的降水量；雨夹雪和雨一样会淋湿。 */
+        val maxRainMm: Double,
+        /** How much of [precipMm] falls as plain snow. / [precipMm] 里下成纯雪的部分。 */
+        val snowMm: Double,
         val thunderChance: Double?,
         val maxWind: Double,
         val maxGust: Double?,
@@ -149,13 +158,13 @@ object DayOutlookPolicy {
         val wet = s.maxHourlyMm >= UMBRELLA_MM
         val tips = buildList {
             if (s.symbols.any { "thunder" in it } || (s.thunderChance ?: 0.0) >= THUNDER_CHANCE) add(WeatherTip.THUNDER)
-            // The amounts say nothing about rain or snow; a day whose symbols never mention rain is a snow day.
-            // 降水量本身分不出雨和雪；符号里完全没提到雨的日子按下雪算。
+            // Named after what most of it falls as. / 大部分下的是什么，就叫什么。
             if (s.maxHourlyMm >= HEAVY_HOURLY_MM || s.precipMm >= HEAVY_DAY_MM) {
-                add(if (frozen && s.symbols.none { "rain" in it }) WeatherTip.HEAVY_SNOW else WeatherTip.HEAVY_RAIN)
+                add(if (s.snowMm > s.precipMm / 2) WeatherTip.HEAVY_SNOW else WeatherTip.HEAVY_RAIN)
             }
-            // Snow is not an umbrella day; it gets its own tip. / 下雪不算带伞天，单独提示。
-            if (wet && !frozen) add(WeatherTip.UMBRELLA)
+            // Snow alone needs no umbrella, but an hour of it does not make the rain before or after it any drier.
+            // 光下雪不用带伞，但某一小时下雪，不会让前后的雨变得不湿。
+            if (s.maxRainMm >= UMBRELLA_MM) add(WeatherTip.UMBRELLA)
             if (frozen) add(WeatherTip.SNOW)
             if (s.minTemp <= SLIPPERY_C && (s.precipMm > 0.0 || frozen)) add(WeatherTip.SLIPPERY)
             if ((s.maxGust ?: 0.0) >= STRONG_GUST || s.maxWind >= STRONG_WIND) add(WeatherTip.STRONG_WIND)
@@ -168,25 +177,24 @@ object DayOutlookPolicy {
         return tips
     }
 
-    private fun rainSpells(hours: List<Pair<ZonedDateTime, ForecastPoint>>): List<RainSpell> {
-        val spells = mutableListOf<RainSpell>()
-        var start: ZonedDateTime? = null
-        var last: ZonedDateTime? = null
+    private fun wetSpells(hours: List<Pair<ZonedDateTime, ForecastPoint>>): List<WetSpell> {
+        val spells = mutableListOf<WetSpell>()
         for ((t, p) in hours) {
-            val raining = p.precipMm >= UMBRELLA_MM
-            // A gap in the data ends a spell too. / 数据中断也结束一段降雨。
-            if (start != null && (!raining || last?.plusHours(1) != t)) {
-                spells += RainSpell(start, last!!.plusHours(1))
-                start = null
+            if (p.precipMm < UMBRELLA_MM) continue
+            val last = spells.lastOrNull()
+            // A gap in the data ends a spell just as a dry hour does. / 数据中断和不下雨的一小时一样，都会结束一段。
+            if (last?.end == t) {
+                spells[spells.lastIndex] = last.copy(end = t.plusHours(1), kind = if (last.kind == p.kind) last.kind else PrecipKind.MIXED)
+            } else {
+                spells += WetSpell(t, t.plusHours(1), p.kind)
             }
-            if (raining && start == null) start = t
-            last = t
         }
-        if (start != null && last != null) spells += RainSpell(start, last.plusHours(1))
         return spells
     }
 
     private fun isSunny(symbol: String): Boolean = symbol.substringBefore('_') in setOf("clearsky", "fair", "partlycloudy")
 
     private val ForecastPoint.precipMm: Double get() = precipitation1h ?: 0.0
+
+    private val ForecastPoint.kind: PrecipKind get() = WeatherSymbolPolicy.precipitation(symbol1h)
 }

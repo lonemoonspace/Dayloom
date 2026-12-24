@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -66,14 +67,16 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
+import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.SetupPage
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
+import io.github.lonemoonspace.dayloom.core.ui.rememberHourFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.CARD_BORDER_WIDTH
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
-import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.weather.data.WeatherParams
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DailyForecast
@@ -84,6 +87,7 @@ import io.github.lonemoonspace.dayloom.feature.weather.domain.Daylight
 import io.github.lonemoonspace.dayloom.feature.weather.domain.Forecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.domain.OutlookDay
+import io.github.lonemoonspace.dayloom.feature.weather.domain.PrecipKind
 import io.github.lonemoonspace.dayloom.feature.weather.domain.SkyTone
 import io.github.lonemoonspace.dayloom.feature.weather.domain.SunDay
 import io.github.lonemoonspace.dayloom.feature.weather.domain.SunPolicy
@@ -96,17 +100,19 @@ import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherPointPicker
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherSymbolPolicy
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherTip
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherWarning
+import io.github.lonemoonspace.dayloom.feature.weather.domain.WetSpell
 import java.time.Instant
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
  * The weather card for Home, a card like the others whose top is tinted by the sky right now (clear day, night, overcast,
- * rain, snow): the weather now, the day's temperature curve with rain bars (today, or tomorrow from the evening on), one row
- * of advice pills for rain and tips, and the next four days.
+ * rain, snow): the weather now, the day's temperature curve with bars for rain and snow (today, or tomorrow from the evening
+ * on), one row of advice pills for rain, snow and tips, and the next four days.
  * 家所在地的天气卡，和其他卡片一样，只是顶部按此刻的天空染色（晴天、夜里、阴天、雨天、雪天）：现在的天气、这一天（今天；
- * 入夜后为明天）的温度曲线与雨量柱、一行降雨与提示的建议胶囊，以及之后四天。
+ * 入夜后为明天）的温度曲线与降水柱、一行雨雪与提示的建议胶囊，以及之后四天。
  */
 @Composable
 internal fun WeatherCard(
@@ -123,16 +129,16 @@ internal fun WeatherCard(
     val now = rememberMinuteTick()
     val forecast = snapshot?.value
     val current = forecast?.let { f -> WeatherPointPicker.pick(f.points, now) { Instant.ofEpochMilli(it.time).atZone(now.zone) } }
-    val active = remember(warnings, now) { WarningPolicy.active(warnings, now).take(MAX_WARNINGS) }
+    val active = remember(warnings, now) { WarningPolicy.active(warnings, now) }
     if (snapshot == null || forecast == null || current == null) {
         InfoCard(title = stringResource(R.string.weather_title), icon = R.drawable.ic_wx_partly_day) {
             // Warnings come from their own source: a forecast that failed or has not arrived yet must not hide them.
             // 预警来自独立的来源：预报抓取失败或还没到，不能把预警一起藏掉。
-            active.forEach { warning ->
-                WarningBar(warning, now)
+            if (active.isNotEmpty()) {
+                WarningBars(active, now)
                 Spacer(Modifier.height(8.dp))
             }
-            if (error == null) SkeletonLines() else Text(error.userMessage().asString(), color = MaterialTheme.statusColors.red, style = MaterialTheme.typography.bodySmall)
+            if (error == null) SkeletonLines() else ErrorLine(error, SetupPage.PLACES)
         }
         return
     }
@@ -158,9 +164,9 @@ internal fun WeatherCard(
                 .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
         ) {
             NowRow(current, outlook, stale = isStale(snapshot, now.toInstant()), placeLabel = placeLabel)
-            active.forEach { warning ->
+            if (active.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                WarningBar(warning, now)
+                WarningBars(active, now)
             }
             val chart = outlook?.takeIf { o -> o.hours.count { it.temperature != null } >= MIN_CHART_HOURS }
             if (chart != null) {
@@ -276,29 +282,38 @@ private fun NowRow(current: ForecastPoint, outlook: DayOutlook?, stale: Boolean,
 }
 
 /**
- * Rain first (when and how much, or that it stays dry), then what to wear, then the tips; safety tips are bold.
- * 先说雨（什么时候、多少，或者不会下），再说穿什么，最后是提示；与安全有关的提示加粗。
+ * Rain and snow first (when and how much, or that it stays dry), then the tips; safety tips are bold.
+ * 先说雨雪（什么时候、多少，或者不会下），然后是提示；与安全有关的提示加粗。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AdvicePills(outlook: DayOutlook, amountsInChart: Boolean) {
     val time = rememberTimeFormatter()
-    val wet = outlook.rainSpells.isNotEmpty()
+    // Icon and text of the first pill go together, so both speak only for the spells it names; what a later one brings
+    // stays a tip of its own below.
+    // 第一颗胶囊的图标和文字说的是同一件事，都只针对它写出来的几段；更晚的一段带来的变化，在下面单独成一颗提示。
+    val spells = outlook.wetSpells.take(MAX_SPELLS)
+    val umbrella = spells.any { it.kind != PrecipKind.SNOW }
+    val snow = spells.any { it.kind != PrecipKind.RAIN }
     Spacer(Modifier.height(8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        if (wet) {
-            val spells = outlook.rainSpells.take(MAX_SPELLS).map {
-                stringResource(R.string.weather_rain_spell, it.start.format(time), it.end.format(time))
-            }
-            // The chart already labels amount and chance. / 图表上已经标了雨量与概率。
-            val amounts = if (amountsInChart) emptyList() else rainAmounts(outlook)
-            val text = (spells + amounts).joinToString(" · ")
-            HeroPill(text, icon = R.drawable.ic_status_umbrella, strong = true)
-        } else {
+        if (spells.isNotEmpty()) {
+            val texts = spells.map { spellText(it, time) }
+            // The chart already labels amount and chance. / 图表上已经标了降水量与概率。
+            val amounts = if (amountsInChart) emptyList() else precipAmounts(outlook)
+            HeroPill(
+                (texts + amounts).joinToString(" · "),
+                icon = if (umbrella) R.drawable.ic_status_umbrella else R.drawable.ic_status_snow,
+                strong = true,
+            )
+        } else if (WeatherTip.SNOW !in outlook.tips) {
+            // A few flakes make no spell, but "no rain expected" next to "snow or sleet" would contradict itself.
+            // 零星小雪算不上一段降水，但「预计无雨」和「有雨雪」并排会自相矛盾。
             HeroPill(stringResource(R.string.weather_no_rain))
         }
-        // The rain pill already says to take an umbrella. / 雨的那颗胶囊已经说了要带伞。
-        outlook.tips.filterNot { it == WeatherTip.UMBRELLA && wet }.forEach { tip ->
+        // The first pill's icon already says to take an umbrella, and its text that it snows. / 第一颗胶囊的图标已经说了要带伞，文字已经说了下雪。
+        val said = setOfNotNull(WeatherTip.UMBRELLA.takeIf { umbrella }, WeatherTip.SNOW.takeIf { snow })
+        outlook.tips.filterNot { it in said }.forEach { tip ->
             HeroPill(stringResource(tipText(tip)), strong = tip in WARNING_TIPS)
         }
     }
@@ -318,6 +333,35 @@ private fun HeroPill(text: String, @DrawableRes icon: Int? = null, strong: Boole
             Spacer(Modifier.width(4.dp))
         }
         Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = if (strong) FontWeight.SemiBold else null)
+    }
+}
+
+/**
+ * The most severe warnings as bars. Any more would push the forecast down, so they wait behind a line saying how many
+ * there are; tap it to see them.
+ * 最严重的几条预警各占一条。再多就会把预报挤下去，所以其余的收在一行里，写明还有几条，点一下就显示。
+ */
+@Composable
+private fun WarningBars(warnings: List<WeatherWarning>, now: ZonedDateTime) {
+    var all by rememberSaveable { mutableStateOf(false) }
+    val shown = if (all) warnings else warnings.take(MAX_WARNINGS)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        shown.forEach { WarningBar(it, now) }
+        val more = warnings.size - shown.size
+        if (more > 0) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(WARNING_CORNER))
+                    .background(LocalContentColor.current.copy(alpha = 0.1f))
+                    .clickable(role = Role.Button) { all = true }
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(pluralStringResource(R.plurals.weather_warning_more, more, more), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Chevron(open = false)
+            }
+        }
     }
 }
 
@@ -357,14 +401,7 @@ private fun WarningBar(warning: WeatherWarning, now: ZonedDateTime) {
                     Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(span, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
-                if (details.isNotEmpty()) {
-                    // Decoration only: the bar's own state already says whether it is open. / 仅作装饰：预警条自身的状态已说明是否展开。
-                    Text(
-                        "›",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(start = 6.dp).rotate(if (open) 90f else 0f).clearAndSetSemantics {},
-                    )
-                }
+                if (details.isNotEmpty()) Chevron(open)
             }
             if (open) {
                 details.forEach {
@@ -380,6 +417,14 @@ private fun WarningBar(warning: WeatherWarning, now: ZonedDateTime) {
         }
     }
 }
+
+/** Decoration only: the bar's own state already says whether it is open. / 仅作装饰：预警条自身的状态已说明是否展开。 */
+@Composable
+private fun Chevron(open: Boolean) = Text(
+    "›",
+    style = MaterialTheme.typography.titleMedium,
+    modifier = Modifier.padding(start = 6.dp).rotate(if (open) 90f else 0f).clearAndSetSemantics {},
+)
 
 /**
  * MET's warning colours, with dark text on yellow and orange and white on red, as MET prints them.
@@ -462,17 +507,28 @@ private fun Divider() {
 }
 
 @Composable
-private fun rainAmounts(outlook: DayOutlook): List<String> = listOfNotNull(
+private fun spellText(spell: WetSpell, time: DateTimeFormatter): String = stringResource(
+    when (spell.kind) {
+        PrecipKind.RAIN -> R.string.weather_rain_spell
+        PrecipKind.SNOW -> R.string.weather_snow_spell
+        PrecipKind.MIXED -> R.string.weather_mixed_spell
+    },
+    spell.start.format(time),
+    spell.end.format(time),
+)
+
+@Composable
+private fun precipAmounts(outlook: DayOutlook): List<String> = listOfNotNull(
     stringResource(R.string.weather_rain_total, millimetres(outlook.precipMm)),
     outlook.precipChance?.let { stringResource(R.string.weather_rain_chance, it) },
 )
 
 /**
- * The day at a glance: a temperature curve with its high and low marked, rain bars on their own scale underneath, the
- * rain spells shaded, and the hour every three hours. Drawn rather than laid out in columns, so the curve and the bars
- * share one time axis whatever the screen width.
- * 一眼看全天：标出最高与最低的温度曲线，下方是按自己比例画的雨量柱，降雨时段加底色，每三小时标一个钟点。用画的而不是
- * 按列排布，曲线与雨量柱在任何屏幕宽度下都共用同一条时间轴。
+ * The day at a glance: a temperature curve with its high and low marked, bars for rain and snow on their own scale
+ * underneath, the wet spells shaded, and the hour every three hours. Drawn rather than laid out in columns, so the curve
+ * and the bars share one time axis whatever the screen width.
+ * 一眼看全天：标出最高与最低的温度曲线，下方是按自己比例画的降水柱，有雨雪的时段加底色，每三小时标一个钟点。用画的而不是
+ * 按列排布，曲线与降水柱在任何屏幕宽度下都共用同一条时间轴。
  */
 @Composable
 private fun DayChart(outlook: DayOutlook) {
@@ -480,16 +536,16 @@ private fun DayChart(outlook: DayOutlook) {
     val content = LocalContentColor.current
     val accent = MaterialTheme.colorScheme.primary
     val measurer = rememberTextMeasurer()
-    val hourFormat = rememberPatternFormatter("HH")
+    val hourFormat = rememberHourFormatter()
     val time = rememberTimeFormatter()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = content.copy(alpha = 0.75f))
     val valueStyle = MaterialTheme.typography.labelMedium.copy(color = content, fontWeight = FontWeight.SemiBold)
     val rainStyle = MaterialTheme.typography.labelSmall.copy(color = content.copy(alpha = 0.9f), fontWeight = FontWeight.SemiBold)
-    val rainLabel = rainAmounts(outlook).joinToString(" · ").takeIf { outlook.rainSpells.isNotEmpty() }
+    val rainLabel = precipAmounts(outlook).joinToString(" · ").takeIf { outlook.wetSpells.isNotEmpty() }
     val ticks = DayOutlookPolicy.ticks(hours).map { it.time to it.time.format(hourFormat) }
     val description = (
         listOf(stringResource(R.string.weather_range, outlook.minTemp.roundToInt(), outlook.maxTemp.roundToInt())) +
-            outlook.rainSpells.map { stringResource(R.string.weather_rain_spell, it.start.format(time), it.end.format(time)) }
+            outlook.wetSpells.map { spellText(it, time) }
         ).joinToString(", ")
     Canvas(
         Modifier
@@ -523,7 +579,7 @@ private fun DayChart(outlook: DayOutlook) {
         val hi = high + pad
         fun y(t: Double) = (tempBottom - (t - lo) / (hi - lo) * (tempBottom - tempTop)).toFloat()
 
-        outlook.rainSpells.forEach { spell ->
+        outlook.wetSpells.forEach { spell ->
             val left = x(spell.start) - step / 2
             val right = x(spell.end.minusHours(1)) + step / 2
             drawRoundRect(
@@ -587,7 +643,7 @@ private fun DayChart(outlook: DayOutlook) {
             )
         }
         if (rainLabel != null) {
-            val wettest = outlook.rainSpells.maxBy { spell -> hours.filter { !it.time.isBefore(spell.start) && it.time.isBefore(spell.end) }.sumOf { it.precipMm } }
+            val wettest = outlook.wetSpells.maxBy { spell -> hours.filter { !it.time.isBefore(spell.start) && it.time.isBefore(spell.end) }.sumOf { it.precipMm } }
             val centre = (x(wettest.start) + x(wettest.end.minusHours(1))) / 2
             label(rainLabel, Offset(centre, rainLabelTop), rainStyle, above = false)
         }
@@ -725,13 +781,13 @@ private val RAIN_BAND = 20.dp
 /** The curve spans at least this many degrees. / 曲线至少覆盖这么多度。 */
 private const val MIN_RANGE_C = 6.0
 
-/** An hour this wet fills the rain band; heavier hours rescale it. / 一小时达到这个雨量就占满雨量带；更大的雨会重新按比例缩放。 */
+/** An hour this wet fills the rain band; heavier hours rescale it. / 一小时达到这个降水量就占满柱区；更大的会重新按比例缩放。 */
 private const val RAIN_SCALE_MM = 1.5
 
-/** One mid blue for rain bars, readable on every sky tint in light and dark. / 雨量柱统一用中蓝色，在浅色和深色的各种天色上都看得清。 */
+/** One mid blue for the rain and snow bars, readable on every sky tint in light and dark. / 雨雪柱统一用中蓝色，在浅色和深色的各种天色上都看得清。 */
 private val RAIN_COLOR = Color(0xFF5B9BE8)
 
-/** More rain spells than this do not fit one line. / 降雨时段超过这个数一行放不下。 */
+/** More wet spells than this do not fit one line. / 降水时段超过这个数一行放不下。 */
 private const val MAX_SPELLS = 2
 
 /** Four columns still fit an icon and two temperatures on a narrow phone. / 四列在窄屏上还放得下图标和两个温度。 */
@@ -740,7 +796,7 @@ private const val STRIP_DAYS = 4
 /** A day with at least this much precipitation is shown bold. / 当天累计降水达到该值时加粗显示。 */
 private const val HEAVY_PRECIP_MM = 5.0
 
-/** More than two warnings at once is rare; the rest would push the forecast down. / 同时超过两条预警很少见，再多会把预报挤下去。 */
+/** Warnings shown without a tap; more than two at once is rare. / 不用点就显示的预警条数；同时超过两条很少见。 */
 private const val MAX_WARNINGS = 2
 
 private val WARNING_CORNER = 14.dp

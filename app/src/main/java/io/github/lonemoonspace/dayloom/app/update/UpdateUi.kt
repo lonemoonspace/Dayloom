@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -53,12 +52,13 @@ import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.SwitchRow
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
-import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
-import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
+import io.github.lonemoonspace.dayloom.core.ui.dateText
+import io.github.lonemoonspace.dayloom.core.ui.momentText
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.core.update.Release
@@ -159,8 +159,7 @@ internal fun ColumnScope.UpdateDetails(release: Release, currentVersion: String,
         }
     }
     if (release.pageUrl.isNotEmpty()) {
-        // No side padding, so the link lines up with the notes above it. / 不留左右内边距，链接与上面的说明左对齐。
-        TextButton(onClick = { uri.openSafely(release.pageUrl) }, contentPadding = PaddingValues(vertical = 8.dp)) {
+        FlushTextButton(onClick = { uri.openSafely(release.pageUrl) }) {
             Text(stringResource(R.string.update_sheet_github))
         }
     }
@@ -227,15 +226,15 @@ fun UpdateSection(
             }
             is UpdateState.UpToDate -> {
                 StatusLines(title = stringResource(R.string.update_latest), detail = checkedAt(state.checkedAt))
-                TextButton(onClick = onCheck) { Text(stringResource(R.string.update_check)) }
+                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_check)) }
             }
             is UpdateState.Failed -> {
                 StatusLines(title = stringResource(R.string.update_failed), detail = failure(state.error), failed = true)
-                TextButton(onClick = onCheck) { Text(stringResource(R.string.update_retry)) }
+                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_retry)) }
             }
             UpdateState.Unchecked -> {
                 StatusLines(title = stringResource(R.string.update_unchecked), detail = null)
-                TextButton(onClick = onCheck) { Text(stringResource(R.string.update_check)) }
+                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_check)) }
             }
         }
     }
@@ -281,22 +280,19 @@ private fun failure(error: AppError): String = when {
     else -> error.userMessage().asString()
 }
 
-/** "20 Dec" / 「12月20日」 in the app's zone. / 按 App 时区显示的日期。 */
+/** The day in the app's zone. / 按 App 时区算的那一天。 */
 @Composable
-private fun date(millis: Long): String =
-    Instant.ofEpochMilli(millis).atZone(LocalAppClock.current.now().zone).format(rememberPatternFormatter("MMMd"))
+private fun date(millis: Long): String {
+    val now = LocalAppClock.current.now()
+    return dateText(Instant.ofEpochMilli(millis).atZone(now.zone).toLocalDate(), now.toLocalDate())
+}
 
 /** Today only the time, otherwise the date too. / 今天只写时间，其他日子加上日期。 */
 @Composable
 private fun checkedAt(millis: Long): String {
     val now = LocalAppClock.current.now()
-    val at = Instant.ofEpochMilli(millis).atZone(now.zone)
-    val time = at.format(rememberTimeFormatter())
-    return if (at.toLocalDate() == now.toLocalDate()) {
-        stringResource(R.string.update_checked_today, time)
-    } else {
-        stringResource(R.string.update_checked_on, at.format(rememberPatternFormatter("MMMd")) + " " + time)
-    }
+    val today = Instant.ofEpochMilli(millis).atZone(now.zone).toLocalDate() == now.toLocalDate()
+    return stringResource(if (today) R.string.update_checked_today else R.string.update_checked_on, momentText(millis, now))
 }
 
 /** Compose rethrows "no app can open this" as IllegalArgumentException; then there is nothing to do. / 没有 App 能打开链接时 Compose 抛出 IllegalArgumentException；此时无事可做。 */

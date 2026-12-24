@@ -29,7 +29,7 @@ import org.xml.sax.SAXParseException
  * 声明的编码（GBK、ISO-8859-1……）因此能正确识别；从不加载外部实体和 DTD。
  */
 object FeedParser {
-    /** Items read from one feed; enough for any real feed, and a bound for a broken one. / 每个订阅源最多读的条数；对真实订阅源足够，也给异常的源设了上限。 */
+    /** Items read from one feed, the newest; enough for any real feed, and a bound for a broken one. / 每个订阅源最多读的条数，取最新的；对真实订阅源足够，也给异常的源设了上限。 */
     const val MAX_ITEMS = 200
 
     /** The feed, or null when the bytes are not well-formed RSS, RDF or Atom. / 订阅源；字节不是格式正确的 RSS、RDF 或 Atom 时为 null。 */
@@ -118,15 +118,33 @@ object FeedParser {
 
     private fun rss(root: Element): ParsedFeed? {
         val channel = root.child("channel") ?: return null
-        val items = channel.children("item").take(MAX_ITEMS).map { item(it) }
+        val items = newest(channel.children("item"), ::itemDate).map { item(it) }
         return ParsedFeed(channel.text("title"), items)
     }
 
     /** RSS 1.0 keeps its items next to the channel, not inside it. / RSS 1.0 的条目与 channel 并列，而不是放在里面。 */
     private fun rdf(root: Element): ParsedFeed {
-        val items = root.children("item").take(MAX_ITEMS).map { item(it) }
+        val items = newest(root.children("item"), ::itemDate).map { item(it) }
         return ParsedFeed(root.child("channel")?.text("title").orEmpty(), items)
     }
+
+    /**
+     * The newest [MAX_ITEMS] of [elements]. Some feeds list their whole archive with the oldest first, so the first ones may be
+     * years old. An undated one counts as new and keeps its place, as nothing else is known about it.
+     * [elements] 里最新的 [MAX_ITEMS] 条。有的订阅源把全部旧文从最早的开始列，排在前面的可能是好几年前的。没有日期的算作新的、保持
+     * 原来的顺序，因为没有别的依据。
+     */
+    private fun newest(elements: List<Element>, publishedAt: (Element) -> Long): List<Element> {
+        if (elements.size <= MAX_ITEMS) return elements
+        return elements.map { it to (publishedAt(it).takeIf { t -> t > 0 } ?: Long.MAX_VALUE) }
+            .sortedByDescending { it.second }
+            .take(MAX_ITEMS)
+            .map { it.first }
+    }
+
+    private fun itemDate(el: Element): Long = parseDate(el.text("pubDate").ifEmpty { el.child("date", DC_NS)?.textContent.orEmpty() })
+
+    private fun entryDate(entry: Element): Long = parseDate(entry.text("published").ifEmpty { entry.text("updated") })
 
     private fun item(el: Element): FeedItem {
         // An RSS link is the element's text; Atom links inside RSS (atom:link) are only about the feed itself.
@@ -141,12 +159,12 @@ object FeedParser {
             link = link,
             author = el.child("creator", DC_NS)?.textContent?.trim() ?: el.text("author"),
             html = content.ifEmpty { description },
-            publishedAt = parseDate(el.text("pubDate").ifEmpty { el.child("date", DC_NS)?.textContent.orEmpty() }),
+            publishedAt = itemDate(el),
         )
     }
 
     private fun atom(root: Element): ParsedFeed {
-        val items = root.children("entry").take(MAX_ITEMS).map { entry ->
+        val items = newest(root.children("entry"), ::entryDate).map { entry ->
             val link = entry.children("link").firstOrNull { it.getAttribute("rel").let { rel -> rel.isEmpty() || rel == "alternate" } }
                 ?.getAttribute("href")?.trim().orEmpty()
             FeedItem(
@@ -155,7 +173,7 @@ object FeedParser {
                 link = link,
                 author = entry.child("author")?.text("name").orEmpty(),
                 html = entry.child("content")?.let(::atomText).orEmpty().ifEmpty { entry.child("summary")?.let(::atomText).orEmpty() },
-                publishedAt = parseDate(entry.text("published").ifEmpty { entry.text("updated") }),
+                publishedAt = entryDate(entry),
             )
         }
         return ParsedFeed(root.text("title"), items)

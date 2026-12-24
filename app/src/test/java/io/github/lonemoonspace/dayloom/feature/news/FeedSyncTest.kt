@@ -11,6 +11,7 @@ import io.github.lonemoonspace.dayloom.feature.news.domain.Feed
 import io.github.lonemoonspace.dayloom.feature.news.domain.FeedError
 import io.github.lonemoonspace.dayloom.feature.news.domain.FeedFetcher
 import io.github.lonemoonspace.dayloom.feature.news.domain.FeedPolicy
+import io.github.lonemoonspace.dayloom.feature.news.domain.FeedState
 import io.github.lonemoonspace.dayloom.feature.news.domain.FetchResult
 import io.github.lonemoonspace.dayloom.feature.news.domain.ListedArticle
 import io.github.lonemoonspace.dayloom.feature.news.domain.MergeResult
@@ -86,6 +87,15 @@ class FeedSyncTest {
         override suspend fun saveContent(id: Long, html: String) = Unit
     }
 
+    /** [following] are the feeds followed while it runs. / [following] 是它运行时订阅着的源。 */
+    private fun feedSync(store: ArticleStore, fetcher: FeedFetcher, owner: ArticleOwner, vararg following: Feed) =
+        FeedSync(store, fetcher, owner, Mutex()) { following.toList() }
+
+    private fun stored(feed: Feed, key: String, starred: Boolean = false) =
+        StoredArticle(id = FeedPolicy.articleId(feed.url, key), title = key, publishedAt = now, starred = starred)
+
+    private suspend fun ArticleStore.titles() = all().map { it.title }.toSet()
+
     @Test
     fun `one broken feed marks itself and the rest still land`() = runTest {
         val store = MemoryStore()
@@ -96,7 +106,7 @@ class FeedSyncTest {
                 b.url to { throw AppError.Http(FeedApi.SERVICE, 404) },
             ),
         )
-        val summary = FeedSync(store, fetcher, owner, Mutex()).sync(listOf(a, b), emptyList(), now)
+        val summary = feedSync(store, fetcher, owner, a, b).sync(listOf(a, b), emptyList(), now)
         assertEquals(2, summary.unread)
         assertEquals(FeedPolicy.OWNER, owner.value)
         val states = summary.feeds.associateBy { it.url }
@@ -109,14 +119,14 @@ class FeedSyncTest {
     @Test
     fun `a page that is not a feed is marked as such`() = runTest {
         val fetcher = FakeFetcher(mapOf(a.url to { FetchResult.Fetched("<html></html>".toByteArray()) }))
-        val summary = FeedSync(MemoryStore(), fetcher, MemoryOwner(), Mutex()).sync(listOf(a), emptyList(), now)
+        val summary = feedSync(MemoryStore(), fetcher, MemoryOwner(), a).sync(listOf(a), emptyList(), now)
         assertEquals(FeedError.NOT_A_FEED, summary.feeds.single().error)
     }
 
     @Test
     fun `the sync fails only when every feed lacked the network`() = runTest {
         val fetcher = FakeFetcher(mapOf(a.url to { throw AppError.Network(IOException("down")) }, b.url to { throw AppError.Network(IOException("down")) }))
-        val failure = runCatching { FeedSync(MemoryStore(), fetcher, MemoryOwner(), Mutex()).sync(listOf(a, b), emptyList(), now) }.exceptionOrNull()
+        val failure = runCatching { feedSync(MemoryStore(), fetcher, MemoryOwner(), a, b).sync(listOf(a, b), emptyList(), now) }.exceptionOrNull()
         assertTrue(failure is AppError.Network)
     }
 
@@ -126,7 +136,7 @@ class FeedSyncTest {
         val owner = MemoryOwner()
         var answer: () -> FetchResult = { FetchResult.Fetched(rss("1"), etag = "\"e1\"", lastModified = "Mon, 09 Nov 2026 10:00:00 GMT") }
         val fetcher = FakeFetcher(mapOf(a.url to { answer() }))
-        val sync = FeedSync(store, fetcher, owner, Mutex())
+        val sync = feedSync(store, fetcher, owner, a)
         val first = sync.sync(listOf(a), emptyList(), now)
         answer = { FetchResult.NotModified }
         val second = sync.sync(listOf(a), first.feeds, now + 1000)
@@ -150,7 +160,7 @@ class FeedSyncTest {
         store.apply(MergeResult(listOf(StoredArticle(id = 7, title = "Miniflux article")), emptyList()))
         val owner = MemoryOwner("https://reader.example.org")
         val fetcher = FakeFetcher(mapOf(a.url to { FetchResult.Fetched(rss("1")) }))
-        FeedSync(store, fetcher, owner, Mutex()).sync(listOf(a), emptyList(), now)
+        feedSync(store, fetcher, owner, a).sync(listOf(a), emptyList(), now)
         assertEquals(listOf(FeedPolicy.articleId(a.url, "1")), store.all().map { it.id })
     }
 
@@ -159,7 +169,7 @@ class FeedSyncTest {
         val feeds = (1..9).map { Feed("https://f$it.example.org/rss", "F$it") }
         val answers = feeds.associate { f -> f.url to { FetchResult.Fetched(rss("${f.title}-1", "${f.title}-2")) as FetchResult } } +
             (feeds[4].url to { FetchResult.TooLarge })
-        val summary = FeedSync(MemoryStore(), FakeFetcher(answers), MemoryOwner(), Mutex()).sync(feeds, emptyList(), now)
+        val summary = feedSync(MemoryStore(), FakeFetcher(answers), MemoryOwner(), *feeds.toTypedArray()).sync(feeds, emptyList(), now)
         assertEquals(16, summary.unread)
         assertEquals(FeedError.TOO_LARGE, summary.feeds.single { it.url == feeds[4].url }.error)
     }
@@ -168,8 +178,48 @@ class FeedSyncTest {
     fun `no feeds deletes nothing`() = runTest {
         val store = MemoryStore()
         store.apply(MergeResult(listOf(StoredArticle(id = FeedPolicy.articleId(a.url, "1"), title = "kept")), emptyList()))
-        FeedSync(store, FakeFetcher(emptyMap()), MemoryOwner(FeedPolicy.OWNER), Mutex()).sync(emptyList(), emptyList(), now)
+        feedSync(store, FakeFetcher(emptyMap()), MemoryOwner(FeedPolicy.OWNER)).sync(emptyList(), emptyList(), now)
         assertEquals(1, store.all().size)
+    }
+
+    @Test
+    fun `a removed feed's articles go even when the others have nothing new`() = runTest {
+        val store = MemoryStore()
+        store.apply(MergeResult(listOf(stored(a, "a1"), stored(b, "b1"), stored(b, "b2", starred = true)), emptyList()))
+        val fetcher = FakeFetcher(mapOf(a.url to { FetchResult.NotModified }))
+        val summary = feedSync(store, fetcher, MemoryOwner(FeedPolicy.OWNER), a).sync(listOf(a), emptyList(), now)
+        assertEquals("the starred one stays", setOf("a1", "b2"), store.titles())
+        assertEquals(2, summary.unread)
+    }
+
+    @Test
+    fun `a feed removed while it is being read is not brought back`() = runTest {
+        val store = MemoryStore()
+        val fetcher = FakeFetcher(mapOf(a.url to { FetchResult.Fetched(rss("a1")) }, b.url to { FetchResult.Fetched(rss("b1")) }))
+        feedSync(store, fetcher, MemoryOwner(FeedPolicy.OWNER), a).sync(listOf(a, b), emptyList(), now)
+        assertEquals(setOf("T a1"), store.titles())
+    }
+
+    @Test
+    fun `tidying after the last feed clears its articles, but never another source's`() = runTest {
+        val store = MemoryStore()
+        store.apply(MergeResult(listOf(stored(a, "a1"), stored(a, "a2", starred = true)), emptyList()))
+        feedSync(store, FakeFetcher(emptyMap()), MemoryOwner(FeedPolicy.OWNER)).tidy(now)
+        assertEquals(setOf("a2"), store.titles())
+        feedSync(store, FakeFetcher(emptyMap()), MemoryOwner("https://reader.example.org")).tidy(now)
+        assertEquals(setOf("a2"), store.titles())
+    }
+
+    /** What is left of a feed removed and added again is only what was starred. / 去掉又加回来的源，留下的只有收藏过的文章。 */
+    @Test
+    fun `starred articles alone do not make a feed's validators worth sending`() = runTest {
+        val store = MemoryStore()
+        store.apply(MergeResult(listOf(stored(a, "1", starred = true)), emptyList()))
+        val fetcher = FakeFetcher(mapOf(a.url to { FetchResult.Fetched(rss("1", "2")) }))
+        val state = FeedState(a.url, etag = "\"e1\"")
+        feedSync(store, fetcher, MemoryOwner(FeedPolicy.OWNER), a).sync(listOf(a), listOf(state), now)
+        assertEquals("", fetcher.calls.single().etag)
+        assertEquals(2, store.all().size)
     }
 
     @Test
@@ -178,7 +228,7 @@ class FeedSyncTest {
         store.apply(MergeResult(listOf(StoredArticle(id = 7, title = "Miniflux article")), emptyList()))
         val owner = MemoryOwner("https://reader.example.org")
         val fetcher = FakeFetcher(mapOf(a.url to { throw AppError.Network(IOException("down")) }))
-        runCatching { FeedSync(store, fetcher, owner, Mutex()).sync(listOf(a), emptyList(), now) }
+        runCatching { feedSync(store, fetcher, owner, a).sync(listOf(a), emptyList(), now) }
         assertEquals(listOf(7L), store.all().map { it.id })
         assertEquals("https://reader.example.org", owner.value)
     }

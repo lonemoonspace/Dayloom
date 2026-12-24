@@ -19,13 +19,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lonemoonspace.dayloom.R
-import io.github.lonemoonspace.dayloom.core.error.AppError
-import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
-import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.football.domain.FootballPolicy
 import io.github.lonemoonspace.dayloom.feature.football.domain.Match
 import io.github.lonemoonspace.dayloom.feature.football.domain.MatchStatus
@@ -132,11 +129,6 @@ internal fun OutcomePill(outcome: Outcome) {
         Outcome.DRAW -> StatusChip(stringResource(R.string.football_outcome_draw), colors.gray)
         Outcome.LOSS -> StatusChip(stringResource(R.string.football_outcome_loss), colors.red)
     }
-}
-
-@Composable
-internal fun ErrorLine(error: AppError) {
-    Text(error.userMessage().asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.statusColors.red)
 }
 
 @Composable

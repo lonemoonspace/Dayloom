@@ -32,10 +32,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * A card with its stored key `<moduleId>.<key>`, and the key it had before its module was split out.
- * 卡片及其存储键 `<模块id>.<键>`，以及模块拆分前它的键。
+ * A module's card with its stored key `<moduleId>.<key>`, and the key it had before its module was split out.
+ * 模块的一张卡片，带存储键 `<模块id>.<键>`，以及模块拆分前它的键。
  */
-class HomeCardEntry(val key: String, val card: HomeCard, val formerKey: String? = null)
+class HomeCardEntry(val moduleId: String, val card: HomeCard, val formerKey: String? = null) {
+    val key: String = "$moduleId.${card.key}"
+}
 
 data class HomeState(
     /** False until the enabled modules are known. / 已开启模块确定之前为 false。 */
@@ -74,7 +76,7 @@ class HomeViewModel(
                 val entries = modules.flatMap { a ->
                     a.instance.homeCards.map { card ->
                         val former = a.module.splitFrom?.let { from -> card.formerKey?.let { "$from.$it" } }
-                        HomeCardEntry("${a.module.id}.${card.key}", card, former)
+                        HomeCardEntry(a.module.id, card, former)
                     }
                 }
                 if (entries.isEmpty()) {

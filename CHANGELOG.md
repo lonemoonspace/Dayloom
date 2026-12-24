@@ -4,6 +4,67 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
+## Unreleased
+
+- Train and bus: disruption alerts now come only in the hours you set, one stretch for the way to work (06:00–09:00 to
+  start with) and one for the way home (15:00–18:00). They used to come at any time from 06:00 to 22:00. Set the end no
+  later than the start to get no alerts for that way. After the hours, an alert already shown is still brought up to date
+  until the train leaves, without a sound. If you have alerts on, check that the hours suit you: Settings › Train.
+- News: closing an article finds the list where you left it. The tab looks for new articles every time you come back to
+  it, not only the first time you open it.
+- News: removing a feed removes its articles at once (starred ones stay); they and the unread count could stay on before.
+  A feed added while the others are being read is read right after them instead of half an hour later. A feed that lists its
+  whole archive oldest first now shows its newest articles, not its oldest. With Miniflux, a star on an article that has been
+  deleted on the server no longer holds up every star after it.
+- Weather: a snowy day now says "Snow 09:00–15:00" with a snowflake; it used to say rain, with an umbrella. When rain and
+  snow both fall it says so. One hour of sleet no longer hides the umbrella tip on a rainy day, on the card or in the
+  morning brief. If more than two warnings are in force, a line says how many more there are; tap it to see them. With a
+  12-hour clock the hours under the curve are 12-hour too. Some Chinese words for sleet were wrong and are corrected.
+- Place search: every result can be reached now. Only the first six were shown, and the list did not scroll.
+- Departure boards: when Entur sends nothing for a stop (it was closed, or its data failed), the card says so. It used to
+  say there were no departures.
+- Text buttons start and end exactly in line with the texts around them; most of them, such as Add a place, sat a little
+  to the right. On the to-do card, All now reaches the right edge like the dates above it.
+- Football: on the large card for the next match, both crests stay level when one team's name takes two lines.
+- Expiry reminders: an item that lasts until the end of its day shows only the date. The 23:59 behind it said nothing and
+  made some dates take two lines.
+- Football: during extra time and a penalty shoot-out the card keeps showing the score. It could go back to the kick-off
+  time.
+- Update times: data from another day now shows the date too, on every card; "08:15" alone did not say which day it was.
+  The traffic card shows when its data came in.
+- Dates and times are written in the language of the app's texts. On a phone in Norwegian or German, the English texts had
+  Norwegian or German dates in them. The date on top of an article and the hours in the reminder settings follow the
+  12-hour clock.
+- Cards and tabs that are not set up yet have a Set up button that opens the right settings page. They only described the
+  way there, and for train and bus it named a page that no longer exists. "Set up first" is no longer in red: it is not an
+  error.
+- Settings › Traffic: the note on the Google key is shorter and up to date. The app has not looked the route up all day
+  in the background for some time; it does so while Home is open and before the morning brief.
+
+- 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
+  22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
+  已经开着提醒的话，请到「设置 › 火车」看看这两段时间合不合适。
+- 新闻：看完一篇文章返回时，列表停在原来的位置。每次回到标签页都会看看有没有新文章，不只是第一次打开时。
+- 新闻：删掉订阅源后，它的文章马上跟着消失（收藏的留下）；以前它们和未读数可能一直留着。正在读取时新加的订阅源，读完
+  其他源就接着读它，不用再等半小时。从最早的文章开始列的订阅源，现在显示的是最新的文章，不再是最早的。用 Miniflux 时，
+  收藏了服务器上已经删掉的文章，不会再卡住后面所有的收藏。
+- 天气：下雪的日子写「09:00–15:00 有雪」并配雪花图标，以前写的是有雨、配雨伞；又下雨又下雪时也会写明。雨天里夹一小时雨夹雪，
+  不再让卡片和早间简报漏掉带伞的提示。同时生效的预警超过两条时，会有一行写明还有几条，点一下就显示。用 12 小时制时，曲线下面
+  的钟点也按 12 小时制显示。「小冰雨」「大冰雨」「冰雨阵雨」改成了正确的「小雨夹雪」「大雨夹雪」「阵性雨夹雪」。
+- 搜索地点：所有结果都能看到了。以前只显示前六条，列表也滑不动。
+- 发车板：Entur 没有返回某个站的数据时（站点已停用，或它的数据出错），卡片会写明没取到；以前写的是没有班次。
+- 文字按钮的开头和结尾与上下的文字正好对齐；以前大多（例如「添加地点」）往右缩了一点。待办卡片上的「全部」也和上面的日期一样
+  靠到右边。
+- 足球：下一场比赛的大卡片上，只有一队名字占两行时，两边队徽也一样高。
+- 到期提醒：到当天结束才过期的条目只写日期。后面的 23:59 没有信息量，还让有的日期占成两行。
+- 足球：加时赛和点球大战期间继续显示比分；以前卡片可能变回开球时间。
+- 更新时间：不是今天的数据会写上日期，所有卡片都一样；以前只写「08:15」，看不出是哪一天。路况卡片也会写明数据是什么时候的。
+- 日期和时间按 App 文字的语言书写；以前在挪威语或德语手机上，英文界面里夹着挪威语或德语的日期。文章顶上的日期、提醒设置里的
+  钟点也跟随 12 小时制。
+- 还没设置好的卡片和标签页多了「去设置」按钮，直接打开对应的设置页。以前只用文字说明去哪里，火车和公交写的还是已经不存在的
+  页面。「请先设置」也不再用红字：它不是出错。
+- 「设置 › 路况」里关于 Google Key 的说明改短、改准了。App 早就不在后台整天查询路线了：只在首页打开时、以及早间简报发出前查。
+
 ## 0.3.6
 
 - Expiry reminders: "Remind this many days ahead" now means what it says. With 3 days the first reminder comes three

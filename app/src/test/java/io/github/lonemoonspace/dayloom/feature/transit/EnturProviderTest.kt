@@ -391,4 +391,20 @@ class EnturProviderTest {
 
         assertEquals(listOf("31"), store.current!!.value.boards.single().departures.map { it.line })
     }
+
+    @Test
+    fun `a stop the provider sent nothing for is told apart from one with no departures`() = runTest {
+        val quiet = FavouriteBoard("board1", a, lines = listOf("999"))
+        val retired = FavouriteBoard("board2", TransitStop("NSR:StopPlace:retired", "Gone"))
+        val clock = FixedClock(now)
+        val store = InMemorySnapshotStore<Boards>()
+        val source = BoardsSource(SourceId("transit.boards"), store, clock, flowOf(listOf(quiet, retired)), FakeProvider())
+        val coordinator = RefreshCoordinator(FakeNetworkStatus(), clock, backgroundScope, watchInputs = false)
+        coordinator.register(listOf(source))
+        coordinator.refresh(setOf(source.id), Trigger.USER)
+
+        val boards = store.current!!.value.boards
+        assertTrue(boards.all { it.departures.isEmpty() })
+        assertEquals(listOf(true, false), boards.map { it.answered })
+    }
 }

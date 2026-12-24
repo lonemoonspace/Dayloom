@@ -154,7 +154,8 @@ class BoardsSource(
         val departures = provider.departures(params.map { it.stop.id }.distinct(), now)
         return Boards(
             params.map { board ->
-                BoardResult(board.id, board.stop.name, TransitPolicy.filterBoard(board, departures[board.stop.id].orEmpty(), now))
+                val sent = departures[board.stop.id]
+                BoardResult(board.id, board.stop.name, TransitPolicy.filterBoard(board, sent.orEmpty(), now), answered = sent != null)
             },
         )
     }

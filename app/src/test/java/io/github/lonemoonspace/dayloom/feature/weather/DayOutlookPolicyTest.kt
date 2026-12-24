@@ -3,7 +3,11 @@ package io.github.lonemoonspace.dayloom.feature.weather
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DayOutlookPolicy
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.domain.OutlookDay
+import io.github.lonemoonspace.dayloom.feature.weather.domain.PrecipKind.MIXED
+import io.github.lonemoonspace.dayloom.feature.weather.domain.PrecipKind.RAIN
+import io.github.lonemoonspace.dayloom.feature.weather.domain.PrecipKind.SNOW
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherTip
+import io.github.lonemoonspace.dayloom.feature.weather.domain.WetSpell
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -50,7 +54,7 @@ class DayOutlookPolicyTest {
             if (t.dayOfMonth == 5 && t.hour in setOf(9, 10, 15)) p.copy(precipitation1h = if (t.hour == 10) 1.5 else 0.5, symbol1h = "rain") else p
         }
         val outlook = DayOutlookPolicy.outlook(wet, at(5, 7))!!
-        assertEquals(listOf(at(5, 9) to at(5, 11), at(5, 15) to at(5, 16)), outlook.rainSpells.map { it.start to it.end })
+        assertEquals(listOf(WetSpell(at(5, 9), at(5, 11), RAIN), WetSpell(at(5, 15), at(5, 16), RAIN)), outlook.wetSpells)
         assertEquals(2.5, outlook.precipMm, 1e-9)
         assertEquals("rain", outlook.symbolCode)
         assertTrue(WeatherTip.UMBRELLA in outlook.tips)
@@ -60,7 +64,7 @@ class DayOutlookPolicyTest {
     fun `drizzle below the umbrella threshold is dry`() {
         val drizzle = points { _, p -> p.copy(precipitation1h = 0.1) }
         val outlook = DayOutlookPolicy.outlook(drizzle, at(5, 7))!!
-        assertTrue(outlook.rainSpells.isEmpty())
+        assertTrue(outlook.wetSpells.isEmpty())
         assertFalse(WeatherTip.UMBRELLA in outlook.tips)
     }
 
@@ -70,7 +74,7 @@ class DayOutlookPolicyTest {
         val tips = DayOutlookPolicy.outlook(winter, at(5, 7))!!.tips
         assertTrue(WeatherTip.SNOW in tips)
         assertTrue(WeatherTip.SLIPPERY in tips)
-        assertFalse("snow is not an umbrella day", WeatherTip.UMBRELLA in tips)
+        assertFalse("snow alone needs no umbrella", WeatherTip.UMBRELLA in tips)
 
         val windy = points { _, p -> p.copy(windGust = 16.0) }
         assertTrue(WeatherTip.STRONG_WIND in DayOutlookPolicy.outlook(windy, at(5, 7))!!.tips)
@@ -85,7 +89,39 @@ class DayOutlookPolicyTest {
     }
 
     @Test
-    fun `heavy precipitation is called snow on a day whose symbols never mention rain`() {
+    fun `a spell says whether it rains or snows, or both`() {
+        val falling = mapOf(8 to "lightsnow", 9 to "snow", 12 to "rain", 13 to "sleet", 16 to "snowshowers_day", 17 to "rainshowers_day")
+        val changing = points { t, p -> falling[t.hour]?.let { p.copy(symbol1h = it, precipitation1h = 0.5) } ?: p }
+        assertEquals(
+            listOf(WetSpell(at(5, 8), at(5, 10), SNOW), WetSpell(at(5, 12), at(5, 14), MIXED), WetSpell(at(5, 16), at(5, 18), MIXED)),
+            DayOutlookPolicy.outlook(changing, at(5, 7))!!.wetSpells,
+        )
+    }
+
+    @Test
+    fun `missing hours end a spell`() {
+        val raining = points { _, p -> p.copy(symbol1h = "rain", precipitation1h = 0.5) }
+        val gap = raining.filterNot { it.time == at(5, 12).toInstant().toEpochMilli() }
+        assertEquals(
+            listOf(WetSpell(at(5, 7), at(5, 12), RAIN), WetSpell(at(5, 13), at(5, 22), RAIN)),
+            DayOutlookPolicy.outlook(gap, at(5, 7))!!.wetSpells,
+        )
+    }
+
+    @Test
+    fun `a little sleet or snow does not make a rainy day an umbrella-free one`() {
+        for (late in listOf("sleet", "lightsnow")) {
+            val wet = points { t, p -> if (t.hour < 20) p.copy(symbol1h = "rain", precipitation1h = 0.5) else p.copy(symbol1h = late, precipitation1h = 0.1) }
+            val tips = DayOutlookPolicy.outlook(wet, at(5, 7))!!.tips
+            assertTrue(late, WeatherTip.UMBRELLA in tips)
+            assertTrue(late, WeatherTip.SNOW in tips)
+        }
+        val sleet = points { _, p -> p.copy(symbol1h = "sleet", precipitation1h = 0.5) }
+        assertTrue("sleet wets like rain", WeatherTip.UMBRELLA in DayOutlookPolicy.outlook(sleet, at(5, 7))!!.tips)
+    }
+
+    @Test
+    fun `heavy precipitation is named after what most of it falls as`() {
         val blizzard = points { t, p -> p.copy(temperature = -3.0, symbol1h = "heavysnow", precipitation1h = if (t.hour == 9) 6.0 else 1.0) }
         val snowTips = DayOutlookPolicy.outlook(blizzard, at(5, 7))!!.tips
         assertTrue(WeatherTip.HEAVY_SNOW in snowTips)
@@ -98,6 +134,12 @@ class DayOutlookPolicyTest {
 
         val mixed = points { t, p -> p.copy(symbol1h = if (t.hour < 10) "heavyrain" else "sleet", precipitation1h = if (t.hour == 9) 6.0 else 1.0) }
         assertTrue("rain turning to sleet is still a wet day", WeatherTip.HEAVY_RAIN in DayOutlookPolicy.outlook(mixed, at(5, 7))!!.tips)
+
+        val mostlySnow = points { t, p -> p.copy(symbol1h = if (t.hour < 9) "rain" else "heavysnow", precipitation1h = 1.0) }
+        val mostlySnowTips = DayOutlookPolicy.outlook(mostlySnow, at(5, 7))!!.tips
+        assertTrue("two hours of rain do not turn a snowy day into a rainy one", WeatherTip.HEAVY_SNOW in mostlySnowTips)
+        assertFalse(WeatherTip.HEAVY_RAIN in mostlySnowTips)
+        assertTrue("but they still call for an umbrella", WeatherTip.UMBRELLA in mostlySnowTips)
     }
 
     @Test

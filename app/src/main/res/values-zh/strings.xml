@@ -4,10 +4,14 @@
     <string name="app_name">织日</string>
     <string name="app_slogan">千丝万缕，织成一日</string>
 
+    <!-- The language of the texts in this file. Never shown: dates and times are written in it. / 本文件文字的语言。不显示，日期和时间按它书写。 -->
+    <string name="ui_language">zh</string>
+
     <string name="common_cached">缓存</string>
     <string name="common_flip_direction">切换方向</string>
     <string name="common_loading">加载中</string>
     <string name="common_save">保存</string>
+    <string name="common_set_up">去设置</string>
 
     <string name="common_today">今天</string>
     <string name="common_tomorrow">明天</string>
@@ -18,10 +22,10 @@
 
     <string name="place_home">家</string>
     <string name="place_work">公司</string>
-    <string name="places_none_saved">还没有保存的地点。请先在设置的「地点」里添加。</string>
+    <string name="places_none_saved">还没有保存的地点。</string>
 
     <string name="weather_title">天气</string>
-    <string name="weather_summary">所选地点（默认是家）今天的天气与穿衣建议，晚上改看明天；含气象预警与日出日落；数据来自挪威气象局</string>
+    <string name="weather_summary">所选地点（默认是家）今天的天气，晚上改看明天；含气象预警与日出日落；数据来自挪威气象局</string>
     <string name="weather_place">天气地点</string>
     <string name="weather_setup_place">家的位置</string>
     <string name="weather_feels_like">体感 %1$d°</string>
@@ -29,6 +33,8 @@
     <string name="weather_wind_speed">风 %1$d m/s</string>
     <string name="weather_wind_gusts">风 %1$d m/s，阵风 %2$d</string>
     <string name="weather_rain_spell">%1$s–%2$s 有雨</string>
+    <string name="weather_snow_spell">%1$s–%2$s 有雪</string>
+    <string name="weather_mixed_spell">%1$s–%2$s 有雨雪</string>
     <string name="weather_rain_total">%1$s 毫米</string>
     <string name="weather_rain_chance">概率 %1$d%%</string>
     <string name="weather_day_rain_chance">%1$d%%</string>
@@ -57,6 +63,9 @@
     <string name="weather_warning_until">至 %1$s</string>
     <string name="weather_warning_until_day">至 %1$s %2$s</string>
     <string name="weather_brief_warning">%1$s：%2$s，%3$s</string>
+    <plurals name="weather_warning_more">
+        <item quantity="other">还有 %1$d 条预警</item>
+    </plurals>
     <string name="weather_warning_details">查看 MET 的说明</string>
     <string name="weather_warning_source">挪威气象局原文</string>
     <string name="weather_warning_channel">天气预警</string>
@@ -105,10 +114,10 @@
     <string name="weather_light_rain_showers">小阵雨</string>
     <string name="weather_rain_showers">阵雨</string>
     <string name="weather_heavy_rain_showers">大阵雨</string>
-    <string name="weather_light_sleet">小冰雨</string>
+    <string name="weather_light_sleet">小雨夹雪</string>
     <string name="weather_sleet">雨夹雪</string>
-    <string name="weather_heavy_sleet">大冰雨</string>
-    <string name="weather_sleet_showers">冰雨阵雨</string>
+    <string name="weather_heavy_sleet">大雨夹雪</string>
+    <string name="weather_sleet_showers">阵性雨夹雪</string>
     <string name="weather_light_snow">小雪</string>
     <string name="weather_snow">雪</string>
     <string name="weather_heavy_snow">大雪</string>
@@ -171,7 +180,7 @@
     <string name="calendar_anniv_born">%1$d 年生</string>
     <string name="calendar_anniv_since">%1$d 年起</string>
     <string name="calendar_anniv_notify_switch">纪念日提醒</string>
-    <string name="calendar_anniv_notify_switch_summary">按每条设置的天数提前通知，当天再通知一次，08:00 后发送</string>
+    <string name="calendar_anniv_notify_switch_summary">按每条设置的天数提前通知，当天再通知一次，%1$s 后发送</string>
     <string name="calendar_anniv_channel">纪念日</string>
     <string name="calendar_anniv_channel_description">生日和纪念日的提前提醒与当天提醒</string>
     <plurals name="calendar_anniv_count">
@@ -344,7 +353,7 @@
 
     <string name="reminders_title">到期提醒</string>
     <string name="reminders_summary">会到期的月票、停车证、证件等</string>
-    <string name="reminders_empty">还没有添加条目，请在设置里添加。</string>
+    <string name="reminders_empty">还没有添加条目。</string>
     <string name="reminders_valid_until">有效期至 %1$s</string>
     <string name="reminders_expired">已过期</string>
     <string name="reminders_today">今天到期</string>
@@ -371,7 +380,7 @@
     </plurals>
     <string name="reminders_notify_body">有效期至 %1$s。续期后记得回到织日更新截止时间。</string>
     <string name="reminders_notify_switch">到期提醒</string>
-    <string name="reminders_notify_switch_summary">快到期、最后一天和过期时各提醒一次（08:00–21:00）</string>
+    <string name="reminders_notify_switch_summary">快到期、最后一天和过期时各提醒一次（%1$s–%2$s）</string>
     <plurals name="reminders_brief_more">
         <item quantity="other">%1$s（另有 %2$d 项）</item>
     </plurals>
@@ -384,7 +393,7 @@
     <string name="traffic_from">起点</string>
     <string name="traffic_to">终点</string>
     <string name="traffic_key">Google Maps API Key</string>
-    <string name="traffic_key_note">需要在 Google Cloud 里为这个 Key 启用 Routes API。它和「地点」里地点搜索用的是同一个 Key。后台刷新每月查询约 2,200 次路线（白天每 15 分钟、夜里每小时一次），手动刷新另算；只有这个 Key 不用在别处、且 Google 维持现在的免费额度时，才在每月免费次数之内，用量可以在 Google Cloud 里查看。超出每月免费额度的请求会向你的 Google 账号计费。Key 只保存在本机。</string>
+    <string name="traffic_key_note">需要在 Google Cloud 里为这个 Key 启用 Routes API。它和「地点」里地点搜索用的是同一个 Key。路线只在首页打开时自动查询（最多每 15 分钟一次），早间简报发出前也会查。这远低于 Google 目前的每月免费额度；超出的请求会向你的 Google 账号计费。Key 只保存在本机。</string>
     <string name="traffic_open_maps">在地图 App 中打开路线</string>
     <string name="traffic_free_flow">畅通时 %1$s</string>
     <string name="traffic_slower">比平时慢 %1$s</string>
@@ -404,17 +413,19 @@
     <string name="transit_train_summary">挪威两个车站之间的火车通勤方案，数据来自 Entur</string>
     <string name="transit_bus_summary">挪威两个站点之间的公交通勤方案，数据来自 Entur</string>
     <string name="transit_boards_summary">挪威收藏站点的实时发车，数据来自 Entur</string>
-    <string name="transit_setup_prompt">请在「设置 → 火车 / 公交」里选择通勤的站点。</string>
+    <string name="transit_setup_train">选择通勤的两个车站。</string>
+    <string name="transit_setup_bus">选择通勤的两个站点。</string>
     <string name="transit_train_note">只坐火车，可在火车之间换乘。选择通勤的两个车站。</string>
     <string name="transit_bus_note">只坐公交与长途大巴，可在它们之间换乘。选择通勤的两个站点。</string>
     <string name="transit_boards_title">发车板</string>
-    <string name="transit_setup_commute">火车或公交站点</string>
+    <string name="transit_setup_commute">通勤站点</string>
     <string name="transit_setup_boards">收藏站点</string>
-    <string name="transit_boards_prompt">请在「设置 → 发车板」里添加收藏站点。</string>
+    <string name="transit_boards_prompt">添加收藏站点，这里会列出接下来的班次。</string>
     <string name="transit_to_work">上班 · %1$s → %2$s</string>
     <string name="transit_back_home">回家 · %1$s → %2$s</string>
     <string name="transit_no_options">目前查不到出行方案。</string>
     <string name="transit_no_departures">接下来几小时没有符合条件的班次。</string>
+    <string name="transit_stop_no_data">没取到这个站的数据。一直这样的话，请在设置里重新选站。</string>
     <plurals name="transit_minutes">
         <item quantity="other">%1$d 分钟</item>
     </plurals>
@@ -456,9 +467,15 @@
     <string name="transit_bus_channel">公交异常</string>
     <string name="transit_channel_description">通勤的下一班被取消或严重延误时</string>
     <string name="transit_notify_switch">异常提醒</string>
-    <string name="transit_notify_switch_summary">45 分钟内的下一班被取消或晚点 5 分钟以上时提醒；上午看去程，下午看返程，22:00–06:00 不提醒</string>
+    <string name="transit_notify_switch_summary">在上班和回家时段里，45 分钟内的下一班被取消或晚点 5 分钟以上时提醒；上午看去程，下午看返程</string>
     <string name="transit_notify_weekdays_switch">仅工作日提醒</string>
     <string name="transit_notify_weekdays_switch_summary">周六、周日不发异常提醒</string>
+    <string name="transit_notify_window_to_work">上班时段</string>
+    <string name="transit_notify_window_back_home">回家时段</string>
+    <!-- Read out for the two time buttons of a row. / 一行里两个时间按钮的读屏文字。 -->
+    <string name="transit_notify_window_from">%1$s，从 %2$s 开始</string>
+    <string name="transit_notify_window_until">%1$s，到 %2$s 结束</string>
+    <string name="transit_notify_window_empty">这一段不会提醒：结束要晚于开始</string>
     <string name="transit_notify_to_work">上班路上有异常</string>
     <string name="transit_notify_back_home">回家路上有异常</string>
     <string name="transit_opposing_switch">注明会车晚点</string>
@@ -616,7 +633,7 @@
     <string name="football_setup_key">football-data.org Key</string>
     <string name="football_setup_team">关注的球队</string>
     <string name="football_setup_competition">要看的赛事</string>
-    <string name="football_tab_setup">请在「设置 → 足球」里保存 football-data.org 的 Key 并选择球队。</string>
+    <string name="football_tab_setup">填写 football-data.org 的 Key 并选择球队。</string>
     <string name="football_key">football-data.org API Key</string>
     <string name="football_key_note">在 football-data.org 免费注册即可获得；免费档覆盖下面十二项赛事，每分钟十次请求。Key 只保存在本机。</string>
     <string name="football_competition">赛事</string>
@@ -705,9 +722,9 @@
     <string name="news_summary">来自你订阅的新闻源或你自己的 Miniflux 服务器的文章，可选 AI 摘要</string>
     <string name="news_setup_server">Miniflux 服务器地址</string>
     <string name="news_setup_token">Miniflux API 令牌</string>
-    <string name="news_setup_llm">请在「设置 → 新闻」里填写 AI 摘要的接口、模型与 Key</string>
-    <string name="news_tab_setup">请在「设置 → 新闻」里填写 Miniflux 服务器地址与 API 令牌。</string>
-    <string name="news_server_note">你自己的 Miniflux 服务器，只支持 https。在 Miniflux 的「设置 → API 密钥」里创建令牌。令牌只保存在本机。</string>
+    <string name="news_setup_llm">AI 摘要的接口、模型与 Key</string>
+    <string name="news_tab_setup">填写 Miniflux 服务器地址与 API 令牌。</string>
+    <string name="news_server_note">你自己的 Miniflux 服务器，只支持 https。在 Miniflux 的「设置 › API 密钥」里创建令牌。令牌只保存在本机。</string>
     <string name="news_server_url">服务器地址，如 https://reader.example.org</string>
     <string name="news_token">Miniflux API 令牌</string>
     <string name="news_llm_section">AI 摘要（可选）</string>
@@ -771,7 +788,7 @@
     <string name="news_starter_chinese">中文</string>
     <string name="news_starter_norwegian">Norsk</string>
     <string name="news_starter_english">English</string>
-    <string name="news_tab_setup_feeds">请在「设置 → 新闻」里添加订阅源。</string>
+    <string name="news_tab_setup_feeds">添加订阅源，这里会显示它们的新闻。</string>
     <string name="news_setup_feeds">新闻订阅源</string>
     <string name="news_feed_error_too_large">内容过大</string>
     <string name="news_opml_unreadable">无法把这个文件读成 OPML。</string>

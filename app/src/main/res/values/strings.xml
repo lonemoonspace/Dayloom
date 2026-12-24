@@ -7,11 +7,14 @@
     <!-- Language names are shown in their own language, so they are not translated. / 语言名用其自身语言显示，不翻译。 -->
     <string name="language_name_english" translatable="false">English</string>
     <string name="language_name_chinese" translatable="false">中文</string>
+    <!-- The language of the texts in this file. Never shown: dates and times are written in it. / 本文件文字的语言。不显示，日期和时间按它书写。 -->
+    <string name="ui_language">en</string>
 
     <string name="common_cached">Cached</string>
     <string name="common_flip_direction">Switch direction</string>
     <string name="common_loading">Loading</string>
     <string name="common_save">Save</string>
+    <string name="common_set_up">Set up</string>
 
     <string name="common_today">Today</string>
     <string name="common_tomorrow">Tomorrow</string>
@@ -23,10 +26,10 @@
 
     <string name="place_home">Home</string>
     <string name="place_work">Work</string>
-    <string name="places_none_saved">No saved places yet. Add them under Places in Settings.</string>
+    <string name="places_none_saved">No saved places yet.</string>
 
     <string name="weather_title">Weather</string>
-    <string name="weather_summary">Today\'s weather at a saved place (Home unless you pick another), with what to wear; tomorrow\'s in the evening; MET warnings and sunrise and sunset. From MET Norway</string>
+    <string name="weather_summary">Today\'s weather at a saved place (Home unless you pick another); tomorrow\'s in the evening; MET warnings and sunrise and sunset. From MET Norway</string>
     <string name="weather_place">Weather for</string>
     <string name="weather_setup_place">Home location</string>
     <string name="weather_feels_like">Feels like %1$d°</string>
@@ -34,10 +37,12 @@
     <string name="weather_wind_speed">Wind %1$d m/s</string>
     <string name="weather_wind_gusts">Wind %1$d m/s, gusts %2$d</string>
     <string name="weather_rain_spell">Rain %1$s–%2$s</string>
+    <string name="weather_snow_spell">Snow %1$s–%2$s</string>
+    <string name="weather_mixed_spell">Rain and snow %1$s–%2$s</string>
     <string name="weather_rain_total">%1$s mm</string>
     <string name="weather_rain_chance">%1$d%% chance</string>
     <string name="weather_day_rain_chance">%1$d%%</string>
-    <string name="weather_day_rain_chance_description">Chance of rain %1$d%%</string>
+    <string name="weather_day_rain_chance_description">Chance of precipitation %1$d%%</string>
     <string name="weather_no_rain">No rain expected</string>
     <string name="weather_tip_thunder">Thunder possible</string>
     <string name="weather_tip_heavy_rain">Heavy rain</string>
@@ -62,6 +67,10 @@
     <string name="weather_warning_until">until %1$s</string>
     <string name="weather_warning_until_day">until %1$s %2$s</string>
     <string name="weather_brief_warning">%1$s: %2$s, %3$s</string>
+    <plurals name="weather_warning_more">
+        <item quantity="one">%1$d more warning</item>
+        <item quantity="other">%1$d more warnings</item>
+    </plurals>
     <string name="weather_warning_details">Show MET\'s description</string>
     <string name="weather_warning_source">MET Norway\'s own words</string>
     <string name="weather_warning_channel">Weather warnings</string>
@@ -179,7 +188,7 @@
     <string name="calendar_anniv_born">born %1$d</string>
     <string name="calendar_anniv_since">since %1$d</string>
     <string name="calendar_anniv_notify_switch">Birthday and anniversary reminders</string>
-    <string name="calendar_anniv_notify_switch_summary">Ahead by each entry\'s setting and on the day, from 08:00</string>
+    <string name="calendar_anniv_notify_switch_summary">Ahead by each entry\'s setting and on the day, from %1$s</string>
     <string name="calendar_anniv_channel">Birthdays and anniversaries</string>
     <string name="calendar_anniv_channel_description">Reminders before and on your saved days</string>
     <plurals name="calendar_anniv_count">
@@ -358,7 +367,7 @@
 
     <string name="reminders_title">Expiry reminders</string>
     <string name="reminders_summary">Passes, permits and documents that expire</string>
-    <string name="reminders_empty">Nothing added yet. Add items in Settings.</string>
+    <string name="reminders_empty">Nothing added yet.</string>
     <string name="reminders_valid_until">Valid until %1$s</string>
     <string name="reminders_expired">Expired</string>
     <string name="reminders_today">Expires today</string>
@@ -388,7 +397,7 @@
     </plurals>
     <string name="reminders_notify_body">Valid until %1$s. Renew it, then update the date in Dayloom.</string>
     <string name="reminders_notify_switch">Remind me</string>
-    <string name="reminders_notify_switch_summary">When an item is about to expire, on its last day and when it expires (08:00–21:00)</string>
+    <string name="reminders_notify_switch_summary">When an item is about to expire, on its last day and when it expires (%1$s–%2$s)</string>
     <plurals name="reminders_brief_more">
         <item quantity="one">%1$s (and %2$d more)</item>
         <item quantity="other">%1$s (and %2$d more)</item>
@@ -402,7 +411,7 @@
     <string name="traffic_from">From</string>
     <string name="traffic_to">To</string>
     <string name="traffic_key">Google Maps API key</string>
-    <string name="traffic_key_note">Enable the Routes API for this key in Google Cloud. It is the same key as for place search under Places. Background refresh asks for the route about 2,200 times a month (every 15 minutes by day, hourly at night), plus each time you refresh by hand. That stays within Google\'s free monthly calls only while this key is used for nothing else and Google keeps its current free tier; you can check usage in Google Cloud. Requests beyond the free monthly quota are billed to your Google account. The key stays on this phone.</string>
+    <string name="traffic_key_note">Enable the Routes API for this key in Google Cloud. It is the same key as for place search under Places. By itself the app looks the route up only while Home is open, at most every 15 minutes, and before the morning brief. That is far below Google\'s current free monthly quota; requests beyond it are billed to your Google account. The key stays on this phone.</string>
     <string name="traffic_open_maps">Open the route in a maps app</string>
     <string name="traffic_free_flow">Without traffic %1$s</string>
     <string name="traffic_slower">%1$s slower than usual</string>
@@ -423,17 +432,19 @@
     <string name="transit_train_summary">Train options for your commute between two stations in Norway, from Entur</string>
     <string name="transit_bus_summary">Bus options for your commute between two stops in Norway, from Entur</string>
     <string name="transit_boards_summary">Live departures from your favourite stops in Norway, from Entur</string>
-    <string name="transit_setup_prompt">Choose the stops of your train or bus commute under Settings → Train / Bus.</string>
+    <string name="transit_setup_train">Pick the two stations of your commute.</string>
+    <string name="transit_setup_bus">Pick the two stops of your commute.</string>
     <string name="transit_train_note">Trains only, with changes between trains. Pick the two stations of your commute.</string>
     <string name="transit_bus_note">Buses and coaches only, with changes between them. Pick the two stops of your commute.</string>
     <string name="transit_boards_title">Departures</string>
-    <string name="transit_setup_commute">Train or bus stops</string>
+    <string name="transit_setup_commute">Commute stops</string>
     <string name="transit_setup_boards">A favourite stop</string>
-    <string name="transit_boards_prompt">Add a favourite stop under Settings → Departures.</string>
+    <string name="transit_boards_prompt">Add a favourite stop to see its next departures.</string>
     <string name="transit_to_work">To work · %1$s → %2$s</string>
     <string name="transit_back_home">Home · %1$s → %2$s</string>
     <string name="transit_no_options">No trips found right now.</string>
     <string name="transit_no_departures">No matching departures in the next hours.</string>
+    <string name="transit_stop_no_data">No data came back for this stop. If that does not change, choose the stop again in Settings.</string>
     <plurals name="transit_minutes">
         <item quantity="one">%1$d min</item>
         <item quantity="other">%1$d min</item>
@@ -477,9 +488,15 @@
     <string name="transit_bus_channel">Bus disruptions</string>
     <string name="transit_channel_description">When the next departure on your commute is cancelled or heavily delayed</string>
     <string name="transit_notify_switch">Disruption alerts</string>
-    <string name="transit_notify_switch_summary">When the next departure, within 45 minutes, is cancelled or at least 5 minutes late; mornings to work, afternoons home, never 22:00–06:00</string>
+    <string name="transit_notify_switch_summary">In your hours to work and home, when the next departure within 45 minutes is cancelled or at least 5 minutes late; mornings to work, afternoons home</string>
     <string name="transit_notify_weekdays_switch">Weekdays only</string>
     <string name="transit_notify_weekdays_switch_summary">No disruption alerts on Saturdays and Sundays</string>
+    <string name="transit_notify_window_to_work">Way to work</string>
+    <string name="transit_notify_window_back_home">Way home</string>
+    <!-- Read out for the two time buttons of a row. / 一行里两个时间按钮的读屏文字。 -->
+    <string name="transit_notify_window_from">%1$s, from %2$s</string>
+    <string name="transit_notify_window_until">%1$s, until %2$s</string>
+    <string name="transit_notify_window_empty">No alerts here: the end must be later than the start</string>
     <string name="transit_notify_to_work">Disruption on your way to work</string>
     <string name="transit_notify_back_home">Disruption on your way home</string>
     <string name="transit_opposing_switch">Note crossing delays</string>
@@ -642,7 +659,7 @@
     <string name="football_setup_key">football-data.org key</string>
     <string name="football_setup_team">A team to follow</string>
     <string name="football_setup_competition">A competition</string>
-    <string name="football_tab_setup">Save your football-data.org key and choose a team under Settings → Football.</string>
+    <string name="football_tab_setup">Save your football-data.org key and choose a team.</string>
     <string name="football_key">football-data.org API key</string>
     <string name="football_key_note">Register for free at football-data.org; the free tier covers the twelve competitions below and ten requests a minute. The key stays on this phone.</string>
     <string name="football_competition">Competition</string>
@@ -731,9 +748,9 @@
     <string name="news_summary">Articles from news feeds you pick or your own Miniflux server, with optional AI summaries</string>
     <string name="news_setup_server">Miniflux server address</string>
     <string name="news_setup_token">Miniflux API token</string>
-    <string name="news_setup_llm">AI summary endpoint, model and key in Settings → News</string>
-    <string name="news_tab_setup">Enter your Miniflux server and API token under Settings → News.</string>
-    <string name="news_server_note">Your own Miniflux server, https only. Create an API token under Settings → API Keys in Miniflux. The token stays on this phone.</string>
+    <string name="news_setup_llm">AI summary endpoint, model and key</string>
+    <string name="news_tab_setup">Enter your Miniflux server and API token.</string>
+    <string name="news_server_note">Your own Miniflux server, https only. Create an API token under Settings › API Keys in Miniflux. The token stays on this phone.</string>
     <string name="news_server_url">Server address, e.g. https://reader.example.org</string>
     <string name="news_token">Miniflux API token</string>
     <string name="news_llm_section">AI summaries (optional)</string>
@@ -798,7 +815,7 @@
     <string name="news_starter_chinese">中文</string>
     <string name="news_starter_norwegian">Norsk</string>
     <string name="news_starter_english">English</string>
-    <string name="news_tab_setup_feeds">Add feeds under Settings → News.</string>
+    <string name="news_tab_setup_feeds">Add feeds to read their news here.</string>
     <string name="news_setup_feeds">News feeds</string>
     <string name="news_feed_error_too_large">too large</string>
     <string name="news_opml_unreadable">Couldn\'t read this file as OPML.</string>

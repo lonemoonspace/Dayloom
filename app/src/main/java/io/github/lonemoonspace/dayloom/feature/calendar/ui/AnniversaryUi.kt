@@ -54,8 +54,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
+import io.github.lonemoonspace.dayloom.core.ui.hourText
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
@@ -187,10 +189,10 @@ internal fun AnniversarySettings(
             )
         }
     }
-    TextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.calendar_anniv_add)) }
+    FlushTextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.calendar_anniv_add)) }
     NotifySwitch(
         label = stringResource(R.string.calendar_anniv_notify_switch),
-        summary = stringResource(R.string.calendar_anniv_notify_switch_summary),
+        summary = stringResource(R.string.calendar_anniv_notify_switch_summary, hourText(AnniversaryPolicy.NOTIFY_FROM_HOUR)),
         checked = saved.notifyAnniversaries,
         channelId = channelId,
     ) { on -> update { it.copy(notifyAnniversaries = on) } }
@@ -365,11 +367,11 @@ private fun Editor(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onDelete != null) {
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.calendar_anniv_delete), color = MaterialTheme.statusColors.red) }
+                    FlushTextButton(onClick = onDelete) { Text(stringResource(R.string.calendar_anniv_delete), color = MaterialTheme.statusColors.red) }
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) }
-                TextButton(onClick = save, enabled = valid) { Text(stringResource(R.string.common_save)) }
+                FlushTextButton(onClick = save, enabled = valid, atEnd = true) { Text(stringResource(R.string.common_save)) }
             }
         }
     }

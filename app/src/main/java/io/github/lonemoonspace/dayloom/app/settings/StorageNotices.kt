@@ -40,6 +40,7 @@ import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.i18n.uiText
 import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
 import io.github.lonemoonspace.dayloom.core.storage.StoredItem
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.notSavedMessage
 
@@ -125,11 +126,13 @@ fun StorageNoticeCard(problem: StorageProblem, texts: StorageTexts, onStartOver:
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             when (problem) {
-                is StorageProblem.Unreadable -> TextButton(
+                is StorageProblem.Unreadable -> FlushTextButton(
                     onClick = { confirming = true },
+                    atEnd = true,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.storage_start_over)) }
-                is StorageProblem.StartedOver -> TextButton(onClick = { onAcknowledge(problem.item) }) { Text(stringResource(R.string.storage_got_it)) }
+                is StorageProblem.StartedOver ->
+                    FlushTextButton(onClick = { onAcknowledge(problem.item) }, atEnd = true) { Text(stringResource(R.string.storage_got_it)) }
             }
         }
     }

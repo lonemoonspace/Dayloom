@@ -91,8 +91,8 @@ interface ArticleDao {
     @Query("SELECT $COLUMNS, $TEXT FROM article")
     suspend fun all(): List<ArticleEntity>
 
-    @Query("SELECT id FROM article")
-    suspend fun ids(): List<Long>
+    @Query("SELECT id FROM article WHERE starred = 0")
+    suspend fun unstarredIds(): List<Long>
 
     @Upsert
     suspend fun upsert(rows: List<ArticleEntity>)
@@ -218,7 +218,7 @@ class RoomArticleStore(private val dao: ArticleDao) : ArticleStore {
     override suspend fun texts(ids: List<Long>): Map<Long, String> =
         ids.chunked(TEXT_CHUNK).flatMap { dao.texts(it) }.associate { it.id to it.contentHtml }
 
-    override suspend fun ids(): List<Long> = dao.ids()
+    override suspend fun unstarredIds(): List<Long> = dao.unstarredIds()
 
     override suspend fun pending(): List<StoredArticle> = dao.pending().map { StoredArticle(it.id, pendingRead = it.pendingRead, pendingStarred = it.pendingStarred) }
 

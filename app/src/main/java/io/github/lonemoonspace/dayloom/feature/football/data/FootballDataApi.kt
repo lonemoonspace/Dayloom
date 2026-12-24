@@ -136,8 +136,10 @@ class FootballDataApi(
             (raw as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content?.trim()?.takeWhile { it.isDigit() }?.toIntOrNull()
 
         internal fun status(raw: String?): MatchStatus = when (raw) {
-            // "LIVE" is the umbrella value some responses use for in-play matches. / 有些响应用「LIVE」笼统表示进行中。
-            "LIVE" -> MatchStatus.IN_PLAY
+            // "LIVE" is the umbrella value some responses use for in-play matches, and extra time and the shoot-out are part
+            // of the match like its two halves.
+            // 有些响应用「LIVE」笼统表示进行中；加时赛和点球大战与上下半场一样，也是比赛的一部分。
+            "LIVE", "EXTRA_TIME", "PENALTY_SHOOTOUT" -> MatchStatus.IN_PLAY
             else -> MatchStatus.entries.firstOrNull { it.name == raw } ?: MatchStatus.UNKNOWN
         }
     }

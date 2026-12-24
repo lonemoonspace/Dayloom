@@ -18,9 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -31,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -42,10 +39,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.STATUS_CHIP_PADDING
+import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
+import io.github.lonemoonspace.dayloom.core.ui.TimeDialog
+import io.github.lonemoonspace.dayloom.core.ui.hourText
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
@@ -72,7 +73,7 @@ internal fun RemindersCard(settings: Flow<RemindersSettings>) {
     InfoCard(title = stringResource(R.string.reminders_title), icon = R.drawable.ic_reminders) {
         val statuses = ReminderPolicy.statuses(saved?.items.orEmpty(), now)
         if (saved != null && statuses.isEmpty()) {
-            Hint(stringResource(R.string.reminders_empty))
+            SetupHint(stringResource(R.string.reminders_empty))
         }
         // One row per item: name, its date, the remaining time. The dates and the chips each get one column as wide as their
         // widest entry, so every date starts at the same place; the date column only narrows (and wraps) to leave the name room.
@@ -150,10 +151,10 @@ internal fun RemindersSettingsSection(
             ReminderPolicy.parse(item.until)?.let { Hint(stringResource(R.string.reminders_valid_until, untilText(it))) }
         }
     }
-    TextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.reminders_add)) }
+    FlushTextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.reminders_add)) }
     NotifySwitch(
         label = stringResource(R.string.reminders_notify_switch),
-        summary = stringResource(R.string.reminders_notify_switch_summary),
+        summary = stringResource(R.string.reminders_notify_switch_summary, hourText(ReminderPolicy.NOTIFY_FROM_HOUR), hourText(ReminderPolicy.NOTIFY_UNTIL_HOUR)),
         checked = saved.notify,
         channelId = channelId,
     ) { on -> update { it.copy(notify = on) } }
@@ -214,7 +215,7 @@ private fun ItemDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { picking = DATE }) {
+                    FlushTextButton(onClick = { picking = DATE }) {
                         Text(parsedDate?.let { untilDate(it) } ?: stringResource(R.string.reminders_pick_date))
                     }
                     TextButton(onClick = { picking = TIME }) {
@@ -272,25 +273,14 @@ private fun ItemDialog(
                 dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.common_cancel)) } },
             ) { DatePicker(state) }
         }
-        TIME -> {
-            val current = LocalTime.parse(time)
-            val state = rememberTimePickerState(
-                initialHour = current.hour,
-                initialMinute = current.minute,
-                is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current),
-            )
-            AlertDialog(
-                onDismissRequest = { picking = null },
-                text = { TimePicker(state) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        time = LocalTime.of(state.hour, state.minute).toString()
-                        picking = null
-                    }) { Text(stringResource(R.string.common_save)) }
-                },
-                dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.common_cancel)) } },
-            )
-        }
+        TIME -> TimeDialog(
+            initialMinute = LocalTime.parse(time).toSecondOfDay() / 60,
+            onDismiss = { picking = null },
+            onConfirm = { minute ->
+                time = LocalTime.of(minute / 60, minute % 60).toString()
+                picking = null
+            },
+        )
     }
 }
 
@@ -310,12 +300,16 @@ private fun chipColor(state: ReminderPolicy.State): Color = when (state) {
 }
 
 /**
- * The time keeps its "PM" on the same line (no-break space), so a narrow column breaks between date and time.
- * 时间和它的「PM」之间用不换行空格连着，窄列里只会在日期与时间之间换行。
+ * The date, with the time only when the item does not last until the end of its day. The time keeps its "PM" on the same
+ * line (no-break space), so a narrow column breaks between date and time.
+ * 日期；只有不是到当天结束才过期的条目才带上时间。时间和它的「PM」之间用不换行空格连着，窄列里只会在日期与时间之间换行。
  */
 @Composable
-private fun untilText(until: LocalDateTime): String =
-    "${untilDate(until.toLocalDate())} ${until.format(rememberTimeFormatter()).replace(' ', '\u00A0')}"
+private fun untilText(until: LocalDateTime): String {
+    val date = untilDate(until.toLocalDate())
+    val time = until.format(rememberTimeFormatter()).replace(' ', '\u00A0')
+    return if (ReminderPolicy.lastsAllDay(until)) date else "$date $time"
+}
 
 @Composable
 private fun untilDate(date: LocalDate): String = date.format(rememberPatternFormatter("yMMMd"))

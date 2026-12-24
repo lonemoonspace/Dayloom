@@ -3,11 +3,9 @@ package io.github.lonemoonspace.dayloom.app.settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -16,14 +14,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,21 +25,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.location.Place
 import io.github.lonemoonspace.dayloom.core.location.PlaceCandidate
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SecretInput
-import io.github.lonemoonspace.dayloom.core.ui.currentLocale
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
 import io.github.lonemoonspace.dayloom.core.ui.notSavedMessage
+import io.github.lonemoonspace.dayloom.core.ui.preferredLocale
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
 
 /**
@@ -70,7 +63,7 @@ fun PlacesCard(
         places.filterNot { it.isPreset }.forEach { place ->
             PlaceRow(title = placeTitle(place), subtitle = place.name, onClick = { vm.edit(place) })
         }
-        TextButton(onClick = { vm.edit(null) }) { Text(stringResource(R.string.places_add)) }
+        FlushTextButton(onClick = { vm.edit(null) }) { Text(stringResource(R.string.places_add)) }
         val key by vm.googleKey.collectAsStateWithLifecycle()
         Text(
             stringResource(R.string.places_google_key_note),
@@ -120,7 +113,7 @@ private fun PlaceRow(title: String, subtitle: String, onClick: () -> Unit) {
  */
 @Composable
 private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedDataViewModel) {
-    val locale = currentLocale()
+    val locale = preferredLocale()
     var query by rememberSaveable(editor.id) { mutableStateOf("") }
     val custom = editor.id.isEmpty() || existing?.isPreset == false
     val key by vm.googleKey.collectAsStateWithLifecycle()
@@ -155,7 +148,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { vm.search(query, locale) }, enabled = query.trim().length >= 2 && !editor.saving) {
+                    FlushTextButton(onClick = { vm.search(query, locale) }, enabled = query.trim().length >= 2 && !editor.saving) {
                         Text(stringResource(R.string.places_search))
                     }
                     if (editor.busy) {
@@ -166,7 +159,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
                 editor.error?.let { Text(it.userMessage().asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 editor.saveError?.let { Text(it.notSavedMessage().asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 if (editor.noResults) Hint(stringResource(R.string.places_no_results))
-                Column(Modifier.heightIn(max = 320.dp)) {
+                Column {
                     editor.results.forEach { candidate -> CandidateRow(candidate, enabled = !editor.saving) { vm.choose(candidate) } }
                 }
                 Hint(stringResource(if (google) R.string.places_attribution_google else R.string.places_attribution))
@@ -209,34 +202,4 @@ private fun CandidateRow(candidate: PlaceCandidate, enabled: Boolean, onClick: (
 @Composable
 private fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/**
- * A fixed-width time button with tabular digits, so times line up whatever they are.
- * 定宽、等宽数字的时间按钮，无论时间是多少都能对齐。
- */
-@Composable
-internal fun TimeButton(text: String, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.width(TIME_BUTTON_WIDTH), contentPadding = PaddingValues(horizontal = 4.dp)) {
-        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"), textAlign = TextAlign.Center)
-    }
-}
-
-/** Wide enough for "12:30 PM" in a 12-hour locale. / 足够放下 12 小时制的「12:30 PM」。 */
-private val TIME_BUTTON_WIDTH = 96.dp
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun TimeDialog(initialMinute: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
-    val state = rememberTimePickerState(
-        initialHour = initialMinute / 60,
-        initialMinute = initialMinute % 60,
-        is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current),
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = { TimePicker(state) },
-        confirmButton = { TextButton(onClick = { onConfirm(state.hour * 60 + state.minute) }) { Text(stringResource(R.string.common_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
-    )
 }

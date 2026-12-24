@@ -87,14 +87,21 @@ object TransitPolicy {
     }
 
     /**
-     * Whether a disruption of [option] is worth a notification now: only in the daytime, and only when it leaves within
-     * [ALERT_AHEAD]. Without commute windows the direction is always set, so these limits keep alerts to trips the user
-     * may be about to take rather than every disruption all day.
-     * [option] 的异常现在是否值得通知：只在白天，且只在它 [ALERT_AHEAD] 内发车时。没有通勤时间窗后方向总是确定的，靠这两个
-     * 限制把提醒留给用户可能马上要坐的车，而不是全天每一次异常。
+     * Whether a disruption of [option] is worth a notification now: only on the days and in the stretches of the day set on
+     * [route], and only when it leaves within [ALERT_AHEAD]. The card always looks one way or the other, so these limits
+     * keep alerts to trips the user may be about to take rather than every disruption all day.
+     * [option] 的异常现在是否值得通知：只在 [route] 设定的日子和时段里，且只在它 [ALERT_AHEAD] 内发车时。卡片总在看某一个方向，
+     * 靠这些限制把提醒留给用户可能马上要坐的车，而不是全天每一次异常。
      */
-    fun isAlertable(option: TripOption, now: ZonedDateTime, weekdaysOnly: Boolean = false): Boolean =
-        RoutinePolicy.isDaytime(now) && !(weekdaysOnly && now.dayOfWeek >= DayOfWeek.SATURDAY) && (option.departure - now.toInstant().toEpochMilli()).let { it >= 0 && it <= ALERT_AHEAD.toMillis() }
+    fun isAlertable(option: TripOption, now: ZonedDateTime, route: CommuteRoute): Boolean =
+        isAlertTime(now, route) && option.departure - now.toInstant().toEpochMilli() in 0..ALERT_AHEAD.toMillis()
+
+    /** Whether an alert may ring now, on the days and in the stretches of the day set on [route]. / 按 [route] 设定的日子和时段，现在能不能响铃提醒。 */
+    fun isAlertTime(now: ZonedDateTime, route: CommuteRoute): Boolean {
+        if (route.notifyWeekdaysOnly && now.dayOfWeek >= DayOfWeek.SATURDAY) return false
+        val time = now.toLocalTime()
+        return time in route.notifyToWork || time in route.notifyBackHome
+    }
 
     /**
      * How long after its expected departure an option stays while no fetch since then has confirmed it left. Long enough

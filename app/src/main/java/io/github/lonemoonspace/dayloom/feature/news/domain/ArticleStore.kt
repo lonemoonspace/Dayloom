@@ -17,8 +17,12 @@ interface ArticleStore {
     suspend fun all(withText: (id: Long) -> Boolean): List<StoredArticle> =
         all().map { if (withText(it.id)) it else it.copy(contentHtml = "") }
 
-    /** Just the ids, without loading every article's text. / 只取 id，不把每篇文章的正文都读出来。 */
-    suspend fun ids(): List<Long> = all().map { it.id }
+    /**
+     * The ids of the articles that go when their feed does, without loading any text: starred ones stay, so they say nothing
+     * about whether the rest of their feed is still here.
+     * 会随订阅源一起删除的文章的 id，不读正文：收藏的会留下，所以它们说明不了那个源的其他文章还在不在。
+     */
+    suspend fun unstarredIds(): List<Long> = all().filterNot { it.starred }.map { it.id }
 
     /** Only the articles with a change not yet sent, without their text. / 只取有未发送修改的文章，不带正文。 */
     suspend fun pending(): List<StoredArticle>

@@ -55,6 +55,9 @@ object ReminderPolicy {
     /** A missing time means the end of the day. / 未填时间即当天结束。 */
     val DEFAULT_TIME: LocalTime = LocalTime.of(23, 59)
 
+    /** The last day counts in full, so its time says nothing. / 截止日整天有效，写出时间没有意义。 */
+    fun lastsAllDay(until: LocalDateTime): Boolean = until.toLocalTime() == DEFAULT_TIME
+
     /** Reminders only during the day, so a background refresh never wakes anyone. / 只在白天提醒，后台刷新不会半夜吵醒人。 */
     const val NOTIFY_FROM_HOUR = 8
     const val NOTIFY_UNTIL_HOUR = 21

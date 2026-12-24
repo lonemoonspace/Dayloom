@@ -48,11 +48,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
-import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.routine.RoutinePolicy
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
+import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
 import io.github.lonemoonspace.dayloom.core.ui.FlipButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.STATUS_CHIP_PADDING
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
@@ -62,7 +63,6 @@ import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.DayloomTheme
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.updatedAgo
-import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.transit.domain.BoardDeparture
 import io.github.lonemoonspace.dayloom.feature.transit.domain.Boards
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteKind
@@ -127,7 +127,7 @@ internal fun CommuteCard(
         },
     ) {
         if (!route.isSet) {
-            Hint(stringResource(R.string.transit_setup_prompt), maxLines = 3)
+            SetupHint(stringResource(if (kind == CommuteKind.TRAIN) R.string.transit_setup_train else R.string.transit_setup_bus))
             return@InfoCard
         }
         when (trips?.mode) {
@@ -553,7 +553,7 @@ internal fun BoardsCard(
         stale = usable.isNotEmpty() && snapshot?.let { isStale(it, now.toInstant()) } == true,
     ) {
         if (usable.isEmpty()) {
-            Hint(stringResource(R.string.transit_boards_prompt), maxLines = 3)
+            SetupHint(stringResource(R.string.transit_boards_prompt))
             return@InfoCard
         }
         val results = snapshot?.value?.boards.orEmpty().associateBy { it.boardId }
@@ -562,14 +562,18 @@ internal fun BoardsCard(
         // One time column for the whole card, so 12-hour times do not shift some rows. / 整张卡片共用一个时刻列宽，12 小时制时各行不会错开。
         val timeWidth = timeColumnWidth(visible.values.filterNotNull().flatten().map { it.expected to it.aimed }, now, rememberTextWidth())
         usable.forEach { board ->
-            val departures = visible[board.id] ?: return@forEach
+            val result = results[board.id] ?: return@forEach
+            val departures = visible[board.id].orEmpty()
             Text(
                 text = board.stop.name,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 6.dp),
             )
-            if (departures.isEmpty()) Hint(stringResource(R.string.transit_no_departures))
+            when {
+                !result.answered -> Hint(stringResource(R.string.transit_stop_no_data), maxLines = 3)
+                departures.isEmpty() -> Hint(stringResource(R.string.transit_no_departures))
+            }
             departures.forEachIndexed { i, departure -> DepartureRow(departure, now, timeWidth, divider = i > 0) }
         }
         if (error != null) ErrorLine(error)
@@ -668,11 +672,6 @@ private fun Hint(text: AnnotatedString, maxLines: Int = 1, color: Color = Materi
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
-}
-
-@Composable
-private fun ErrorLine(error: AppError) {
-    Text(error.userMessage().asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.statusColors.red)
 }
 
 /**

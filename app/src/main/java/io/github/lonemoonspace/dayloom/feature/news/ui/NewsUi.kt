@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -56,19 +58,19 @@ import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.error.toAppError
-import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
+import io.github.lonemoonspace.dayloom.core.ui.momentText
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
-import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
-import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.cardSurface
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
-import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleFilter
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleItem
 import io.github.lonemoonspace.dayloom.feature.news.domain.Headline
@@ -104,21 +106,22 @@ internal fun NewsCard(summary: SyncSummary?, configured: Boolean, feeds: Boolean
     InfoCard(
         title = stringResource(R.string.news_title),
         icon = R.drawable.ic_news,
-        subtitle = summary?.let { pluralStringResource(R.plurals.news_unread_count, it.unread, it.unread) },
+        subtitle = summary?.takeIf { configured }?.let { pluralStringResource(R.plurals.news_unread_count, it.unread, it.unread) },
         stale = stale,
     ) {
         when {
-            !configured -> Hint(stringResource(setupHint(feeds)))
+            !configured -> SetupHint(stringResource(setupHint(feeds)))
             summary == null -> if (error == null) SkeletonLines()
             summary.latest.isEmpty() -> Hint(stringResource(R.string.news_all_read))
             else -> summary.latest.forEach { HeadlineRow(it, now) }
         }
-        if (error != null) ErrorLine(error)
+        // Without a source to read, the only error is that same "not set up yet". / 没有来源可读时，唯一的错误就是同一句「还没设置」。
+        if (error != null && configured) ErrorLine(error)
         if (pushRejected) PushRejectedLine()
     }
 }
 
-/** Where to go to set the news up, for the source in use. / 按正在使用的来源，告诉用户去哪里设置。 */
+/** What the source in use still needs. / 正在使用的来源还缺什么。 */
 private fun setupHint(feeds: Boolean) = if (feeds) R.string.news_tab_setup_feeds else R.string.news_tab_setup
 
 @Composable
@@ -155,6 +158,8 @@ internal fun NewsTab(
     actions: NewsActions,
 ) {
     val now = rememberMinuteTick()
+    // Remembered outside the branch below, so closing an article finds the list where it was. / 放在下面的分支之外，关掉文章时列表还在原来的位置。
+    val listState = rememberLazyListState()
     if (open != null) {
         BackHandler(onBack = onClose)
         ArticleDetail(open, now, feeds, canSummarize, onClose, actions)
@@ -162,11 +167,12 @@ internal fun NewsTab(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
+        state = listState,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp).plusBars(top = true),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!configured) {
-            item { InfoCard(title = stringResource(R.string.news_title), icon = R.drawable.ic_news) { Hint(stringResource(setupHint(feeds))) } }
+            item { InfoCard(title = stringResource(R.string.news_title), icon = R.drawable.ic_news) { SetupHint(stringResource(setupHint(feeds))) } }
             return@LazyColumn
         }
         item(key = "filters") {
@@ -315,7 +321,7 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(moment(article.publishedAt, now), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(momentText(article.publishedAt, now), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                 if (showFullText && item.fullText) {
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.news_full_text), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.statusColors.amber, maxLines = 1)
@@ -332,14 +338,6 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
             )
         }
     }
-}
-
-/** Today's articles by their time, older ones with the date too. / 今天的文章只写时间，更早的加上日期。 */
-@Composable
-private fun moment(millis: Long, now: ZonedDateTime): String {
-    val at = Instant.ofEpochMilli(millis).atZone(now.zone)
-    val time = at.format(rememberTimeFormatter())
-    return if (at.toLocalDate() == now.toLocalDate()) time else at.format(rememberPatternFormatter("MMMd")) + " " + time
 }
 
 /**
@@ -376,7 +374,8 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // The arrow sits 12 dp inside its touch target; moved out, it lines up with the title below. / 箭头在触摸区域里缩进 12dp，往外移后与下面的标题对齐。
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.news_back)) }
                 Text(article.feedTitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -384,16 +383,18 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
             Hint(
                 listOfNotNull(
                     article.author.takeIf { it.isNotBlank() },
-                    Instant.ofEpochMilli(article.publishedAt).atZone(now.zone).format(rememberPatternFormatter("MMMdHm")),
+                    momentText(article.publishedAt, now, dateToday = true),
                     article.readingMinutes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.news_reading_minutes, it, it) },
                 ).joinToString(" · "),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val toggleStar = { actions.setStarred(article.id, !article.starred) }
+                val starLabel = stringResource(if (article.starred) R.string.news_unstar else R.string.news_star)
                 if (link != null) {
                     Button(onClick = { uri.openWebLink(link) }) { Text(stringResource(R.string.news_open_original)) }
-                }
-                TextButton(onClick = { actions.setStarred(article.id, !article.starred) }) {
-                    Text(stringResource(if (article.starred) R.string.news_unstar else R.string.news_star))
+                    TextButton(onClick = toggleStar) { Text(starLabel) }
+                } else {
+                    FlushTextButton(onClick = toggleStar) { Text(starLabel) }
                 }
                 TextButton(onClick = { actions.setRead(article.id, !article.read) }) {
                     Text(stringResource(if (article.read) R.string.news_mark_unread else R.string.news_mark_read))
@@ -474,9 +475,4 @@ internal fun FailingFeedsLine(titles: List<String>) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.statusColors.red,
     )
-}
-
-@Composable
-internal fun ErrorLine(error: AppError) {
-    Text(error.userMessage().asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.statusColors.red)
 }

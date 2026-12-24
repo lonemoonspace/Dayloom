@@ -45,9 +45,18 @@ class MinifluxApi(private val http: OkHttpClient, private val io: CoroutineConte
         send(token, Request.Builder().url(url(baseUrl, "v1/entries")).put(body.toString().toRequestBody(JSON)))
     }
 
-    /** Miniflux's bookmark call toggles the star. / Miniflux 的收藏接口是切换式的。 */
-    suspend fun toggleStar(baseUrl: String, token: String, id: Long) = withContext(io) {
-        send(token, Request.Builder().url(url(baseUrl, "v1/entries/$id/bookmark")).put(ByteArray(0).toRequestBody(null)))
+    /**
+     * Miniflux's bookmark call toggles the star. False when the server no longer has the entry; older versions say so with a 500
+     * in the words of their storage instead of a 404.
+     * Miniflux 的收藏接口是切换式的。服务器上已经没有这个条目时返回 false；旧版本这时不回 404，而是回 500 并带上存储层的原话。
+     */
+    suspend fun toggleStar(baseUrl: String, token: String, id: Long): Boolean = withContext(io) {
+        try {
+            send(token, Request.Builder().url(url(baseUrl, "v1/entries/$id/bookmark")).put(ByteArray(0).toRequestBody(null)))
+            true
+        } catch (e: AppError.Http) {
+            if (e.code == 404 || (e.code == 500 && NOTHING_UPDATED in e.detail)) false else throw e
+        }
     }
 
     /**
@@ -120,6 +129,7 @@ class MinifluxApi(private val http: OkHttpClient, private val io: CoroutineConte
     companion object {
         const val SERVICE = "Miniflux"
         const val TOKEN_HEADER = "X-Auth-Token"
+        private const val NOTHING_UPDATED = "nothing has been updated"
         private val JSON = "application/json".toMediaType()
 
         internal fun parseMillis(iso: String?): Long = try {

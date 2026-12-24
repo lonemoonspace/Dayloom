@@ -7,8 +7,11 @@ looks it up literally.
 ## Unreleased
 
 - Train and bus: with Weekdays only on, there are no alerts on Norwegian public holidays either.
+- Home: when something failed to load in the background just before you open the app, it is loaded again at once. Before,
+  the next try could be half an hour away or more.
 
 - 火车和公交：打开「仅工作日提醒」后，挪威公共假日也不提醒。
+- 首页：打开 App 前，后台刚好有数据没取到时，会马上再取一次；以前可能要等半小时或更久才再试。
 
 ## 0.3.7
 

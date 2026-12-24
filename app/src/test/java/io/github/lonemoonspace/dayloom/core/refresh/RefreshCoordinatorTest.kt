@@ -16,6 +16,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -582,6 +584,45 @@ class RefreshCoordinatorTest {
         clock.current = clock.current.plusMinutes(60)
         c.refreshDue(ids, Trigger.LIVE_POLL, daytime = false, throttleFailures = true)
         assertEquals(3, source.fetchCount)
+    }
+
+    @Test
+    fun `what failed in the background is fetched as soon as the screen wants it`() = runTest {
+        val source = FakeSource("weather", clock, cadence = hourly).apply { failWith = AppError.Network(IOException("down")) }
+        val c = coordinator(source)
+        val ids = setOf(source.id)
+        suspend fun poll() = c.refreshDue(ids, Trigger.LIVE_POLL, daytime = false, throttleFailures = true)
+
+        c.refreshDue(ids, Trigger.BACKGROUND, daytime = false, throttleFailures = false)
+        clock.current = clock.current.plusMinutes(1)
+        poll()
+        assertEquals("the background's failure does not hold it back", 2, source.fetchCount)
+
+        clock.current = clock.current.plusMinutes(1)
+        poll()
+        c.refreshDue(ids, Trigger.BACKGROUND, daytime = false, throttleFailures = false)
+        poll()
+        assertEquals("its own does, whatever the background tried since", 3, source.fetchCount)
+    }
+
+    @Test
+    fun `sharing the background's fetch counts as the screen's own attempt`() = runTest {
+        val source = FakeSource("weather", clock, cadence = hourly).apply {
+            gate = CompletableDeferred()
+            failWith = AppError.Network(IOException("down"))
+        }
+        val c = coordinator(source)
+        val ids = setOf(source.id)
+        val background = launch { c.refreshDue(ids, Trigger.BACKGROUND, daytime = false, throttleFailures = false) }
+        runCurrent()
+        val screen = launch { c.refreshDue(ids, Trigger.LIVE_POLL, daytime = false, throttleFailures = true) }
+        runCurrent()
+        source.gate!!.complete(Unit)
+        joinAll(background, screen)
+
+        clock.current = clock.current.plusMinutes(1)
+        c.refreshDue(ids, Trigger.LIVE_POLL, daytime = false, throttleFailures = true)
+        assertEquals(1, source.fetchCount)
     }
 
     @Test

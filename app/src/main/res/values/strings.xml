@@ -440,6 +440,7 @@
     <string name="transit_back_home">Home · %1$s → %2$s</string>
     <string name="transit_no_options">No trips found right now.</string>
     <string name="transit_no_departures">No matching departures in the next hours.</string>
+    <string name="transit_stop_no_data">No data came back for this stop. If that does not change, choose the stop again in Settings.</string>
     <plurals name="transit_minutes">
         <item quantity="one">%1$d min</item>
         <item quantity="other">%1$d min</item>

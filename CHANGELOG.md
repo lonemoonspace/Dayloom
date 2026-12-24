@@ -20,6 +20,9 @@ looks it up literally.
   snow both fall it says so. One hour of sleet no longer hides the umbrella tip on a rainy day, on the card or in the
   morning brief. If more than two warnings are in force, a line says how many more there are; tap it to see them. With a
   12-hour clock the hours under the curve are 12-hour too. Some Chinese words for sleet were wrong and are corrected.
+- Place search: every result can be reached now. Only the first six were shown, and the list did not scroll.
+- Departure boards: when Entur sends nothing for a stop (it was closed, or its data failed), the card says so. It used to
+  say there were no departures.
 
 - 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
   22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
@@ -31,6 +34,8 @@ looks it up literally.
 - 天气：下雪的日子写「09:00–15:00 有雪」并配雪花图标，以前写的是有雨、配雨伞；又下雨又下雪时也会写明。雨天里夹一小时雨夹雪，
   不再让卡片和早间简报漏掉带伞的提示。同时生效的预警超过两条时，会有一行写明还有几条，点一下就显示。用 12 小时制时，曲线下面
   的钟点也按 12 小时制显示。「小冰雨」「大冰雨」「冰雨阵雨」改成了正确的「小雨夹雪」「大雨夹雪」「阵性雨夹雪」。
+- 搜索地点：所有结果都能看到了。以前只显示前六条，列表也滑不动。
+- 发车板：Entur 没有返回某个站的数据时（站点已停用，或它的数据出错），卡片会写明没取到；以前写的是没有班次。
 
 ## 0.3.6
 

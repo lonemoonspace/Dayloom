@@ -164,8 +164,18 @@ data class BoardDeparture(
     val replacementBus: Boolean = false,
 )
 
+/**
+ * One favourite stop's departures. [answered] is false when the provider sent nothing for the stop, because it has been
+ * retired or failed on its own; an empty list then does not mean that nothing leaves.
+ * 一个收藏站点的班次。站点已停用、或只有它出错时，提供方不会返回它，这时 [answered] 为 false；空列表就不表示没有车。
+ */
 @Serializable
-data class BoardResult(val boardId: String = "", val stopName: String = "", val departures: List<BoardDeparture> = emptyList())
+data class BoardResult(
+    val boardId: String = "",
+    val stopName: String = "",
+    val departures: List<BoardDeparture> = emptyList(),
+    val answered: Boolean = true,
+)
 
 /** The snapshot of `departures.boards`. / `departures.boards` 的快照。 */
 @Serializable

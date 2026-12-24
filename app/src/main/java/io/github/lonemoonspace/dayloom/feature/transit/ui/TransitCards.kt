@@ -562,14 +562,18 @@ internal fun BoardsCard(
         // One time column for the whole card, so 12-hour times do not shift some rows. / 整张卡片共用一个时刻列宽，12 小时制时各行不会错开。
         val timeWidth = timeColumnWidth(visible.values.filterNotNull().flatten().map { it.expected to it.aimed }, now, rememberTextWidth())
         usable.forEach { board ->
-            val departures = visible[board.id] ?: return@forEach
+            val result = results[board.id] ?: return@forEach
+            val departures = visible[board.id].orEmpty()
             Text(
                 text = board.stop.name,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 6.dp),
             )
-            if (departures.isEmpty()) Hint(stringResource(R.string.transit_no_departures))
+            when {
+                !result.answered -> Hint(stringResource(R.string.transit_stop_no_data), maxLines = 3)
+                departures.isEmpty() -> Hint(stringResource(R.string.transit_no_departures))
+            }
             departures.forEachIndexed { i, departure -> DepartureRow(departure, now, timeWidth, divider = i > 0) }
         }
         if (error != null) ErrorLine(error)

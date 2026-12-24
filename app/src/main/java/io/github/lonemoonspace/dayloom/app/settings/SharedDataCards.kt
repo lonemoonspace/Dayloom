@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -159,7 +158,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
                 editor.error?.let { Text(it.userMessage().asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 editor.saveError?.let { Text(it.notSavedMessage().asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 if (editor.noResults) Hint(stringResource(R.string.places_no_results))
-                Column(Modifier.heightIn(max = 320.dp)) {
+                Column {
                     editor.results.forEach { candidate -> CandidateRow(candidate, enabled = !editor.saving) { vm.choose(candidate) } }
                 }
                 Hint(stringResource(if (google) R.string.places_attribution_google else R.string.places_attribution))

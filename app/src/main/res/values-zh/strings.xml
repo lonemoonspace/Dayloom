@@ -420,6 +420,7 @@
     <string name="transit_back_home">回家 · %1$s → %2$s</string>
     <string name="transit_no_options">目前查不到出行方案。</string>
     <string name="transit_no_departures">接下来几小时没有符合条件的班次。</string>
+    <string name="transit_stop_no_data">没取到这个站的数据。一直这样的话，请在设置里重新选站。</string>
     <plurals name="transit_minutes">
         <item quantity="other">%1$d 分钟</item>
     </plurals>

@@ -16,6 +16,6 @@ interface TransitProvider {
      */
     suspend fun planTrips(from: TransitStop, to: TransitStop, at: ZonedDateTime, count: Int, kind: CommuteKind): List<TripOption>
 
-    /** Upcoming departures per stop id; a stop the provider no longer knows is simply missing. / 每个站点的后续班次；提供方已不认识的站点直接缺席。 */
+    /** Upcoming departures per stop id; a stop the provider no longer knows, or failed on, is simply missing. / 每个站点的后续班次；提供方已不认识、或单独出错的站点直接缺席。 */
     suspend fun departures(stopIds: List<String>, at: ZonedDateTime): Map<String, List<BoardDeparture>>
 }

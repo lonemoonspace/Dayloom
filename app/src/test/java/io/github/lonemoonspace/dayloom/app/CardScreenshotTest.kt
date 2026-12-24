@@ -231,6 +231,16 @@ class CardScreenshotTest {
     @Test
     fun `departure board card`() {
         shots("boards", variants = listOf("en", "zh")) { BoardsCard() }
+        // One stop with nothing to show, one the provider sent nothing for. / 一个站没有班次，另一个站没取到数据。
+        val stops = listOf("Lindvik", "Nordby", "Vestby").mapIndexed { i, name -> FavouriteBoard("board$i", TransitStop("stop:$i", name)) }
+        val quiet = Boards(
+            listOf(
+                BoardResult("board0", "Lindvik", boards().boards.single().departures.take(1)),
+                BoardResult("board1", "Nordby"),
+                BoardResult("board2", "Vestby", answered = false),
+            ),
+        )
+        shots("boards-no-data", variants = listOf("en", "zh")) { BoardsCard(snapshot(quiet), null, { _, _ -> false }, stops) }
     }
 
     @Composable

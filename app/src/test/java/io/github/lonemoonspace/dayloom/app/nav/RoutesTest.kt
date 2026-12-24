@@ -2,6 +2,7 @@ package io.github.lonemoonspace.dayloom.app.nav
 
 import io.github.lonemoonspace.dayloom.app.ModuleRegistry
 import io.github.lonemoonspace.dayloom.app.settings.SettingsPage
+import io.github.lonemoonspace.dayloom.core.ui.SetupPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,5 +50,11 @@ class RoutesTest {
         assertNull("opened from the settings list", Routes.gearPageOf(page, Routes.SETTINGS))
         assertNull("another module's tab", Routes.gearPageOf(page, Routes.module("football")))
         assertNull("not a module page", Routes.gearPageOf(Routes.settingsPage(SettingsPage.ABOUT), Routes.module("news")))
+    }
+
+    @Test
+    fun `a setup button leads to the module's own settings or to the places`() {
+        assertEquals("news", Routes.settingsModuleOf(Routes.setup("news", SetupPage.MODULE)))
+        assertEquals(SettingsPage.PLACES, Routes.settingsPageOf(Routes.setup("weather", SetupPage.PLACES)))
     }
 }

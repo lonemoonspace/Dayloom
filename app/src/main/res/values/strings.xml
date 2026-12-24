@@ -14,6 +14,7 @@
     <string name="common_flip_direction">Switch direction</string>
     <string name="common_loading">Loading</string>
     <string name="common_save">Save</string>
+    <string name="common_set_up">Set up</string>
 
     <string name="common_today">Today</string>
     <string name="common_tomorrow">Tomorrow</string>
@@ -25,10 +26,10 @@
 
     <string name="place_home">Home</string>
     <string name="place_work">Work</string>
-    <string name="places_none_saved">No saved places yet. Add them under Places in Settings.</string>
+    <string name="places_none_saved">No saved places yet.</string>
 
     <string name="weather_title">Weather</string>
-    <string name="weather_summary">Today\'s weather at a saved place (Home unless you pick another), with what to wear; tomorrow\'s in the evening; MET warnings and sunrise and sunset. From MET Norway</string>
+    <string name="weather_summary">Today\'s weather at a saved place (Home unless you pick another); tomorrow\'s in the evening; MET warnings and sunrise and sunset. From MET Norway</string>
     <string name="weather_place">Weather for</string>
     <string name="weather_setup_place">Home location</string>
     <string name="weather_feels_like">Feels like %1$d°</string>
@@ -366,7 +367,7 @@
 
     <string name="reminders_title">Expiry reminders</string>
     <string name="reminders_summary">Passes, permits and documents that expire</string>
-    <string name="reminders_empty">Nothing added yet. Add items in Settings.</string>
+    <string name="reminders_empty">Nothing added yet.</string>
     <string name="reminders_valid_until">Valid until %1$s</string>
     <string name="reminders_expired">Expired</string>
     <string name="reminders_today">Expires today</string>
@@ -410,7 +411,7 @@
     <string name="traffic_from">From</string>
     <string name="traffic_to">To</string>
     <string name="traffic_key">Google Maps API key</string>
-    <string name="traffic_key_note">Enable the Routes API for this key in Google Cloud. It is the same key as for place search under Places. Background refresh asks for the route about 2,200 times a month (every 15 minutes by day, hourly at night), plus each time you refresh by hand. That stays within Google\'s free monthly calls only while this key is used for nothing else and Google keeps its current free tier; you can check usage in Google Cloud. Requests beyond the free monthly quota are billed to your Google account. The key stays on this phone.</string>
+    <string name="traffic_key_note">Enable the Routes API for this key in Google Cloud. It is the same key as for place search under Places. By itself the app looks the route up only while Home is open, at most every 15 minutes, and before the morning brief. That is far below Google\'s current free monthly quota; requests beyond it are billed to your Google account. The key stays on this phone.</string>
     <string name="traffic_open_maps">Open the route in a maps app</string>
     <string name="traffic_free_flow">Without traffic %1$s</string>
     <string name="traffic_slower">%1$s slower than usual</string>
@@ -431,13 +432,14 @@
     <string name="transit_train_summary">Train options for your commute between two stations in Norway, from Entur</string>
     <string name="transit_bus_summary">Bus options for your commute between two stops in Norway, from Entur</string>
     <string name="transit_boards_summary">Live departures from your favourite stops in Norway, from Entur</string>
-    <string name="transit_setup_prompt">Choose the stops of your train or bus commute under Settings → Train / Bus.</string>
+    <string name="transit_setup_train">Pick the two stations of your commute.</string>
+    <string name="transit_setup_bus">Pick the two stops of your commute.</string>
     <string name="transit_train_note">Trains only, with changes between trains. Pick the two stations of your commute.</string>
     <string name="transit_bus_note">Buses and coaches only, with changes between them. Pick the two stops of your commute.</string>
     <string name="transit_boards_title">Departures</string>
-    <string name="transit_setup_commute">Train or bus stops</string>
+    <string name="transit_setup_commute">Commute stops</string>
     <string name="transit_setup_boards">A favourite stop</string>
-    <string name="transit_boards_prompt">Add a favourite stop under Settings → Departures.</string>
+    <string name="transit_boards_prompt">Add a favourite stop to see its next departures.</string>
     <string name="transit_to_work">To work · %1$s → %2$s</string>
     <string name="transit_back_home">Home · %1$s → %2$s</string>
     <string name="transit_no_options">No trips found right now.</string>
@@ -657,7 +659,7 @@
     <string name="football_setup_key">football-data.org key</string>
     <string name="football_setup_team">A team to follow</string>
     <string name="football_setup_competition">A competition</string>
-    <string name="football_tab_setup">Save your football-data.org key and choose a team under Settings → Football.</string>
+    <string name="football_tab_setup">Save your football-data.org key and choose a team.</string>
     <string name="football_key">football-data.org API key</string>
     <string name="football_key_note">Register for free at football-data.org; the free tier covers the twelve competitions below and ten requests a minute. The key stays on this phone.</string>
     <string name="football_competition">Competition</string>
@@ -746,9 +748,9 @@
     <string name="news_summary">Articles from news feeds you pick or your own Miniflux server, with optional AI summaries</string>
     <string name="news_setup_server">Miniflux server address</string>
     <string name="news_setup_token">Miniflux API token</string>
-    <string name="news_setup_llm">AI summary endpoint, model and key in Settings → News</string>
-    <string name="news_tab_setup">Enter your Miniflux server and API token under Settings → News.</string>
-    <string name="news_server_note">Your own Miniflux server, https only. Create an API token under Settings → API Keys in Miniflux. The token stays on this phone.</string>
+    <string name="news_setup_llm">AI summary endpoint, model and key</string>
+    <string name="news_tab_setup">Enter your Miniflux server and API token.</string>
+    <string name="news_server_note">Your own Miniflux server, https only. Create an API token under Settings › API Keys in Miniflux. The token stays on this phone.</string>
     <string name="news_server_url">Server address, e.g. https://reader.example.org</string>
     <string name="news_token">Miniflux API token</string>
     <string name="news_llm_section">AI summaries (optional)</string>
@@ -813,7 +815,7 @@
     <string name="news_starter_chinese">中文</string>
     <string name="news_starter_norwegian">Norsk</string>
     <string name="news_starter_english">English</string>
-    <string name="news_tab_setup_feeds">Add feeds under Settings → News.</string>
+    <string name="news_tab_setup_feeds">Add feeds to read their news here.</string>
     <string name="news_setup_feeds">News feeds</string>
     <string name="news_feed_error_too_large">too large</string>
     <string name="news_opml_unreadable">Couldn\'t read this file as OPML.</string>

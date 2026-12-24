@@ -20,11 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
-import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.location.Place
 import io.github.lonemoonspace.dayloom.core.location.PlacesPolicy
 import io.github.lonemoonspace.dayloom.core.routine.RoutinePolicy
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
+import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.FlipButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
@@ -33,7 +33,6 @@ import io.github.lonemoonspace.dayloom.core.ui.StatusChip
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.updatedAgo
-import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.traffic.domain.Direction
 import io.github.lonemoonspace.dayloom.feature.traffic.domain.TrafficLevel
 import io.github.lonemoonspace.dayloom.feature.traffic.domain.TrafficPolicy
@@ -128,9 +127,7 @@ internal fun TrafficCard(
         } else if (error == null) {
             SkeletonLines()
         }
-        if (error != null) {
-            Text(error.userMessage().asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.statusColors.red)
-        }
+        if (error != null) ErrorLine(error)
     }
 }
 

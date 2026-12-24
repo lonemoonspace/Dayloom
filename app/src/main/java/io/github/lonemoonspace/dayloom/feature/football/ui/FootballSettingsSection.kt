@@ -34,6 +34,7 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.error.toAppError
 import io.github.lonemoonspace.dayloom.core.secret.SecretState
+import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.SecretInput

@@ -35,6 +35,11 @@ looks it up literally.
 - Dates and times are written in the language of the app's texts. On a phone in Norwegian or German, the English texts had
   Norwegian or German dates in them. The date on top of an article and the hours in the reminder settings follow the
   12-hour clock.
+- Cards and tabs that are not set up yet have a Set up button that opens the right settings page. They only described the
+  way there, and for train and bus it named a page that no longer exists. "Set up first" is no longer in red: it is not an
+  error.
+- Settings › Traffic: the note on the Google key is shorter and up to date. The app has not looked the route up all day
+  in the background for some time; it does so while Home is open and before the morning brief.
 
 - 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
   22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
@@ -56,6 +61,9 @@ looks it up literally.
 - 更新时间：不是今天的数据会写上日期，所有卡片都一样；以前只写「08:15」，看不出是哪一天。路况卡片也会写明数据是什么时候的。
 - 日期和时间按 App 文字的语言书写；以前在挪威语或德语手机上，英文界面里夹着挪威语或德语的日期。文章顶上的日期、提醒设置里的
   钟点也跟随 12 小时制。
+- 还没设置好的卡片和标签页多了「去设置」按钮，直接打开对应的设置页。以前只用文字说明去哪里，火车和公交写的还是已经不存在的
+  页面。「请先设置」也不再用红字：它不是出错。
+- 「设置 › 路况」里关于 Google Key 的说明改短、改准了。App 早就不在后台整天查询路线了：只在首页打开时、以及早间简报发出前查。
 
 ## 0.3.6
 

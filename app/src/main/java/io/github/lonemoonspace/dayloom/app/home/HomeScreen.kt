@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,8 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.app.update.UpdateCard
 import io.github.lonemoonspace.dayloom.app.update.UpdateSheet
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.LocalSetupLinks
+import io.github.lonemoonspace.dayloom.core.ui.SetupPage
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
 import io.github.lonemoonspace.dayloom.core.update.Release
@@ -58,6 +61,8 @@ fun HomeScreen(
     editing: Boolean,
     onSaveOrder: (List<String>) -> Unit,
     onOpenSettings: () -> Unit,
+    /** Opens the page where a module (by id) is set up. / 打开设置某个模块（按 id）的页面。 */
+    onOpenSetup: (String, SetupPage) -> Unit,
     currentVersion: String = "",
     onDismissUpdate: (String) -> Unit = {},
     /** A card about stored data that could not be read; it goes above the update card. / 关于读不出来的数据的卡片，放在更新卡片上面。 */
@@ -68,7 +73,7 @@ fun HomeScreen(
         // userOrder, not cards: a module whose card is only hidden for now is not an empty home. / 看 userOrder 而不是 cards：卡片只是暂时隐藏的模块不算首页为空。
         state.userOrder.isEmpty() -> EmptyHome(onOpenSettings, state.update, currentVersion, onDismissUpdate, storageCard)
         editing -> EditableCardList(state.userOrder, onSaveOrder)
-        else -> CardList(state.cards, state.update, currentVersion, onDismissUpdate, storageCard)
+        else -> CardList(state.cards, onOpenSetup, state.update, currentVersion, onDismissUpdate, storageCard)
     }
 }
 
@@ -77,6 +82,7 @@ private val ListPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, 
 @Composable
 private fun CardList(
     cards: List<HomeCardEntry>,
+    onOpenSetup: (String, SetupPage) -> Unit,
     update: Release?,
     currentVersion: String,
     onDismissUpdate: (String) -> Unit,
@@ -91,7 +97,7 @@ private fun CardList(
         // The update card goes under the first card, which is usually the date header with the clock.
         // 更新卡片放在第一张卡片下面，第一张通常是带时钟的日期页头。
         items(cards.take(1), key = { it.key }) { entry ->
-            Box(Modifier.animateItem()) { entry.card.content() }
+            Box(Modifier.animateItem()) { ModuleCard(entry, onOpenSetup) }
         }
         if (storageCard != null) {
             item(key = STORAGE_CARD_KEY) { Box(Modifier.animateItem()) { storageCard() } }
@@ -104,10 +110,16 @@ private fun CardList(
             }
         }
         items(cards.drop(1), key = { it.key }) { entry ->
-            Box(Modifier.animateItem()) { entry.card.content() }
+            Box(Modifier.animateItem()) { ModuleCard(entry, onOpenSetup) }
         }
     }
     if (showingUpdate && update != null) UpdateSheet(update, currentVersion) { showingUpdate = false }
+}
+
+@Composable
+private fun ModuleCard(entry: HomeCardEntry, onOpenSetup: (String, SetupPage) -> Unit) {
+    val links = remember(entry.moduleId, onOpenSetup) { SetupPage.entries.associateWith { page -> { onOpenSetup(entry.moduleId, page) } } }
+    CompositionLocalProvider(LocalSetupLinks provides links) { entry.card.content() }
 }
 
 /** Not a module card key (`<moduleId>.<card>`): no module is called "app". / 不是模块卡片的键（`<模块id>.<卡片>`）：没有模块叫「app」。 */

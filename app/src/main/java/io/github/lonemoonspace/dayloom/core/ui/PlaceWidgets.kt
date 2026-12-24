@@ -43,11 +43,7 @@ fun placeTitleText(place: Place): UiText = when (place.id) {
 @Composable
 fun PlacePicker(places: List<Place>, selectedId: String, onSelect: (String) -> Unit) {
     if (places.isEmpty()) {
-        Text(
-            text = stringResource(R.string.places_none_saved),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        SetupHint(stringResource(R.string.places_none_saved), SetupPage.PLACES)
         return
     }
     Column(Modifier.selectableGroup()) {

@@ -174,6 +174,7 @@ The registry has its own unit tests: module ids unique, notification id ranges n
 - **Ordering**: in the home screen's edit mode, long-press a card and drag it. Each card also offers "move up / move down" accessibility actions so TalkBack users can reorder too. The order is stored in `app_settings`.
 - `ModuleTab`: route, icon, label, `@Composable Content()`, optional deep link. Bottom navigation = Home + tabs of enabled modules + Settings.
 - A tab's ViewModel is created only when the user first opens it (as in the original project: a cold start does not call the football or news APIs).
+- A card or tab that is not set up yet says what is missing in a `SetupHint`, with a "Set up" button straight to the module's own settings, or to Places when the missing thing is a saved place. The shell provides the links (`LocalSetupLinks`); a module knows no routes. From Home the button goes through the Settings tab, because a page put on Home's own back stack would come back on every tap on Home; from a module's tab it opens on that tab's stack, like the gear.
 
 ### 4.4 Full steps to add a module (acceptance criterion)
 

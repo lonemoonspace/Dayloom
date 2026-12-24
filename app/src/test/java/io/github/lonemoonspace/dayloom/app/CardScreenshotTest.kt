@@ -6,6 +6,8 @@ import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.luminance
+import io.github.lonemoonspace.dayloom.core.ui.LocalSetupLinks
+import io.github.lonemoonspace.dayloom.core.ui.SetupPage
 import io.github.lonemoonspace.dayloom.core.ui.theme.LocalAppSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.overWeave
@@ -336,6 +338,30 @@ class CardScreenshotTest {
         val home = Place(id = Place.HOME, name = "Lindvik", lat = 60.0, lon = 10.0)
         val work = Place(id = Place.WORK, name = "Nordby", lat = 60.1, lon = 10.2)
         shots("traffic", variants = listOf("en", "zh")) { TrafficCard(snapshot(status), null, { _, _ -> false }, home, work, 0) {} }
+    }
+
+    /**
+     * The cards as a new user finds them, each with a button to where it is set up: a commute, a stop, items, feeds and a place.
+     * 新用户看到的卡片，每张都有一个按钮通向设置它的地方：通勤、站点、条目、订阅源和地点。
+     */
+    @Test
+    @Config(qualifiers = "w384dp-h1000dp-xhdpi")
+    fun `cards still to be set up`() {
+        val noPlace = AppError.NotConfigured(uiText(R.string.weather_setup_place))
+        val noKey = AppError.NotConfigured(uiText(R.string.traffic_setup_key))
+        shots("setup", variants = listOf("en", "zh")) {
+            CompositionLocalProvider(LocalSetupLinks provides SetupPage.entries.associateWith { {} }) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WeatherCard(null, noPlace, { _, _ -> false })
+                    TrafficCard(null, noKey, { _, _ -> false }, null, null, 0) {}
+                    CommuteCard(CommuteKind.TRAIN, null, null, { _, _ -> false }, CommuteRoute(), 0) {}
+                    CommuteCard(CommuteKind.BUS, null, null, { _, _ -> false }, CommuteRoute(), 0) {}
+                    BoardsCard(null, null, { _, _ -> false }, emptyList())
+                    RemindersCard(flowOf(RemindersSettings()))
+                    NewsCard(null, configured = false, feeds = true, error = AppError.NotConfigured(uiText(R.string.news_setup_feeds)), stale = false, pushRejected = false)
+                }
+            }
+        }
     }
 
     private val reminders = RemindersSettings(

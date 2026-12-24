@@ -58,10 +58,11 @@ import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.error.toAppError
-import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
 import io.github.lonemoonspace.dayloom.core.ui.momentText
@@ -70,7 +71,6 @@ import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.cardSurface
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
-import io.github.lonemoonspace.dayloom.core.ui.userMessage
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleFilter
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleItem
 import io.github.lonemoonspace.dayloom.feature.news.domain.Headline
@@ -110,17 +110,18 @@ internal fun NewsCard(summary: SyncSummary?, configured: Boolean, feeds: Boolean
         stale = stale,
     ) {
         when {
-            !configured -> Hint(stringResource(setupHint(feeds)))
+            !configured -> SetupHint(stringResource(setupHint(feeds)))
             summary == null -> if (error == null) SkeletonLines()
             summary.latest.isEmpty() -> Hint(stringResource(R.string.news_all_read))
             else -> summary.latest.forEach { HeadlineRow(it, now) }
         }
-        if (error != null) ErrorLine(error)
+        // Without a source to read, the only error is that same "not set up yet". / 没有来源可读时，唯一的错误就是同一句「还没设置」。
+        if (error != null && configured) ErrorLine(error)
         if (pushRejected) PushRejectedLine()
     }
 }
 
-/** Where to go to set the news up, for the source in use. / 按正在使用的来源，告诉用户去哪里设置。 */
+/** What the source in use still needs. / 正在使用的来源还缺什么。 */
 private fun setupHint(feeds: Boolean) = if (feeds) R.string.news_tab_setup_feeds else R.string.news_tab_setup
 
 @Composable
@@ -171,7 +172,7 @@ internal fun NewsTab(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (!configured) {
-            item { InfoCard(title = stringResource(R.string.news_title), icon = R.drawable.ic_news) { Hint(stringResource(setupHint(feeds))) } }
+            item { InfoCard(title = stringResource(R.string.news_title), icon = R.drawable.ic_news) { SetupHint(stringResource(setupHint(feeds))) } }
             return@LazyColumn
         }
         item(key = "filters") {
@@ -474,9 +475,4 @@ internal fun FailingFeedsLine(titles: List<String>) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.statusColors.red,
     )
-}
-
-@Composable
-internal fun ErrorLine(error: AppError) {
-    Text(error.userMessage().asString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.statusColors.red)
 }

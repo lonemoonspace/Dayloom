@@ -43,6 +43,7 @@ import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.STATUS_CHIP_PADDING
+import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
 import io.github.lonemoonspace.dayloom.core.ui.TimeDialog
 import io.github.lonemoonspace.dayloom.core.ui.hourText
@@ -72,7 +73,7 @@ internal fun RemindersCard(settings: Flow<RemindersSettings>) {
     InfoCard(title = stringResource(R.string.reminders_title), icon = R.drawable.ic_reminders) {
         val statuses = ReminderPolicy.statuses(saved?.items.orEmpty(), now)
         if (saved != null && statuses.isEmpty()) {
-            Hint(stringResource(R.string.reminders_empty))
+            SetupHint(stringResource(R.string.reminders_empty))
         }
         // One row per item: name, its date, the remaining time. The dates and the chips each get one column as wide as their
         // widest entry, so every date starts at the same place; the date column only narrows (and wraps) to leave the name room.

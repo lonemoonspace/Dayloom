@@ -78,9 +78,11 @@ import io.github.lonemoonspace.dayloom.core.ui.CompactTopBar
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.LocalBarInsets
 import io.github.lonemoonspace.dayloom.core.ui.LocalHazeState
+import io.github.lonemoonspace.dayloom.core.ui.LocalSetupLinks
 import io.github.lonemoonspace.dayloom.core.ui.NavTab
 import io.github.lonemoonspace.dayloom.core.ui.NotSavedMessages
 import io.github.lonemoonspace.dayloom.core.ui.PullRefresh
+import io.github.lonemoonspace.dayloom.core.ui.SetupPage
 import io.github.lonemoonspace.dayloom.core.ui.theme.LocalAppSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.overWeave
@@ -128,6 +130,12 @@ internal object Routes {
      * [route] 是从模块标签页（[previous]）点齿轮打开的那个模块的设置页时，返回模块 id；否则返回 null。
      */
     fun gearPageOf(route: String?, previous: String?): String? = settingsModuleOf(route)?.takeIf { previous == module(it) }
+
+    /** Where a setup button of module [moduleId] leads. / 模块 [moduleId] 的「去设置」按钮通向哪里。 */
+    fun setup(moduleId: String, page: SetupPage): String = when (page) {
+        SetupPage.MODULE -> settingsModule(moduleId)
+        SetupPage.PLACES -> settingsPage(SettingsPage.PLACES)
+    }
 }
 
 /**
@@ -404,6 +412,7 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
                                     editing = reordering,
                                     onSaveOrder = homeVm::saveOrder,
                                     onOpenSettings = { navController.navigateToTab(Routes.SETTINGS) },
+                                    onOpenSetup = { moduleId, page -> navController.openSettingsPage(Routes.setup(moduleId, page)) },
                                     currentVersion = graph.updates.currentVersion,
                                     onDismissUpdate = graph.updates::dismiss,
                                     storageCard = problems.firstOrNull { it is StorageProblem.Unreadable }?.let { problem ->
@@ -464,7 +473,10 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
                                 // Before the first read the list is empty; the page fills in a moment later. / 第一次读到之前列表为空，稍后页面就会填上。
                                 val toggle = state.modules.firstOrNull { it.module.id == id } ?: return@composable
                                 val problem = problems.firstOrNull { it.item == StoredItem.Module(id) }
-                                ModuleSettingsScreen(toggle, settingsVm::setModuleEnabled, notice = problem?.let { { storageNotice(it) } })
+                                // This already is the module's own page; only the places are elsewhere. / 这里已经是模块自己的设置页，只有「地点」在别处。
+                                CompositionLocalProvider(LocalSetupLinks provides navController.setupLinks(id, listOf(SetupPage.PLACES))) {
+                                    ModuleSettingsScreen(toggle, settingsVm::setModuleEnabled, notice = problem?.let { { storageNotice(it) } })
+                                }
                             }
                         }
                         moduleIds.forEach { id ->
@@ -472,7 +484,9 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
                                 // The module may have been disabled meanwhile; then there is nothing to show. / 模块可能已被关闭，此时没有内容可显示。
                                 val active = tabModules.firstOrNull { it.module.id == id } ?: return@composable
                                 val content = active.instance.tab?.content ?: return@composable
-                                ModuleRefresh(graph.coordinator, active) { content() }
+                                CompositionLocalProvider(LocalSetupLinks provides navController.setupLinks(id, SetupPage.entries)) {
+                                    ModuleRefresh(graph.coordinator, active) { content() }
+                                }
                             }
                         }
                     }
@@ -515,6 +529,27 @@ private fun ModuleRefresh(coordinator: RefreshCoordinator, active: ActiveModule,
 private fun NavHostController.openSettingsTab(route: String) {
     if (route != Routes.SETTINGS && Routes.isSettings(route) && popBackStack(Routes.SETTINGS, inclusive = false)) return
     navigateToTab(Routes.SETTINGS)
+}
+
+/**
+ * Opens [route], a page under the settings list, from Home. It goes through the settings tab: a page put on Home's own stack
+ * would come back on every tap on Home.
+ * 从首页打开设置列表下面的页面 [route]。要经过「设置」标签页：放在首页自己的返回栈上的页面，之后每次点「首页」都会再出现。
+ */
+private fun NavHostController.openSettingsPage(route: String) {
+    navigateToTab(Routes.SETTINGS)
+    // The tab comes back with the page it was left on. / 标签页恢复时带着上次离开时的页面。
+    popBackStack(Routes.SETTINGS, inclusive = false)
+    navigate(route) { launchSingleTop = true }
+}
+
+/**
+ * Links to [pages] that open on the current tab's stack, so Back returns here.
+ * 打开 [pages] 的链接，页面放在当前标签页的返回栈上，按返回键就回到这里。
+ */
+@Composable
+private fun NavHostController.setupLinks(moduleId: String, pages: List<SetupPage>): Map<SetupPage, () -> Unit> = remember(this, moduleId, pages) {
+    pages.associateWith { page -> { navigate(Routes.setup(moduleId, page)) { launchSingleTop = true } } }
 }
 
 /** Switches tabs keeping each tab's own back stack and state. / 切换标签页，并保留每个标签页自己的返回栈与状态。 */

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Snowflake: three crossed arms with a fork at each end, tinted like the other status icons. / 下雪：三根交叉的枝，末端分叉，与其他状态图标一样由 tint 着色。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M12,2V22M3.34,7L20.66,17M3.34,17L20.66,7M9.5,3.6L12,6.1L14.5,3.6M18.02,5.63L17.11,9.05L20.52,9.97M20.52,14.03L17.11,14.95L18.02,18.37M14.5,20.4L12,17.9L9.5,20.4M5.98,18.37L6.89,14.95L3.48,14.03M3.48,9.97L6.89,9.05L5.98,5.63" />
+</vector>

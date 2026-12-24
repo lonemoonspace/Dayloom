@@ -47,6 +47,15 @@ class WeatherBriefPolicyTest {
     }
 
     @Test
+    fun `a flake of sleet in the evening does not hide the umbrella, snow alone needs none`() {
+        val rainy = forecast(rainAt = 17)
+        val sleetAt21 = rainy.copy(points = rainy.points.mapIndexed { h, p -> if (h == 21) p.copy(symbol1h = "lightsleet", precipitation1h = 0.1) else p })
+        assertEquals(true, WeatherBriefPolicy.brief(sleetAt21, now)?.umbrella)
+        val snow = rainy.copy(points = rainy.points.map { if (it.symbol1h == "rain") it.copy(symbol1h = "snow") else it })
+        assertEquals(false, WeatherBriefPolicy.brief(snow, now)?.umbrella)
+    }
+
+    @Test
     fun `no reading, no line`() {
         assertNull(WeatherBriefPolicy.brief(Forecast(), now))
     }

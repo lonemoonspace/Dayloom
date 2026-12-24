@@ -1,5 +1,6 @@
 package io.github.lonemoonspace.dayloom.feature.weather
 
+import io.github.lonemoonspace.dayloom.feature.weather.domain.PrecipKind
 import io.github.lonemoonspace.dayloom.feature.weather.domain.SkyTone
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherCondition
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherIcon
@@ -75,6 +76,15 @@ class WeatherSymbolPolicyTest {
         metCodes.filter { "rain" in it || "sleet" in it || "snow" in it }.forEach {
             assertEquals(it, true, WeatherSymbolPolicy.sky("${it}_day") in setOf(SkyTone.RAIN, SkyTone.SNOW))
         }
+    }
+
+    @Test
+    fun `the symbol tells rain, snow and sleet apart`() {
+        assertEquals(PrecipKind.RAIN, WeatherSymbolPolicy.precipitation("lightrainshowersandthunder_day"))
+        assertEquals(PrecipKind.SNOW, WeatherSymbolPolicy.precipitation("heavysnowshowers_night"))
+        assertEquals(PrecipKind.SNOW, WeatherSymbolPolicy.precipitation("lightssnowshowersandthunder_day"))
+        assertEquals(PrecipKind.MIXED, WeatherSymbolPolicy.precipitation("lightssleetshowersandthunder_day"))
+        assertEquals("an unknown code counts as rain", PrecipKind.RAIN, WeatherSymbolPolicy.precipitation("somethingnew"))
     }
 
     @Test

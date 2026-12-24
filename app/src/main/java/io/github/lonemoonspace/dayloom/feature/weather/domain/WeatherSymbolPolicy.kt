@@ -16,6 +16,9 @@ enum class WeatherIcon {
  */
 enum class SkyTone { DAY, NIGHT, OVERCAST, RAIN, SNOW }
 
+/** What falls: rain, snow, or both ([MIXED]: sleet, or rain and snow by turns). / 下的是什么：雨、雪，或两者都有（[MIXED]：雨夹雪，或雨雪交替）。 */
+enum class PrecipKind { RAIN, SNOW, MIXED }
+
 /**
  * What the weather text says; each value has one string resource. Finer than [WeatherIcon] (showers vs. rain) but coarser
  * than MET's codes, whose thunder variants all read as "thunder".
@@ -39,7 +42,7 @@ object WeatherSymbolPolicy {
     /**
      * Thunder wins over the precipitation type ("snow showers and thunder" draws lightning), snow and sleet win over rain;
      * the `_night` suffix only matters for clear and partly cloudy. Unknown codes get the cloudy icon rather than nothing.
-     * 雷暴优先于降水类型（「阵雪雷暴」画闪电），雪、冰雨优先于雨；`_night` 后缀只影响晴和少云/多云。未知符号退回阴天图标，不留空。
+     * 雷暴优先于降水类型（「阵雪雷暴」画闪电），雪、雨夹雪优先于雨；`_night` 后缀只影响晴和少云/多云。未知符号退回阴天图标，不留空。
      */
     fun icon(code: String): WeatherIcon {
         val key = code.substringBefore("_")
@@ -70,6 +73,16 @@ object WeatherSymbolPolicy {
         WeatherIcon.CLOUDY, WeatherIcon.FOG, WeatherIcon.WIND -> SkyTone.OVERCAST
         WeatherIcon.LIGHT_RAIN, WeatherIcon.RAIN, WeatherIcon.HEAVY_RAIN, WeatherIcon.THUNDER -> SkyTone.RAIN
         WeatherIcon.SLEET, WeatherIcon.SNOW -> SkyTone.SNOW
+    }
+
+    /**
+     * MET gives amounts in millimetres of water whatever falls, so only the symbol tells snow from rain.
+     * MET 的降水量一律是折算成水的毫米数，是雨是雪只有符号说得出来。
+     */
+    fun precipitation(code: String): PrecipKind = when {
+        "sleet" in code -> PrecipKind.MIXED
+        "snow" in code -> PrecipKind.SNOW
+        else -> PrecipKind.RAIN
     }
 
     fun condition(code: String): WeatherCondition {

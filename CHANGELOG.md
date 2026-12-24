@@ -16,6 +16,10 @@ looks it up literally.
   A feed added while the others are being read is read right after them instead of half an hour later. A feed that lists its
   whole archive oldest first now shows its newest articles, not its oldest. With Miniflux, a star on an article that has been
   deleted on the server no longer holds up every star after it.
+- Weather: a snowy day now says "Snow 09:00–15:00" with a snowflake; it used to say rain, with an umbrella. When rain and
+  snow both fall it says so. One hour of sleet no longer hides the umbrella tip on a rainy day, on the card or in the
+  morning brief. If more than two warnings are in force, a line says how many more there are; tap it to see them. With a
+  12-hour clock the hours under the curve are 12-hour too. Some Chinese words for sleet were wrong and are corrected.
 
 - 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
   22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
@@ -24,6 +28,9 @@ looks it up literally.
 - 新闻：删掉订阅源后，它的文章马上跟着消失（收藏的留下）；以前它们和未读数可能一直留着。正在读取时新加的订阅源，读完
   其他源就接着读它，不用再等半小时。从最早的文章开始列的订阅源，现在显示的是最新的文章，不再是最早的。用 Miniflux 时，
   收藏了服务器上已经删掉的文章，不会再卡住后面所有的收藏。
+- 天气：下雪的日子写「09:00–15:00 有雪」并配雪花图标，以前写的是有雨、配雨伞；又下雨又下雪时也会写明。雨天里夹一小时雨夹雪，
+  不再让卡片和早间简报漏掉带伞的提示。同时生效的预警超过两条时，会有一行写明还有几条，点一下就显示。用 12 小时制时，曲线下面
+  的钟点也按 12 小时制显示。「小冰雨」「大冰雨」「冰雨阵雨」改成了正确的「小雨夹雪」「大雨夹雪」「阵性雨夹雪」。
 
 ## 0.3.6
 

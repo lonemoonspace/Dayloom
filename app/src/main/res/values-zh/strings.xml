@@ -29,6 +29,8 @@
     <string name="weather_wind_speed">风 %1$d m/s</string>
     <string name="weather_wind_gusts">风 %1$d m/s，阵风 %2$d</string>
     <string name="weather_rain_spell">%1$s–%2$s 有雨</string>
+    <string name="weather_snow_spell">%1$s–%2$s 有雪</string>
+    <string name="weather_mixed_spell">%1$s–%2$s 有雨雪</string>
     <string name="weather_rain_total">%1$s 毫米</string>
     <string name="weather_rain_chance">概率 %1$d%%</string>
     <string name="weather_day_rain_chance">%1$d%%</string>
@@ -57,6 +59,9 @@
     <string name="weather_warning_until">至 %1$s</string>
     <string name="weather_warning_until_day">至 %1$s %2$s</string>
     <string name="weather_brief_warning">%1$s：%2$s，%3$s</string>
+    <plurals name="weather_warning_more">
+        <item quantity="other">还有 %1$d 条预警</item>
+    </plurals>
     <string name="weather_warning_details">查看 MET 的说明</string>
     <string name="weather_warning_source">挪威气象局原文</string>
     <string name="weather_warning_channel">天气预警</string>
@@ -105,10 +110,10 @@
     <string name="weather_light_rain_showers">小阵雨</string>
     <string name="weather_rain_showers">阵雨</string>
     <string name="weather_heavy_rain_showers">大阵雨</string>
-    <string name="weather_light_sleet">小冰雨</string>
+    <string name="weather_light_sleet">小雨夹雪</string>
     <string name="weather_sleet">雨夹雪</string>
-    <string name="weather_heavy_sleet">大冰雨</string>
-    <string name="weather_sleet_showers">冰雨阵雨</string>
+    <string name="weather_heavy_sleet">大雨夹雪</string>
+    <string name="weather_sleet_showers">阵性雨夹雪</string>
     <string name="weather_light_snow">小雪</string>
     <string name="weather_snow">雪</string>
     <string name="weather_heavy_snow">大雪</string>

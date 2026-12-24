@@ -237,38 +237,40 @@ class CardScreenshotTest {
     private fun BoardsCard() =
         BoardsCard(snapshot(boards()), null, { _, _ -> false }, listOf(FavouriteBoard("board1", TransitStop("stop:3", "Sentrum"))))
 
-    private fun forecast(): Forecast {
-        // Hourly for two and a half days, then every six hours as MET does: a cool morning with rain around noon.
-        // 先逐小时两天半，之后像 MET 那样每 6 小时一个点：凉爽的早晨，中午前后有雨。
+    private fun forecast(snow: Boolean = false): Forecast {
+        // Hourly for two and a half days, then every six hours as MET does: a cool morning with rain around noon, or ten
+        // degrees colder with [snow].
+        // 先逐小时两天半，之后像 MET 那样每 6 小时一个点：凉爽的早晨，中午前后有雨；[snow] 时冷十度，下的是雪。
         val start = now.withMinute(0)
+        val shift = if (snow) -10.0 else 0.0
         val hourly = (0 until 60).map { i ->
             val time = start.plusHours(i.toLong())
-            val temperature = 7.0 - 4.0 * cos((time.hour - 3) * PI / 12)
-            val rain = time.toLocalDate() == now.toLocalDate() && time.hour in 11..14
+            val temperature = shift + 7.0 - 4.0 * cos((time.hour - 3) * PI / 12)
+            val wet = time.toLocalDate() == now.toLocalDate() && time.hour in 11..14
             val day = time.hour in 7..17
             ForecastPoint(
                 time = time.toInstant().toEpochMilli(),
                 temperature = temperature,
                 windSpeed = 4.0,
                 windGust = 9.0,
-                symbol1h = if (rain) "rain" else if (day) "partlycloudy_day" else "partlycloudy_night",
-                precipitation1h = if (rain) 1.4 else 0.0,
+                symbol1h = if (wet) (if (snow) "snow" else "rain") else if (day) "partlycloudy_day" else "partlycloudy_night",
+                precipitation1h = if (wet) 1.4 else 0.0,
                 apparentTemperature = temperature - 2.5,
                 uvIndex = 1.0,
-                precipProbability1h = if (rain) 85.0 else 5.0,
+                precipProbability1h = if (wet) 85.0 else 5.0,
             )
         }
         val later = (0 until 28).map { i ->
             val time = start.withHour(2).plusDays(3).plusHours(i * 6L)
             ForecastPoint(
                 time = time.toInstant().toEpochMilli(),
-                temperature = 5.0 + (i % 4),
+                temperature = shift + 5.0 + (i % 4),
                 windSpeed = 3.0,
                 symbol6h = if (i % 8 < 4) "cloudy" else "lightsnow",
                 precipitation6h = if (i % 8 < 4) 0.0 else 1.2,
                 precipProbability6h = if (i % 8 < 4) 10.0 else 70.0,
-                temperatureMin6h = 3.0 + (i % 4),
-                temperatureMax6h = 8.0 + (i % 4),
+                temperatureMin6h = shift + 3.0 + (i % 4),
+                temperatureMax6h = shift + 8.0 + (i % 4),
             )
         }
         return Forecast(updatedAt = fetchedAt, observedAt = start.toInstant().toEpochMilli(), points = hourly + later)
@@ -297,12 +299,16 @@ class CardScreenshotTest {
         shots("weather-place", variants = listOf("zh-night")) {
             WeatherCard(snapshot(forecast), null, { _, _ -> false }, placeLabel = "Nordby", coordinates = sunSpot)
         }
-        // A red warning already in force says only when it ends, and comes before a yellow one.
-        // 已经生效的红色预警只说何时结束，排在黄色预警前面。
+        // A day of snow says so, with a snowflake for the umbrella. / 下雪的日子就写有雪，雨伞换成雪花。
+        shots("weather-snow", variants = listOf("en", "zh")) {
+            WeatherCard(snapshot(forecast(snow = true)), null, { _, _ -> false }, coordinates = sunSpot)
+        }
+        // A red warning already in force says only when it ends, and comes before the others; a third waits behind a line.
+        // 已经生效的红色预警只说何时结束，排在其他预警前面；第三条收在一行里。
         val red = WeatherWarning(id = "rain", event = "rain", level = 4, start = now.minusHours(2).toInstant().toEpochMilli(), end = now.plusHours(10).toInstant().toEpochMilli())
         val yellow = WeatherWarning(id = "ice", event = "ice", level = 2, start = now.plusDays(2).toInstant().toEpochMilli(), end = now.plusDays(3).toInstant().toEpochMilli())
         shots("weather-warnings", variants = listOf("en", "zh")) {
-            WeatherCard(snapshot(forecast), null, { _, _ -> false }, warnings = listOf(yellow, red), coordinates = sunSpot)
+            WeatherCard(snapshot(forecast), null, { _, _ -> false }, warnings = listOf(yellow, red, windWarning), coordinates = sunSpot)
         }
     }
 
@@ -692,6 +698,8 @@ class CardScreenshotTest {
     }
 
     private fun shot(variant: String, path: String, content: @Composable () -> Unit) {
+        // Qualifiers add up, so a night picture would leave the ones after it dark. / 限定符是累加的，画过一张深色之后，后面的图也会跟着变深。
+        RuntimeEnvironment.setQualifiers("+notnight")
         RuntimeEnvironment.setQualifiers("+$variant")
         val clock = if (variant.startsWith("en")) "12" else "24"
         Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, clock)

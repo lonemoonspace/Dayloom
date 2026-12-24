@@ -34,10 +34,12 @@
     <string name="weather_wind_speed">Wind %1$d m/s</string>
     <string name="weather_wind_gusts">Wind %1$d m/s, gusts %2$d</string>
     <string name="weather_rain_spell">Rain %1$s–%2$s</string>
+    <string name="weather_snow_spell">Snow %1$s–%2$s</string>
+    <string name="weather_mixed_spell">Rain and snow %1$s–%2$s</string>
     <string name="weather_rain_total">%1$s mm</string>
     <string name="weather_rain_chance">%1$d%% chance</string>
     <string name="weather_day_rain_chance">%1$d%%</string>
-    <string name="weather_day_rain_chance_description">Chance of rain %1$d%%</string>
+    <string name="weather_day_rain_chance_description">Chance of precipitation %1$d%%</string>
     <string name="weather_no_rain">No rain expected</string>
     <string name="weather_tip_thunder">Thunder possible</string>
     <string name="weather_tip_heavy_rain">Heavy rain</string>
@@ -62,6 +64,10 @@
     <string name="weather_warning_until">until %1$s</string>
     <string name="weather_warning_until_day">until %1$s %2$s</string>
     <string name="weather_brief_warning">%1$s: %2$s, %3$s</string>
+    <plurals name="weather_warning_more">
+        <item quantity="one">%1$d more warning</item>
+        <item quantity="other">%1$d more warnings</item>
+    </plurals>
     <string name="weather_warning_details">Show MET\'s description</string>
     <string name="weather_warning_source">MET Norway\'s own words</string>
     <string name="weather_warning_channel">Weather warnings</string>

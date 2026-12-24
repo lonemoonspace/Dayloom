@@ -364,7 +364,7 @@ Three modules in one package (`feature/transit`), each with its own switch. They
 
 ### 11.4 Expiry reminders `reminders`
 
-- **Features**: a user-defined list of items, each with a name, an expiry time and how many days ahead to remind; items about to expire or expired move the card to the top. N days ahead means about to expire from the day N days before the last day (N = 1 is the day before and the last day), counted as anniversaries are.
+- **Features**: a user-defined list of items, each with a name, an expiry time and how many days ahead to remind; items about to expire or expired move the card to the top. N days ahead means about to expire from the day N days before the last day (N = 1 is the day before and the last day), counted as anniversaries are. The expiry time is 23:59 unless set otherwise; then the card, the settings and the notification show only the date.
 - **Settings**: add, edit and delete items.
 - **Sources**: none (local data only).
 - **Notifications**: about to expire, expired; each item notifies once per stage.

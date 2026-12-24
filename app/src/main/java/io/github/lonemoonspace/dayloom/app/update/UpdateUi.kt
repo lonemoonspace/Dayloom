@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -53,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.SwitchRow
@@ -159,8 +159,7 @@ internal fun ColumnScope.UpdateDetails(release: Release, currentVersion: String,
         }
     }
     if (release.pageUrl.isNotEmpty()) {
-        // No side padding, so the link lines up with the notes above it. / 不留左右内边距，链接与上面的说明左对齐。
-        TextButton(onClick = { uri.openSafely(release.pageUrl) }, contentPadding = PaddingValues(vertical = 8.dp)) {
+        FlushTextButton(onClick = { uri.openSafely(release.pageUrl) }) {
             Text(stringResource(R.string.update_sheet_github))
         }
     }
@@ -227,15 +226,15 @@ fun UpdateSection(
             }
             is UpdateState.UpToDate -> {
                 StatusLines(title = stringResource(R.string.update_latest), detail = checkedAt(state.checkedAt))
-                TextButton(onClick = onCheck) { Text(stringResource(R.string.update_check)) }
+                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_check)) }
             }
             is UpdateState.Failed -> {
                 StatusLines(title = stringResource(R.string.update_failed), detail = failure(state.error), failed = true)
-                TextButton(onClick = onCheck) { Text(stringResource(R.string.update_retry)) }
+                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_retry)) }
             }
             UpdateState.Unchecked -> {
                 StatusLines(title = stringResource(R.string.update_unchecked), detail = null)
-                TextButton(onClick = onCheck) { Text(stringResource(R.string.update_check)) }
+                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_check)) }
             }
         }
     }

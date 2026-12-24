@@ -51,7 +51,7 @@ fun SecretInput(label: String, state: SecretState, onSave: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     )
     Row {
-        TextButton(onClick = { visible = !visible }) {
+        FlushTextButton(onClick = { visible = !visible }) {
             Text(stringResource(if (visible) R.string.secret_hide else R.string.secret_show))
         }
         TextButton(onClick = { onSave(input.trim()) }, enabled = !rejected && input.trim() != state.display) {

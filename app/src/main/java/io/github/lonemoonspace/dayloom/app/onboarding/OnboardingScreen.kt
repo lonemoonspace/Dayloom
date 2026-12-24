@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +33,7 @@ import io.github.lonemoonspace.dayloom.app.settings.SettingsState
 import io.github.lonemoonspace.dayloom.app.settings.SharedDataViewModel
 import io.github.lonemoonspace.dayloom.core.i18n.LanguageChoice
 import io.github.lonemoonspace.dayloom.core.location.Place
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 
 /**
  * First-run onboarding (design §13): language, Home, modules. Each step writes straight to the real settings, so leaving
@@ -90,7 +90,7 @@ fun OnboardingScreen(
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            if (step > 0) TextButton(onClick = { step-- }) { Text(stringResource(R.string.onboarding_back)) }
+            if (step > 0) FlushTextButton(onClick = { step-- }) { Text(stringResource(R.string.onboarding_back)) }
             Spacer(Modifier.weight(1f))
             when {
                 step < STEPS - 1 -> {

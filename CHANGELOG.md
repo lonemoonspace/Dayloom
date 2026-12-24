@@ -23,6 +23,11 @@ looks it up literally.
 - Place search: every result can be reached now. Only the first six were shown, and the list did not scroll.
 - Departure boards: when Entur sends nothing for a stop (it was closed, or its data failed), the card says so. It used to
   say there were no departures.
+- Text buttons start and end exactly in line with the texts around them; most of them, such as Add a place, sat a little
+  to the right. On the to-do card, All now reaches the right edge like the dates above it.
+- Football: on the large card for the next match, both crests stay level when one team's name takes two lines.
+- Expiry reminders: an item that lasts until the end of its day shows only the date. The 23:59 behind it said nothing and
+  made some dates take two lines.
 
 - 火车和公交：异常提醒只在你设定的时段里发，上班一段（默认 06:00–09:00）、回家一段（默认 15:00–18:00）；以前是 06:00 到
   22:00 随时会来。把结束时间设得不晚于开始时间，那一程就不提醒。时段过后，已经显示的提醒仍会更新到那班车开走，但不再出声。
@@ -36,6 +41,10 @@ looks it up literally.
   的钟点也按 12 小时制显示。「小冰雨」「大冰雨」「冰雨阵雨」改成了正确的「小雨夹雪」「大雨夹雪」「阵性雨夹雪」。
 - 搜索地点：所有结果都能看到了。以前只显示前六条，列表也滑不动。
 - 发车板：Entur 没有返回某个站的数据时（站点已停用，或它的数据出错），卡片会写明没取到；以前写的是没有班次。
+- 文字按钮的开头和结尾与上下的文字正好对齐；以前大多（例如「添加地点」）往右缩了一点。待办卡片上的「全部」也和上面的日期一样
+  靠到右边。
+- 足球：下一场比赛的大卡片上，只有一队名字占两行时，两边队徽也一样高。
+- 到期提醒：到当天结束才过期的条目只写日期。后面的 23:59 没有信息量，还让有的日期占成两行。
 
 ## 0.3.6
 

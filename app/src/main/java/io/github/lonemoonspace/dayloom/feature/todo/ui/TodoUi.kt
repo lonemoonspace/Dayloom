@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
@@ -137,10 +137,13 @@ internal fun TodoCard(settings: Flow<TodoSettings>, update: TodoUpdate) {
                     onOpen = { editing = item.id },
                     trailing = if (item.done) {
                         {
-                            TextButton(onClick = {
-                                justDone.remove(item.id)
-                                update { TodoPolicy.setDone(it, item.id, false, clock.instant()) }
-                            }) { Text(stringResource(R.string.todo_undo)) }
+                            FlushTextButton(
+                                onClick = {
+                                    justDone.remove(item.id)
+                                    update { TodoPolicy.setDone(it, item.id, false, clock.instant()) }
+                                },
+                                atEnd = true,
+                            ) { Text(stringResource(R.string.todo_undo)) }
                         }
                     } else {
                         null
@@ -150,14 +153,15 @@ internal fun TodoCard(settings: Flow<TodoSettings>, update: TodoUpdate) {
         }
         HorizontalDivider(Modifier.padding(top = 2.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // No side padding, so "+" lines up with the circles and the arrow with the chips. / 去掉两侧内边距，「+」对齐圆圈，箭头对齐标签。
-            TextButton(onClick = { editing = NEW }, contentPadding = FLUSH_START, modifier = Modifier.weight(1f, fill = false)) {
-                Box(Modifier.width(CHECK_WIDTH)) { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp)) }
-                Text(stringResource(R.string.todo_add))
+            // The "+" lines up with the circles and the arrow with the chips. / 「+」对齐圆圈，箭头对齐标签。
+            Box(Modifier.weight(1f)) {
+                FlushTextButton(onClick = { editing = NEW }) {
+                    Box(Modifier.width(CHECK_WIDTH)) { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp)) }
+                    Text(stringResource(R.string.todo_add))
+                }
             }
-            Spacer(Modifier.weight(1f))
             if (items.isNotEmpty()) {
-                TextButton(onClick = { showAll = true }, contentPadding = FLUSH_END) {
+                FlushTextButton(onClick = { showAll = true }, atEnd = true) {
                     Text(stringResource(R.string.todo_all), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Icon(
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -190,7 +194,7 @@ internal fun TodoSettingsSection(settings: Flow<TodoSettings>, update: TodoUpdat
     val today = rememberMinuteTick().toLocalDate()
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     TodoList(saved.items, today, update, onEdit = { editing = it })
-    TextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.todo_add)) }
+    FlushTextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.todo_add)) }
     editing?.let { id ->
         key(id) { Editor(saved.items.firstOrNull { it.id == id }, today, update) { editing = null } }
     }
@@ -209,7 +213,7 @@ private fun AllSheet(items: List<TodoItem>, today: LocalDate, update: TodoUpdate
             Text(stringResource(R.string.todo_all_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.size(4.dp))
             TodoList(items, today, update, onEdit)
-            TextButton(onClick = { onEdit(NEW) }) {
+            FlushTextButton(onClick = { onEdit(NEW) }) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.todo_add))
@@ -279,7 +283,7 @@ private fun TodoList(items: List<TodoItem>, today: LocalDate, update: TodoUpdate
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { update { TodoPolicy.clearDone(it) } }) { Text(stringResource(R.string.todo_clear_done)) }
+                FlushTextButton(onClick = { update { TodoPolicy.clearDone(it) } }, atEnd = true) { Text(stringResource(R.string.todo_clear_done)) }
             }
         }
     }
@@ -423,14 +427,14 @@ private fun Editor(initial: TodoItem?, today: LocalDate, update: TodoUpdate, onC
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                 if (initial != null) {
-                    TextButton(onClick = {
+                    FlushTextButton(onClick = {
                         update { TodoPolicy.delete(it, initial.id) }
                         onClose()
                     }) { Text(stringResource(R.string.todo_delete), color = MaterialTheme.statusColors.red) }
                 }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = onClose) { Text(stringResource(R.string.common_cancel)) }
-                TextButton(onClick = save, enabled = clean != null) { Text(stringResource(R.string.common_save)) }
+                FlushTextButton(onClick = save, enabled = clean != null, atEnd = true) { Text(stringResource(R.string.common_save)) }
             }
             // A new item starts typing at once; an edit leaves the keyboard closed until the field is tapped. Run inside the
             // sheet, after the field is attached, and a moment later so the sheet's window has focus and the keyboard shows.
@@ -495,7 +499,5 @@ private const val NEW = ""
 private val CHECK_WIDTH = 40.dp
 private val ROW_HEIGHT = 40.dp
 private const val FOCUS_DELAY_MILLIS = 150L
-private val FLUSH_START = PaddingValues(start = 0.dp, end = 12.dp)
-private val FLUSH_END = PaddingValues(start = 12.dp, end = 0.dp)
 private const val UNDO_MILLIS = 5_000L
 private val KEEP_DAYS = TodoPolicy.KEEP_DONE.toDays().toInt()

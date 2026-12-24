@@ -10,7 +10,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,7 +77,7 @@ fun NotifySwitch(label: String, summary: String, checked: Boolean, channelId: St
 private fun Problem(text: String, intent: () -> Intent) {
     val context = LocalContext.current
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.statusColors.red)
-    TextButton(onClick = { context.startActivity(intent()) }) { Text(stringResource(R.string.notify_open_settings)) }
+    FlushTextButton(onClick = { context.startActivity(intent()) }) { Text(stringResource(R.string.notify_open_settings)) }
 }
 
 private fun hasPermission(context: Context): Boolean =

@@ -464,7 +464,8 @@ private fun NextMatchHero(match: Match, teamId: Int, now: ZonedDateTime, crests:
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // From the top, so the crests stay level when only one of the names takes two lines. / 从顶端对齐，只有一边队名占两行时队徽也一样高。
+            Row(verticalAlignment = Alignment.Top) {
                 HeroTeam(match.home, ours = match.home.id == teamId, crests, Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 8.dp)) {
                     val started = match.status.isLive || match.status.isFinished

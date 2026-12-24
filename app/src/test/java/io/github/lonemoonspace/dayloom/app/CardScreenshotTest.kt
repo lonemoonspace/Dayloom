@@ -65,6 +65,12 @@ import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketCard
 import io.github.lonemoonspace.dayloom.feature.blanket.ui.BlanketYear
 import io.github.lonemoonspace.dayloom.feature.calendar.CalendarModule
 import io.github.lonemoonspace.dayloom.feature.football.FootballModule
+import io.github.lonemoonspace.dayloom.feature.football.domain.Match
+import io.github.lonemoonspace.dayloom.feature.football.domain.MatchStatus
+import io.github.lonemoonspace.dayloom.feature.football.domain.TeamRef
+import io.github.lonemoonspace.dayloom.feature.football.ui.CrestLoader
+import io.github.lonemoonspace.dayloom.feature.football.ui.FootballTab
+import io.github.lonemoonspace.dayloom.feature.football.ui.FootballTabData
 import io.github.lonemoonspace.dayloom.feature.news.NewsModule
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleFilter
 import io.github.lonemoonspace.dayloom.feature.news.domain.Headline
@@ -111,6 +117,7 @@ import io.github.lonemoonspace.dayloom.feature.transit.ui.RouteSettingsSection
 import io.github.lonemoonspace.dayloom.feature.weather.domain.Forecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.ForecastPoint
 import io.github.lonemoonspace.dayloom.feature.weather.ui.WeatherCard
+import java.time.Duration
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -118,6 +125,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.flow.flowOf
+import okhttp3.OkHttpClient
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -516,6 +524,42 @@ class CardScreenshotTest {
                 )
             }
         }
+    }
+
+    /**
+     * The fixtures: the next match large, with one team's name on two lines, then a coming one and two results. The teams
+     * have no crest, so their letters stand in for it and nothing is loaded.
+     * 赛程：下一场用大卡片，其中一队的名字占两行；下面是一场后面的比赛和两场赛果。球队没有队徽地址，用字母代替，不加载任何东西。
+     */
+    @Test
+    @Config(qualifiers = "w384dp-h760dp-xhdpi")
+    fun `football fixtures`() {
+        val teams = listOf("Nordby", "Racing de Lindvik", "Vestby United", "Sentrum").mapIndexed { i, name ->
+            TeamRef(id = i + 1, name = name, shortName = name, tla = name.take(3).uppercase())
+        }
+        fun match(id: Long, days: Long, hour: Int, status: MatchStatus, home: Int, away: Int, goals: Pair<Int, Int>? = null) = Match(
+            id = id,
+            kickoff = now.plusDays(days).withHour(hour).withMinute(0).toInstant().toEpochMilli(),
+            status = status,
+            competition = "Example League",
+            home = teams[home],
+            away = teams[away],
+            homeGoals = goals?.first,
+            awayGoals = goals?.second,
+        )
+        val matches = listOf(
+            match(1, days = 1, hour = 21, MatchStatus.TIMED, home = 0, away = 1),
+            match(2, days = 5, hour = 18, MatchStatus.TIMED, home = 2, away = 0),
+            match(3, days = -3, hour = 21, MatchStatus.FINISHED, home = 0, away = 3, goals = 4 to 1),
+            match(4, days = -10, hour = 18, MatchStatus.FINISHED, home = 1, away = 0, goals = 2 to 2),
+        )
+        val data = FootballTabData(
+            teamId = 1, league = "", matches = matches, matchesError = null, matchesStale = false,
+            standings = null, standingsFetchedAt = null, standingsError = null, standingsStale = false,
+            scorers = null, scorersFetchedAt = null, scorersError = null, scorersStale = false,
+            tableMaxAge = Duration.ofHours(12),
+        )
+        shots("football-fixtures", variants = listOf("en", "zh"), margin = false) { FootballTab(data, now, CrestLoader(OkHttpClient())) }
     }
 
     /** A newer version as GitHub would describe it; the notes follow the CHANGELOG layout. / GitHub 描述的新版本；说明按 CHANGELOG 的格式。 */

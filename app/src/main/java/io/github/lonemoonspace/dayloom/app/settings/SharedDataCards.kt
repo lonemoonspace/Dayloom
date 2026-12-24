@@ -33,6 +33,7 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.location.Place
 import io.github.lonemoonspace.dayloom.core.location.PlaceCandidate
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SecretInput
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
@@ -62,7 +63,7 @@ fun PlacesCard(
         places.filterNot { it.isPreset }.forEach { place ->
             PlaceRow(title = placeTitle(place), subtitle = place.name, onClick = { vm.edit(place) })
         }
-        TextButton(onClick = { vm.edit(null) }) { Text(stringResource(R.string.places_add)) }
+        FlushTextButton(onClick = { vm.edit(null) }) { Text(stringResource(R.string.places_add)) }
         val key by vm.googleKey.collectAsStateWithLifecycle()
         Text(
             stringResource(R.string.places_google_key_note),
@@ -147,7 +148,7 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { vm.search(query, locale) }, enabled = query.trim().length >= 2 && !editor.saving) {
+                    FlushTextButton(onClick = { vm.search(query, locale) }, enabled = query.trim().length >= 2 && !editor.saving) {
                         Text(stringResource(R.string.places_search))
                     }
                     if (editor.busy) {

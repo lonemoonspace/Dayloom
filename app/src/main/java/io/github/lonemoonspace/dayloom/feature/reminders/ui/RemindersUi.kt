@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.STATUS_CHIP_PADDING
@@ -148,7 +149,7 @@ internal fun RemindersSettingsSection(
             ReminderPolicy.parse(item.until)?.let { Hint(stringResource(R.string.reminders_valid_until, untilText(it))) }
         }
     }
-    TextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.reminders_add)) }
+    FlushTextButton(onClick = { editing = NEW }) { Text(stringResource(R.string.reminders_add)) }
     NotifySwitch(
         label = stringResource(R.string.reminders_notify_switch),
         summary = stringResource(R.string.reminders_notify_switch_summary),
@@ -212,7 +213,7 @@ private fun ItemDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { picking = DATE }) {
+                    FlushTextButton(onClick = { picking = DATE }) {
                         Text(parsedDate?.let { untilDate(it) } ?: stringResource(R.string.reminders_pick_date))
                     }
                     TextButton(onClick = { picking = TIME }) {
@@ -297,12 +298,16 @@ private fun chipColor(state: ReminderPolicy.State): Color = when (state) {
 }
 
 /**
- * The time keeps its "PM" on the same line (no-break space), so a narrow column breaks between date and time.
- * 时间和它的「PM」之间用不换行空格连着，窄列里只会在日期与时间之间换行。
+ * The date, with the time only when the item does not last until the end of its day. The time keeps its "PM" on the same
+ * line (no-break space), so a narrow column breaks between date and time.
+ * 日期；只有不是到当天结束才过期的条目才带上时间。时间和它的「PM」之间用不换行空格连着，窄列里只会在日期与时间之间换行。
  */
 @Composable
-private fun untilText(until: LocalDateTime): String =
-    "${untilDate(until.toLocalDate())} ${until.format(rememberTimeFormatter()).replace(' ', '\u00A0')}"
+private fun untilText(until: LocalDateTime): String {
+    val date = untilDate(until.toLocalDate())
+    val time = until.format(rememberTimeFormatter()).replace(' ', '\u00A0')
+    return if (ReminderPolicy.lastsAllDay(until)) date else "$date $time"
+}
 
 @Composable
 private fun untilDate(date: LocalDate): String = date.format(rememberPatternFormatter("yMMMd"))

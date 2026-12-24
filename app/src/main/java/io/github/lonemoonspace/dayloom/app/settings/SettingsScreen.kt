@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.location.Place
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
 import io.github.lonemoonspace.dayloom.core.ui.theme.ThemePreset
 import androidx.compose.ui.platform.LocalResources
@@ -475,7 +476,7 @@ private fun TimeZoneCard(override: String, effective: String, onSave: (String) -
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextButton(
+            FlushTextButton(
                 onClick = {
                     invalid = !onSave(input)
                     // A blank zone means following the device, so the switch says so. / 空白时区就是跟随设备，开关要如实显示。
@@ -589,11 +590,11 @@ private fun AboutCard(update: (@Composable ColumnScope.() -> Unit)? = null) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // One line when it fits (Chinese), wrapping only when it does not. / 放得下就排一行（中文），放不下才换行。
-        FlowRow(Modifier.fillMaxWidth()) {
-            TextButton(onClick = { showing = AboutPage.SOURCES }) { Text(stringResource(R.string.about_data_sources)) }
-            TextButton(onClick = { showing = AboutPage.PRIVACY }) { Text(stringResource(R.string.about_privacy)) }
-            TextButton(onClick = { showing = AboutPage.LICENSES }) { Text(stringResource(R.string.about_licenses)) }
-            TextButton(onClick = {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlushTextButton(onClick = { showing = AboutPage.SOURCES }) { Text(stringResource(R.string.about_data_sources)) }
+            FlushTextButton(onClick = { showing = AboutPage.PRIVACY }) { Text(stringResource(R.string.about_privacy)) }
+            FlushTextButton(onClick = { showing = AboutPage.LICENSES }) { Text(stringResource(R.string.about_licenses)) }
+            FlushTextButton(onClick = {
                 // Compose rethrows "no app can open this" as IllegalArgumentException. / 没有 App 能打开链接时，Compose 会抛出 IllegalArgumentException。
                 try {
                     uriHandler.openUri(SharedHttpClient.REPO_URL)

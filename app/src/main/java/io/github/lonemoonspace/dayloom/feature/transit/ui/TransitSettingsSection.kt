@@ -35,6 +35,7 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.error.toAppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.SwitchRow
 import io.github.lonemoonspace.dayloom.core.ui.TimeButton
@@ -73,14 +74,15 @@ internal fun RouteSettingsSection(
     StopRow(stringResource(R.string.transit_to), route.destination) { picking = DESTINATION }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.transit_options), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        TextButton(
+        FlushTextButton(
             onClick = { updateRoute { it.copy(options = (it.options - 1).coerceIn(TransitPolicy.OPTIONS_RANGE)) } },
             enabled = route.options > TransitPolicy.OPTIONS_RANGE.first,
         ) { Text("−") }
         Text(route.options.toString(), style = MaterialTheme.typography.bodyLarge)
-        TextButton(
+        FlushTextButton(
             onClick = { updateRoute { it.copy(options = (it.options + 1).coerceIn(TransitPolicy.OPTIONS_RANGE)) } },
             enabled = route.options < TransitPolicy.OPTIONS_RANGE.last,
+            atEnd = true,
         ) { Text("+") }
     }
     NotifySwitch(
@@ -179,7 +181,7 @@ internal fun BoardsSettingsSection(
             Hint(filterSummary(board))
         }
     }
-    TextButton(onClick = { editingBoard = NEW }) { Text(stringResource(R.string.transit_add_board)) }
+    FlushTextButton(onClick = { editingBoard = NEW }) { Text(stringResource(R.string.transit_add_board)) }
     Hint(stringResource(R.string.transit_attribution))
 
     editingBoard?.let { id ->
@@ -330,7 +332,7 @@ private fun StopSearchDialog(provider: TransitProvider, onDismiss: () -> Unit, o
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = ::search, enabled = query.trim().length >= 2) { Text(stringResource(R.string.transit_search)) }
+                    FlushTextButton(onClick = ::search, enabled = query.trim().length >= 2) { Text(stringResource(R.string.transit_search)) }
                     if (busy) CircularProgressIndicator(Modifier.padding(4.dp).heightIn(max = 20.dp), strokeWidth = 2.dp)
                 }
                 error?.let { Text(it.userMessage().asString(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }

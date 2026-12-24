@@ -10,6 +10,7 @@ import io.github.lonemoonspace.dayloom.feature.reminders.domain.ReminderPolicy.S
 import io.github.lonemoonspace.dayloom.feature.reminders.domain.ReminderPolicy.State
 import io.github.lonemoonspace.dayloom.feature.reminders.domain.ReminderRule
 import io.github.lonemoonspace.dayloom.feature.reminders.domain.briefLine
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
@@ -154,7 +155,9 @@ class ReminderPolicyTest {
         assertEquals(4_002, tomorrow.id)
         assertEquals(UiText.Res(R.string.reminders_notify_tomorrow, listOf("Pass")), tomorrow.title)
         assertEquals(UiText.Plural(R.plurals.reminders_notify_days, 2, listOf("Pass", 2)), inTwoDays.title)
-        assertEquals(UiText.Res(R.string.reminders_notify_body, listOf(UiText.DateTime(LocalDateTime.of(2026, 9, 17, 23, 59)))), inTwoDays.body)
+        // The time is only worth telling when the item ends before its day does. / 只有不到当天结束就过期的，才值得写出时间。
+        assertEquals(UiText.Res(R.string.reminders_notify_body, listOf(UiText.DateTime(LocalDateTime.of(2026, 9, 16, 12, 0)))), tomorrow.body)
+        assertEquals(UiText.Res(R.string.reminders_notify_body, listOf(UiText.Day(LocalDate.of(2026, 9, 17)))), inTwoDays.body)
         assertEquals("reminders.expiry", inTwoDays.channelId)
         // Every stage reuses the item's id, so each must ring rather than silently replace the last one.
         // 每一档都复用条目的 id，所以每条都要响铃，而不是静默替换上一条。

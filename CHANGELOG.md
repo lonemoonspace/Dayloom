@@ -4,7 +4,7 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
-## Unreleased
+## 0.3.7
 
 - Train and bus: disruption alerts now come only in the hours you set, one stretch for the way to work (06:00–09:00 to
   start with) and one for the way home (15:00–18:00). They used to come at any time from 06:00 to 22:00. Set the end no

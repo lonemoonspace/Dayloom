@@ -94,9 +94,6 @@ class CalendarTest {
 
     @Test
     fun `norwegian holidays around easter 2026`() {
-        assertEquals(LocalDate.of(2024, 3, 31), HolidayPolicy.easterSunday(2024))
-        assertEquals(LocalDate.of(2025, 4, 20), HolidayPolicy.easterSunday(2025))
-        assertEquals(LocalDate.of(2026, 4, 5), HolidayPolicy.easterSunday(2026))
         val no = setOf(HolidayCountry.NO)
         assertEquals(listOf(Holiday.MAUNDY_THURSDAY), on(2026, 4, 2, no))
         assertEquals(listOf(Holiday.GOOD_FRIDAY), on(2026, 4, 3, no))

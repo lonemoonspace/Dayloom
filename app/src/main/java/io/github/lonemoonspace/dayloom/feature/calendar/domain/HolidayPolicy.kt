@@ -1,5 +1,7 @@
 package io.github.lonemoonspace.dayloom.feature.calendar.domain
 
+import io.github.lonemoonspace.dayloom.core.time.NorwayHoliday
+import io.github.lonemoonspace.dayloom.core.time.NorwayHolidays
 import java.time.LocalDate
 
 /** Countries whose holidays can be shown; stored by name in the calendar settings. / 可显示其节假日的国家；按名称存在日历设置里。 */
@@ -83,47 +85,22 @@ object HolidayPolicy {
         return listOfNotNull(fixed, festival ?: eve, qingming)
     }
 
-    /**
-     * Fixed date first, then the Easter-based one; they can fall on the same day (Ascension Day on 1 May 2008 and 17 May
-     * 2012, Whit Sunday on 17 May 2043), and both are shown.
-     * 固定日期的在前，按复活节推算的在后；两者可能同一天（2008-05-01 与 2012-05-17 的耶稣升天节、2043-05-17 的圣灵降临节），都显示。
-     */
-    private fun norway(date: LocalDate): List<Holiday> {
-        val easter = easterSunday(date.year)
-        val movable = when (date) {
-            easter.minusDays(3) -> Holiday.MAUNDY_THURSDAY
-            easter.minusDays(2) -> Holiday.GOOD_FRIDAY
-            easter -> Holiday.EASTER_SUNDAY
-            easter.plusDays(1) -> Holiday.EASTER_MONDAY
-            easter.plusDays(39) -> Holiday.ASCENSION_DAY
-            easter.plusDays(49) -> Holiday.WHIT_SUNDAY
-            easter.plusDays(50) -> Holiday.WHIT_MONDAY
-            else -> null
+    /** The dates are shared with other modules; what they are called is the calendar's own. / 日期与其他模块共用；叫什么名字是日历自己的事。 */
+    private fun norway(date: LocalDate): List<Holiday> = NorwayHolidays.on(date).map {
+        when (it) {
+            NorwayHoliday.NEW_YEAR -> Holiday.NEW_YEAR
+            NorwayHoliday.MAUNDY_THURSDAY -> Holiday.MAUNDY_THURSDAY
+            NorwayHoliday.GOOD_FRIDAY -> Holiday.GOOD_FRIDAY
+            NorwayHoliday.EASTER_SUNDAY -> Holiday.EASTER_SUNDAY
+            NorwayHoliday.EASTER_MONDAY -> Holiday.EASTER_MONDAY
+            NorwayHoliday.LABOUR_DAY -> Holiday.LABOUR_DAY
+            NorwayHoliday.CONSTITUTION_DAY -> Holiday.CONSTITUTION_DAY
+            NorwayHoliday.ASCENSION_DAY -> Holiday.ASCENSION_DAY
+            NorwayHoliday.WHIT_SUNDAY -> Holiday.WHIT_SUNDAY
+            NorwayHoliday.WHIT_MONDAY -> Holiday.WHIT_MONDAY
+            NorwayHoliday.CHRISTMAS_DAY -> Holiday.CHRISTMAS_DAY
+            NorwayHoliday.BOXING_DAY -> Holiday.BOXING_DAY
         }
-        return listOfNotNull(NORWAY_FIXED[date.monthValue to date.dayOfMonth], movable)
-    }
-
-    /**
-     * Gregorian Easter Sunday (first Sunday after the first full moon on or after the equinox), by the Meeus/Jones/Butcher
-     * algorithm; valid from 1583, no table.
-     * 公历复活节（春分月圆后的第一个周日），用 Meeus/Jones/Butcher 算法，1583 年起成立，不查表。
-     */
-    fun easterSunday(year: Int): LocalDate {
-        val a = year % 19
-        val b = year / 100
-        val c = year % 100
-        val d = b / 4
-        val e = b % 4
-        val f = (b + 8) / 25
-        val g = (b - f + 1) / 3
-        val h = (19 * a + b - d - g + 15) % 30
-        val i = c / 4
-        val k = c % 4
-        val l = (32 + 2 * e + 2 * i - h - k) % 7
-        val m = (a + 11 * h + 22 * l) / 451
-        val month = (h + l - 7 * m + 114) / 31
-        val day = (h + l - 7 * m + 114) % 31 + 1
-        return LocalDate.of(year, month, day)
     }
 
     /** Holidays that are also solar terms. / 同时也是节气的节日。 */
@@ -145,13 +122,5 @@ object HolidayPolicy {
         (8 to 15) to Holiday.MID_AUTUMN,
         (9 to 9) to Holiday.DOUBLE_NINTH,
         (12 to 8) to Holiday.LABA,
-    )
-
-    private val NORWAY_FIXED = mapOf(
-        (1 to 1) to Holiday.NEW_YEAR,
-        (5 to 1) to Holiday.LABOUR_DAY,
-        (5 to 17) to Holiday.CONSTITUTION_DAY,
-        (12 to 25) to Holiday.CHRISTMAS_DAY,
-        (12 to 26) to Holiday.BOXING_DAY,
     )
 }

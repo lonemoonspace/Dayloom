@@ -1,5 +1,6 @@
 package io.github.lonemoonspace.dayloom.feature.weather
 
+import io.github.lonemoonspace.dayloom.feature.weather.domain.ToldWarning
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WarningPolicy
 import io.github.lonemoonspace.dayloom.feature.weather.domain.WeatherWarning
 import java.time.ZoneId
@@ -39,23 +40,44 @@ class WarningPolicyTest {
         assertEquals(now.plusHours(2), WarningPolicy.window(warning("wind", 3, 2, 6), now).start)
     }
 
+    private fun toNotify(vararg active: WeatherWarning, told: List<ToldWarning>) = WarningPolicy.toNotify(active.toList(), told, now)
+
     @Test
-    fun `an update with a new id is not told again but a raised level is`() {
+    fun `an update with a new id or a moved period is not told again but a raised level is`() {
         val first = warning("wind", 2, 4, 10, id = "a")
-        val (fresh, told) = WarningPolicy.toNotify(listOf(first), emptySet(), now)
-        assertEquals(listOf(first), fresh)
+        val (news, told) = toNotify(first, told = emptyList())
+        assertEquals(listOf(first), news)
 
-        val reworded = first.copy(id = "b", description = "Stronger gusts on the coast.")
-        assertEquals(emptyList<WeatherWarning>(), WarningPolicy.toNotify(listOf(reworded), told, now).first)
-
-        val raised = first.copy(id = "c", level = 3)
-        assertEquals(listOf(raised), WarningPolicy.toNotify(listOf(raised), told, now).first)
+        assertEquals(emptyList<WeatherWarning>(), toNotify(first.copy(id = "b", description = "Stronger gusts on the coast."), told = told).first)
+        assertEquals(emptyList<WeatherWarning>(), toNotify(warning("wind", 2, 3, 12, id = "c"), told = told).first)
+        val raised = first.copy(id = "d", level = 3)
+        assertEquals(listOf(raised), toNotify(raised, told = told).first)
     }
 
     @Test
-    fun `only warnings still in force are remembered`() {
-        val told = setOf(WarningPolicy.key(warning("rain", 2, -10, -1)))
-        val (_, keys) = WarningPolicy.toNotify(listOf(warning("rain", 2, -10, -1)), told, now)
-        assertEquals(emptySet<String>(), keys)
+    fun `a warning keeps the highest level told, and its latest period`() {
+        val (_, told) = toNotify(warning("wind", 3, 4, 10), told = emptyList())
+        val (_, lowered) = toNotify(warning("wind", 2, 8, 14), told = told)
+        assertEquals(listOf(ToldWarning("wind", level = 3, start = at(8), end = at(14))), lowered)
+        // Moved on again: near the period told last, though not near the first one. / 又往后挪了：和上次说的接得上，和第一次的接不上。
+        assertEquals(emptyList<WeatherWarning>(), toNotify(warning("wind", 3, 19, 25), told = lowered).first)
+    }
+
+    @Test
+    fun `the same weather well after it was over is a new warning, and so is another kind at the same time`() {
+        val (_, told) = toNotify(warning("wind", 3, 4, 10), told = emptyList())
+        assertEquals(emptyList<WeatherWarning>(), toNotify(warning("wind", 3, 16, 20), told = told).first)
+        val nextDay = warning("wind", 2, 17, 24)
+        assertEquals(listOf(nextDay), toNotify(nextDay, told = told).first)
+        val rain = warning("rain", 2, 4, 10)
+        assertEquals(listOf(rain), toNotify(rain, told = told).first)
+    }
+
+    @Test
+    fun `one that is missing is remembered as such until its end`() {
+        val wind = ToldWarning("wind", 3, at(1), at(5))
+        val gone = toNotify(told = listOf(ToldWarning("rain", 2, at(-10), at(-1)), wind)).second
+        assertEquals(listOf(wind.copy(missing = true)), gone)
+        assertEquals("back again", listOf(wind), toNotify(warning("wind", 3, 1, 5), told = gone).second)
     }
 }

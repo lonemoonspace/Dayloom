@@ -469,7 +469,7 @@
     <string name="transit_notify_switch">异常提醒</string>
     <string name="transit_notify_switch_summary">在上班和回家时段里，45 分钟内的下一班被取消或晚点 5 分钟以上时提醒；上午看去程，下午看返程</string>
     <string name="transit_notify_weekdays_switch">仅工作日提醒</string>
-    <string name="transit_notify_weekdays_switch_summary">周六、周日不发异常提醒</string>
+    <string name="transit_notify_weekdays_switch_summary">周六、周日和挪威公共假日不发异常提醒</string>
     <string name="transit_notify_window_to_work">上班时段</string>
     <string name="transit_notify_window_back_home">回家时段</string>
     <!-- Read out for the two time buttons of a row. / 一行里两个时间按钮的读屏文字。 -->
@@ -478,6 +478,10 @@
     <string name="transit_notify_window_empty">这一段不会提醒：结束要晚于开始</string>
     <string name="transit_notify_to_work">上班路上有异常</string>
     <string name="transit_notify_back_home">回家路上有异常</string>
+    <string name="transit_notify_less_late_to_work">上班的车晚点缩短了</string>
+    <string name="transit_notify_less_late_back_home">回家的车晚点缩短了</string>
+    <string name="transit_notify_runs_to_work">上班的车不取消了</string>
+    <string name="transit_notify_runs_back_home">回家的车不取消了</string>
     <string name="transit_opposing_switch">注明会车晚点</string>
     <string name="transit_opposing_switch_summary">同一条线反方向的车在起点站晚点、本车在等或可能要等它会车时，在那一行下面写出来。按终点牌、站台和时刻推断，Entur 没有轨道数据</string>
     <plurals name="transit_opposing">
@@ -485,8 +489,13 @@
     </plurals>
     <string name="transit_notify_cancelled">%2$s 的 %1$s 已取消</string>
     <plurals name="transit_notify_delayed">
-        <item quantity="other">%2$s 的 %1$s 晚点 %3$d 分钟</item>
+        <item quantity="other">%2$s 的 %1$s 晚点 %3$d 分钟，约 %4$s 开</item>
     </plurals>
+    <plurals name="transit_notify_less_late">
+        <item quantity="other">%2$s 的 %1$s 只晚 %3$d 分钟了，约 %4$s 开</item>
+    </plurals>
+    <string name="transit_notify_on_time">%2$s 的 %1$s 恢复准点了</string>
+    <string name="transit_notify_runs">%2$s 的 %1$s 照常开</string>
 
     <string name="nav_home">首页</string>
     <string name="nav_settings">设置</string>
@@ -583,6 +592,27 @@
     <string name="notify_permission_denied">织日没有发通知的权限，请在系统设置里允许。</string>
     <string name="notify_channel_off">这类通知在系统设置里被关掉了，不会送达。</string>
     <string name="notify_open_settings">打开系统设置</string>
+    <string name="background_title">后台运行</string>
+    <string name="background_last_day">过去 24 小时</string>
+    <string name="background_since">从%1$s 起</string>
+    <plurals name="background_runs">
+        <item quantity="other">运行了 %1$d 次</item>
+    </plurals>
+    <string name="background_longest">最长间隔</string>
+    <string name="background_hours_minutes">%1$d 小时 %2$d 分钟</string>
+    <string name="background_hours">%1$d 小时</string>
+    <string name="background_minutes">%1$d 分钟</string>
+    <string name="background_today">今天 %1$s</string>
+    <string name="background_yesterday">昨天 %1$s</string>
+    <string name="background_note">织日大约每 15 分钟在后台看一次有没有要提醒的事。手机久放不动时，系统会让间隔变长。</string>
+    <string name="background_stopped">%1$s 到%2$s 后台没有运行，这段时间的提醒会迟到或漏掉。</string>
+    <!-- Both times are on the day written with the first. / 两个时刻都在第一个写出的那一天。 -->
+    <string name="background_stopped_same_day">%1$s 到 %2$s 后台没有运行，这段时间的提醒会迟到或漏掉。</string>
+    <string name="background_stopped_still">%1$s 到现在后台没有运行，提醒会迟到或漏掉。</string>
+    <string name="background_allow">打开后点「电池」，允许织日在后台运行。</string>
+    <string name="background_open_battery">打开电池设置</string>
+    <!-- Under a notification switch, only for more than six hours. / 在通知开关下面，超过六小时才显示。 -->
+    <string name="notify_background_stopped">后台停过 %1$d 小时，提醒可能会迟到。</string>
 
     <string name="error_offline">当前离线，显示的是上次保存的数据。</string>
     <string name="error_network">网络错误，请检查连接（%1$s）</string>

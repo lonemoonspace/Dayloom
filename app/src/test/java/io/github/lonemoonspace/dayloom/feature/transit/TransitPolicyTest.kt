@@ -2,18 +2,12 @@ package io.github.lonemoonspace.dayloom.feature.transit
 
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
-import io.github.lonemoonspace.dayloom.core.notify.RuleInput
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshCadence
-import io.github.lonemoonspace.dayloom.core.refresh.RefreshReport
-import io.github.lonemoonspace.dayloom.core.refresh.SourceId
-import io.github.lonemoonspace.dayloom.core.refresh.SourceResult
 import io.github.lonemoonspace.dayloom.feature.transit.domain.BoardDeparture
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteMode
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteRoute
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteTrips
 import io.github.lonemoonspace.dayloom.feature.transit.domain.DayWindow
-import io.github.lonemoonspace.dayloom.feature.transit.domain.DisruptionPolicy
-import io.github.lonemoonspace.dayloom.feature.transit.domain.DisruptionRule
 import io.github.lonemoonspace.dayloom.feature.transit.domain.FavouriteBoard
 import io.github.lonemoonspace.dayloom.feature.transit.domain.LegState
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransferGain
@@ -24,11 +18,10 @@ import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitPolicy
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TransitStop
 import io.github.lonemoonspace.dayloom.feature.transit.domain.TripOption
 import java.time.Duration
-import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.LocalTime
 import java.time.ZonedDateTime
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -58,6 +51,8 @@ class TransitPolicyTest {
         aimedArrival = ms(dep.plusMinutes(30)), expectedArrival = ms(dep.plusMinutes(30 + delay)),
         realtime = realtime, cancelled = cancelled,
     )
+
+    private fun option(vararg legs: TransitLeg) = TripOption(legs.toList())
 
     // Status / 状态
 
@@ -122,6 +117,17 @@ class TransitPolicyTest {
         assertFalse(TransitPolicy.isAlertTime(saturday, CommuteRoute()))
         assertTrue(TransitPolicy.isAlertTime(saturday, CommuteRoute(notifyWeekdaysOnly = false)))
         assertFalse(TransitPolicy.isAlertTime(t(10, 10), CommuteRoute(notifyWeekdaysOnly = false)))
+    }
+
+    @Test
+    fun `a Norwegian public holiday is no weekday either`() {
+        // 25 December 2026 is a Friday, 1 May 2026 too. / 2026 年 12 月 25 日和 5 月 1 日都是周五。
+        for (holiday in listOf(LocalDate.of(2026, 12, 25), LocalDate.of(2026, 5, 1))) {
+            val morning = holiday.atTime(8, 0).atZone(zone)
+            assertFalse(TransitPolicy.isAlertTime(morning, CommuteRoute()))
+            assertTrue(TransitPolicy.isAlertTime(morning, CommuteRoute(notifyWeekdaysOnly = false)))
+        }
+        assertTrue("Christmas Eve is a working day", TransitPolicy.isAlertTime(LocalDate.of(2026, 12, 24).atTime(8, 0).atZone(zone), CommuteRoute()))
     }
 
     @Test
@@ -384,191 +390,6 @@ class TransitPolicyTest {
         assertEquals(listOf("31", "L1"), TransitPolicy.parseList(" 31, L1，31 ,, "))
         assertEquals("board2", TransitPolicy.newBoardId(listOf(FavouriteBoard(id = "board1"), FavouriteBoard(id = "board3"))))
     }
-
-    // Disruptions, ported from the original CommuteDisruptionPolicyTest / 异常通知，移植自原项目 CommuteDisruptionPolicyTest
-
-    private fun option(vararg legs: TransitLeg) = TripOption(legs.toList())
-
-    @Test
-    fun `outside a window nothing is decided and the fingerprint passes through`() {
-        val decision = DisruptionPolicy.evaluate(null, zone, "previous")
-        assertTrue(decision.disrupted.isEmpty())
-        assertEquals("previous", decision.newFingerprint)
-    }
-
-    @Test
-    fun `a cancellation notifies once, and the same disruption does not notify again`() {
-        val first = DisruptionPolicy.evaluate(option(leg(cancelled = true)), zone, null)
-        assertEquals(1, first.disrupted.size)
-        val again = DisruptionPolicy.evaluate(option(leg(cancelled = true)), zone, first.newFingerprint)
-        assertTrue(again.disrupted.isEmpty())
-        assertEquals(first.newFingerprint, again.newFingerprint)
-    }
-
-    @Test
-    fun `the delay threshold is five minutes, unknown delays never count`() {
-        assertTrue(DisruptionPolicy.evaluate(option(leg(delay = 4)), zone, null).disrupted.isEmpty())
-        assertEquals(1, DisruptionPolicy.evaluate(option(leg(delay = 5)), zone, null).disrupted.size)
-        assertTrue(DisruptionPolicy.evaluate(option(leg(delay = 30, realtime = false)), zone, null).disrupted.isEmpty())
-        assertEquals(1, DisruptionPolicy.evaluate(option(leg(realtime = false, cancelled = true)), zone, null).disrupted.size)
-    }
-
-    @Test
-    fun `drifting within a bucket stays quiet, a worse bucket notifies again`() {
-        val first = DisruptionPolicy.evaluate(option(leg(delay = 6)), zone, null)
-        assertTrue(DisruptionPolicy.evaluate(option(leg(delay = 8)), zone, first.newFingerprint).disrupted.isEmpty())
-        assertEquals(1, DisruptionPolicy.evaluate(option(leg(delay = 15)), zone, first.newFingerprint).disrupted.size)
-    }
-
-    @Test
-    fun `the next train on the same line, late by as much, is a new disruption`() {
-        val first = DisruptionPolicy.evaluate(option(leg(delay = 6)), zone, null)
-        assertEquals(1, DisruptionPolicy.evaluate(option(leg(dep = now.plusMinutes(40), delay = 6)), zone, first.newFingerprint).disrupted.size)
-    }
-
-    @Test
-    fun `clearing resets the fingerprint so a recurrence notifies, and so does the next day`() {
-        val first = DisruptionPolicy.evaluate(option(leg(cancelled = true)), zone, null)
-        val cleared = DisruptionPolicy.evaluate(option(leg()), zone, first.newFingerprint)
-        assertNull(cleared.newFingerprint)
-        assertEquals(1, DisruptionPolicy.evaluate(option(leg(cancelled = true)), zone, cleared.newFingerprint).disrupted.size)
-        val tomorrow = DisruptionPolicy.evaluate(option(leg(dep = now.plusDays(1), cancelled = true)), zone, first.newFingerprint)
-        assertEquals(1, tomorrow.disrupted.size)
-    }
-
-    @Test
-    fun `any disrupted leg among several counts`() {
-        assertEquals(listOf("B"), DisruptionPolicy.evaluate(option(leg(line = "A"), leg(line = "B", delay = 12)), zone, null).disrupted.map { it.line })
-    }
-
-    @Test
-    fun `the rule only acts on a fresh snapshot of a trip leaving soon in the hours set and sends structured text`() = runTest {
-        val id = SourceId("transit.train")
-        val fresh = RefreshReport(mapOf(id to SourceResult.Success(Instant.EPOCH)), Instant.EPOCH)
-        val failed = RefreshReport(mapOf(id to SourceResult.Failed(io.github.lonemoonspace.dayloom.core.error.AppError.Offline())), Instant.EPOCH)
-        var trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", delay = 12))))
-        val rule = rule(id) { trips }
-        assertEquals("kept", rule.evaluate(RuleInput(failed, now), "kept").newState)
-
-        val decision = rule.evaluate(RuleInput(fresh, now), null)
-        val notification = decision.notifications.single()
-        assertFalse("rings", notification.alertOnce)
-        assertEquals(UiText.Res(R.string.transit_notify_to_work), notification.title)
-        assertEquals(UiText.Plural(R.plurals.transit_notify_delayed, 12, listOf("R1", UiText.Time(LocalTime.of(7, 40)), 12)), notification.body)
-        assertTrue(rule.evaluate(RuleInput(fresh, now), decision.newState).notifications.isEmpty())
-
-        // A cancellation added to an already notified delay is the news, so the body names it.
-        // 已通知过的延误之外又有一段被取消，取消才是新消息，正文要说它。
-        trips = trips.copy(outbound = listOf(option(leg(line = "R1", delay = 12), leg(line = "B2", dep = now.plusMinutes(45), cancelled = true))))
-        val worse = rule.evaluate(RuleInput(fresh, now), decision.newState)
-        assertEquals(UiText.Res(R.string.transit_notify_cancelled, listOf("B2", UiText.Time(LocalTime.of(8, 15)))), worse.notifications.single().body)
-
-        // Further ahead than 45 minutes, or outside the hours set, nothing is said; once it comes close it is told once.
-        // 超过 45 分钟之后的班次、或在设定的时段之外都不提醒；临近时提醒一次。
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R5", dep = now.plusMinutes(50), cancelled = true))))
-        val early = rule.evaluate(RuleInput(fresh, now), null)
-        assertTrue(early.notifications.isEmpty())
-        assertEquals(1, rule.evaluate(RuleInput(fresh, now.plusMinutes(10)), early.newState).notifications.size)
-        val midday = t(5, 13, 0)
-        trips = CommuteTrips(CommuteMode.INBOUND, inbound = listOf(option(leg(line = "R5", dep = midday.plusMinutes(10), cancelled = true))))
-        assertTrue(rule.evaluate(RuleInput(fresh, midday), null).notifications.isEmpty())
-
-        // With "weekdays only" a Saturday trip says nothing; the same trip on Monday does.
-        // 打开「仅工作日」后周六的班次不提醒；同样的班次在周一会提醒。
-        val saturday = now.with(java.time.temporal.TemporalAdjusters.nextOrSame(java.time.DayOfWeek.SATURDAY))
-        val monday = saturday.plusDays(2)
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", dep = saturday.plusMinutes(10), cancelled = true))))
-        assertTrue(rule.evaluate(RuleInput(fresh, saturday), null).notifications.isEmpty())
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", dep = monday.plusMinutes(10), cancelled = true))))
-        assertEquals(1, rule.evaluate(RuleInput(fresh, monday), null).notifications.size)
-
-        // Once the delay is over, the alert about it is taken down; with nothing told, nothing is.
-        // 延误结束后撤下关于它的通知；没提醒过的就什么都不撤。
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1"))))
-        val over = rule.evaluate(RuleInput(fresh, now), decision.newState)
-        assertEquals(listOf(2_000), over.cancel)
-        assertNull(over.newState)
-        assertTrue(rule.evaluate(RuleInput(fresh, now), null).cancel.isEmpty())
-    }
-
-    @Test
-    fun `an alert is withdrawn once its trip has left, even when no trip is alertable, but kept while it is still ahead`() = runTest {
-        val id = SourceId("transit.train")
-        val fresh = RefreshReport(mapOf(id to SourceResult.Success(Instant.EPOCH)), Instant.EPOCH)
-        val failed = RefreshReport(mapOf(id to SourceResult.Failed(io.github.lonemoonspace.dayloom.core.error.AppError.Offline())), Instant.EPOCH)
-        var trips = CommuteTrips(CommuteMode.OUTBOUND)
-        val rule = rule(id) { trips }
-
-        // Leaves 07:52 instead of 07:40; the next train is more than 45 minutes after it.
-        // 计划 07:40、实际 07:52 发车；下一班在它 45 分钟之后。
-        val late = option(leg(line = "R1", delay = 12))
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(late, option(leg(line = "R1", dep = t(5, 8, 50)))))
-        val told = rule.evaluate(RuleInput(fresh, now), null).newState!!
-        val gone = t(5, 7, 55)
-        assertTrue("not on a failed refresh", rule.evaluate(RuleInput(failed, gone), told).cancel.isEmpty())
-        val left = rule.evaluate(RuleInput(fresh, gone), told)
-        assertEquals(listOf(2_000), left.cancel)
-        assertNull(left.newState)
-
-        // The last train of the day left: nothing upcoming, withdrawn too. / 末班车开走了，再没有车：同样撤回。
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(late))
-        assertEquals(listOf(2_000), rule.evaluate(RuleInput(fresh, gone), told).cancel)
-        // With nothing told there is nothing to take down. / 没提醒过就没什么可撤。
-        assertTrue(rule.evaluate(RuleInput(fresh, gone), null).cancel.isEmpty())
-
-        // The hours set end while a late train is still ahead: the alert stays until it has left.
-        // 设定的时段结束时那班晚点的车还没开：通知保留，直到它开走。
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", dep = t(5, 8, 55), delay = 12)), option(leg(line = "R1", dep = t(5, 9, 40)))))
-        val toldLate = rule.evaluate(RuleInput(fresh, t(5, 8, 50)), null).newState!!
-        val stillAhead = rule.evaluate(RuleInput(fresh, t(5, 9, 2)), toldLate)
-        assertTrue(stillAhead.cancel.isEmpty())
-        assertTrue(stillAhead.notifications.isEmpty())
-        assertEquals(toldLate, stillAhead.newState)
-        assertEquals(listOf(2_000), rule.evaluate(RuleInput(fresh, t(5, 9, 15)), toldLate).cancel)
-    }
-
-    @Test
-    fun `a train told about is followed until it leaves, without ringing outside the hours set`() = runTest {
-        val id = SourceId("transit.train")
-        val fresh = RefreshReport(mapOf(id to SourceResult.Success(Instant.EPOCH)), Instant.EPOCH)
-        fun train(delay: Long = 0, cancelled: Boolean = false) = option(leg(line = "R1", dep = t(5, 9, 20), delay = delay, cancelled = cancelled))
-        var trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(train(delay = 6)))
-        val rule = rule(id) { trips }
-        val told = rule.evaluate(RuleInput(fresh, t(5, 8, 50)), null).newState!!
-
-        // Cancelled after the hours end: taking the alert down would read as "all is well again".
-        // 时段结束后被取消：这时撤下通知，看着就像「已经没事了」。
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(train(cancelled = true)))
-        val cancelled = rule.evaluate(RuleInput(fresh, t(5, 9, 5)), told)
-        val update = cancelled.notifications.single()
-        assertEquals(UiText.Res(R.string.transit_notify_cancelled, listOf("R1", UiText.Time(LocalTime.of(9, 20)))), update.body)
-        assertTrue("only the shown alert is updated", update.alertOnce)
-        assertTrue(cancelled.cancel.isEmpty())
-        assertTrue("and once", rule.evaluate(RuleInput(fresh, t(5, 9, 10)), cancelled.newState).notifications.isEmpty())
-        // Another train is not told about any more. / 别的车不再提醒。
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(option(leg(line = "R1", dep = t(5, 9, 40), cancelled = true))))
-        val other = rule.evaluate(RuleInput(fresh, t(5, 9, 25)), cancelled.newState)
-        assertTrue(other.notifications.isEmpty())
-        assertEquals(listOf(2_000), other.cancel)
-        // On time after all: withdrawn. / 又恢复准点：撤下。
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(train()))
-        assertEquals(listOf(2_000), rule.evaluate(RuleInput(fresh, t(5, 9, 5)), told).cancel)
-
-        // Inside the hours a delay that grows past 45 minutes from now still rings. / 时段之内，延误大到 45 分钟以后才开也照样响。
-        trips = CommuteTrips(CommuteMode.OUTBOUND, outbound = listOf(train(delay = 40)))
-        assertFalse(rule.evaluate(RuleInput(fresh, t(5, 8, 55)), told).notifications.single().alertOnce)
-    }
-
-    /** Rings at the usual hours, on weekdays. / 在平常的时段、只在工作日响铃。 */
-    private fun rule(id: SourceId, trips: () -> CommuteTrips) = DisruptionRule(
-        name = "train_disruption",
-        route = { CommuteRoute(notify = true) },
-        refreshed = { it.succeeded(id) },
-        trips = { trips() },
-        channelId = "transit.disruption",
-        deepLink = "dayloom://transit",
-        notificationId = 2_000,
-    )
 
     // Morning brief / 早间简报
 

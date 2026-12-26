@@ -114,11 +114,11 @@ object DisruptionPolicy {
     }
 
     /**
-     * No trip to talk about. The notification stays when its trip has simply left: the system takes it down at the time it
-     * names, and a connection it names may still be ahead. A trip that is gone before its time (the card was turned round, or
-     * it left after all) takes the notification with it.
-     * 没有要说的车。那班车只是开走了的话，通知留着：到了它写的时刻系统会撤下，而它说的换乘车可能还没开。还没到时间就不见了的（卡片掉了头，
-     * 或者车还是提前走了），通知也一起撤下。
+     * No trip to talk about. The notification stays when its trip has simply left: the system takes it down soon after the
+     * time it names, and a connection it names may still be ahead. A trip that is gone before its time (the card was turned
+     * round, or it left after all) takes the notification with it.
+     * 没有要说的车。那班车只是开走了的话，通知留着：过了它写的时刻不久系统会撤下，而它说的换乘车可能还没开。还没到时间就不见了的（卡片
+     * 掉了头，或者车还是提前走了），通知也一起撤下。
      */
     private fun nothingToFollow(previous: DisruptionState, at: Long): Decision {
         val shown = previous.shown ?: return Decision(previous)

@@ -5,8 +5,11 @@ import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.notify.AppNotification
 import io.github.lonemoonspace.dayloom.core.notify.Delivery
+import io.github.lonemoonspace.dayloom.core.notify.DeliveryPolicy
+import io.github.lonemoonspace.dayloom.core.notify.Posting
 import io.github.lonemoonspace.dayloom.core.notify.RuleDecision
 import io.github.lonemoonspace.dayloom.core.notify.RuleInput
+import io.github.lonemoonspace.dayloom.core.notify.ShownNotification
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshReport
 import io.github.lonemoonspace.dayloom.core.refresh.SourceId
 import io.github.lonemoonspace.dayloom.core.refresh.SourceResult
@@ -220,7 +223,7 @@ class DisruptionPolicyTest {
         val left = morning.round(t(8, 50), train(at0850))
         assertNull(left.sent)
         assertTrue("the system takes it down when the change would have left", left.cancel.isEmpty())
-        assertEquals(t(8, 46).toInstant(), lost.until)
+        assertEquals(t(8, 50).toInstant(), lost.until)
     }
 
     @Test
@@ -282,7 +285,7 @@ class DisruptionPolicyTest {
     fun `once the train has left the system takes the alert down, but a trip that is gone early is taken down here`() = runTest {
         val morning = Commute()
         val alert = morning.round(t(8, 0), train(at0820, late = 12), train(t(9, 30))).sent!!
-        assertEquals("to the end of the minute it names", t(8, 33).toInstant(), alert.until)
+        assertEquals("a few minutes after the time it names", t(8, 37).toInstant(), alert.until)
         val left = morning.round(t(8, 40), train(t(9, 30)))
         assertTrue(left.cancel.isEmpty())
         assertNull(left.newState.shown)
@@ -293,6 +296,33 @@ class DisruptionPolicyTest {
         assertEquals(listOf(2_000), turned.round(t(8, 5), train(t(8, 10))).cancel)
         assertTrue("once", turned.round(t(8, 10), train(t(8, 40))).cancel.isEmpty())
         assertTrue("nothing told, nothing to take down", Commute().round(t(8, 5), train(at0820)).cancel.isEmpty())
+    }
+
+    @Test
+    fun `a train that leaves a little later than its alert says still has it corrected, unless it was swiped away`() = runTest {
+        suspend fun inTheShadeAt0830(swiped: Boolean): String? {
+            val morning = Commute()
+            var shade: ShownNotification? = null
+            suspend fun round(now: ZonedDateTime, late: Int) {
+                val sent = morning.round(now, train(at0820, late)).sent!!
+                val wanted = ShownNotification("${sent.title}", "${sent.body}", sent.until)
+                // The system's own timer. / 系统自己的计时。
+                shade = shade?.takeIf { it.until!! > now.toInstant() }
+                when (DeliveryPolicy.posting(sent.delivery, wanted, shade, now.toInstant())) {
+                    Posting.ALOUD, Posting.SILENTLY -> shade = wanted
+                    Posting.TAKE_DOWN -> shade = null
+                    Posting.LEAVE -> Unit
+                }
+            }
+            round(t(8, 0), late = 10)
+            round(t(8, 15), late = 9)
+            if (swiped) shade = null
+            // It said about 08:29. / 它写的是约 08:29 开。
+            round(t(8, 30), late = 12)
+            return shade?.body
+        }
+        assertEquals("${delayed(12, time(8, 20), time(8, 32))}", inTheShadeAt0830(swiped = false))
+        assertNull(inTheShadeAt0830(swiped = true))
     }
 
     @Test

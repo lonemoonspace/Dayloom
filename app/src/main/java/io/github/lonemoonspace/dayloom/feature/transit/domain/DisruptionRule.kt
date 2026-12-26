@@ -73,8 +73,7 @@ class DisruptionRule(
             body = body,
             deepLink = deepLink,
             delivery = alert.delivery,
-            // To the end of the minute the text names. / 留到文字里那一分钟过完。
-            until = alert.departure.plus(Duration.ofMinutes(1)),
+            until = alert.departure.plus(LINGER),
         )
     }
 
@@ -92,4 +91,14 @@ class DisruptionRule(
     }
 
     private fun clock(at: Instant, zone: ZoneId) = UiText.Time(at.atZone(zone).toLocalTime().withSecond(0).withNano(0))
+
+    companion object {
+        /**
+         * How long an alert outlives the departure it names. A late train often slips by a few minutes more, and an alert the
+         * system has already taken down cannot be corrected: putting it up again would also bring back one that was swiped away.
+         * 过了文字里的发车时刻，提醒还留这么久。晚点的车常常又拖几分钟，而系统已经撤下的提醒没法再改正：重新放上去的话，被划掉的也会跟着
+         * 回来。
+         */
+        val LINGER: Duration = Duration.ofMinutes(5)
+    }
 }

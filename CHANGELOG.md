@@ -10,7 +10,7 @@ looks it up literally.
   minutes late, when it gets at least 10 minutes later than the last alert said, and when it leaves at least 5 minutes
   earlier than that, because you may be on your way there at the later time. Smaller changes only correct the text, which
   now also says when the train is expected to leave. When the trains after it are late too, that rings at most once an hour.
-  The alert stays until the train leaves and then goes away by itself.
+  The alert stays until the train leaves and goes away by itself a few minutes later.
 - Train and bus: with Weekdays only on, there are no alerts on Norwegian public holidays either.
 - Weather warnings ring only when they are new or their level rises. One that was lowered, or whose start moved by an hour,
   used to ring again; now only its text changes.
@@ -27,7 +27,7 @@ looks it up literally.
 
 - 火车和公交：一次晚点不再反复响铃。被取消，或第一次晚点 5 分钟以上时响；比上次提醒说的又多晚 10 分钟以上时响；比说过的早开
   5 分钟以上时也响，因为你可能正按晚点的时间慢慢走。更小的变化只把文字改对，文字里现在也写着预计几点开。后面的车也晚点时，一小时
-  最多响一次。通知一直留到车开走，然后自己消失。
+  最多响一次。通知一直留到车开走，过几分钟自己消失。
 - 火车和公交：打开「仅工作日提醒」后，挪威公共假日也不提醒。
 - 天气预警：只有新的预警，或级别升高时才响。以前降级、开始时间挪了一小时也会再响一次，现在只改文字。
 - 被你划掉的通知，不会再因为同一件事的小变化响着回来。

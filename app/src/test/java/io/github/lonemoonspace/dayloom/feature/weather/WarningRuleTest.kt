@@ -87,14 +87,36 @@ class WarningRuleTest {
     @Test
     fun `goes when all are over, once`() = runTest {
         round(0, wind)
-        assertEquals("withdrawn before its end", listOf(1000), round(1).cancel)
-        // It can be missing from one answer and back in the next. / 可能这次的回答里没有它，下次又有了。
-        assertEquals(Delivery.UPDATE, round(2, wind).notifications.single().delivery)
-
         val over = round(21, wind)
         assertEquals(listOf(1000), over.cancel)
         assertTrue(over.newState.isEmpty())
         assertTrue(round(22).cancel.isEmpty())
+    }
+
+    @Test
+    fun `one that is missing from an answer goes, and comes back without a sound`() = runTest {
+        round(0, wind)
+        assertEquals(listOf(1000), round(1).cancel)
+        assertTrue("once", round(2).cancel.isEmpty())
+        assertEquals("put up again, not only rewritten", Delivery.QUIET, round(3, wind).notifications.single().delivery)
+        assertEquals("swiped away after that, it stays away", Delivery.UPDATE, round(4, wind).notifications.single().delivery)
+
+        round(5)
+        assertEquals("back at a higher level", Delivery.RING, round(6, wind.copy(level = 4)).notifications.single().delivery)
+
+        // The notification stayed up for the other one all along. / 通知一直为另一条留着。
+        round(7, wind, rain)
+        round(8, rain)
+        assertEquals(Delivery.UPDATE, round(9, wind, rain).notifications.single().delivery)
+    }
+
+    @Test
+    fun `one that is extended comes back without a sound if its old end has passed`() = runTest {
+        round(0, wind)
+        val longer = wind.copy(end = at(18).toEpochMilli())
+        // The system took it down at +12 h. / +12 小时的时候系统已经撤下。
+        assertEquals(Delivery.QUIET, round(13, longer).notifications.single().delivery)
+        assertEquals(Delivery.UPDATE, round(14, longer.copy(end = at(20).toEpochMilli())).notifications.single().delivery)
     }
 
     @Test

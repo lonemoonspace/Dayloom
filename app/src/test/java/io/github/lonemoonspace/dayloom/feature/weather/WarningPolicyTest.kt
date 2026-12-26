@@ -74,8 +74,10 @@ class WarningPolicyTest {
     }
 
     @Test
-    fun `one that is missing is remembered until its end`() {
-        val told = listOf(ToldWarning("rain", 2, at(-10), at(-1)), ToldWarning("wind", 3, at(1), at(5)))
-        assertEquals(told.drop(1), toNotify(told = told).second)
+    fun `one that is missing is remembered as such until its end`() {
+        val wind = ToldWarning("wind", 3, at(1), at(5))
+        val gone = toNotify(told = listOf(ToldWarning("rain", 2, at(-10), at(-1)), wind)).second
+        assertEquals(listOf(wind.copy(missing = true)), gone)
+        assertEquals("back again", listOf(wind), toNotify(warning("wind", 3, 1, 5), told = gone).second)
     }
 }

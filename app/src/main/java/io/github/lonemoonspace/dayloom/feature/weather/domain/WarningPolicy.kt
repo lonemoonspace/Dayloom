@@ -17,7 +17,14 @@ data class WarningWindow(val start: ZonedDateTime?, val end: ZonedDateTime)
  * 告诉过用户的一条预警：它最新的时间段，以及说过的最高级别，都按 MET 的写法。
  */
 @Serializable
-data class ToldWarning(val event: String = "", val level: Int = 0, val start: Long = 0, val end: Long = 0)
+data class ToldWarning(
+    val event: String = "",
+    val level: Int = 0,
+    val start: Long = 0,
+    val end: Long = 0,
+    /** MET's latest answer did not have it, though its time is not over. / MET 最近一次的回答里没有它，虽然它的时间还没过。 */
+    val missing: Boolean = false,
+)
 
 /**
  * Which warnings to show and to notify about. Pure: [now] is passed in.
@@ -54,7 +61,7 @@ object WarningPolicy {
         val news = active.filter { it.level > levelTold(it) }
         val current = active.map { ToldWarning(it.event, maxOf(it.level, levelTold(it)), it.start, it.end) }
         // One that is missing now can be back in the next answer, and is still no news then. / 这次没出现的，下次可能又有了，那时也不算新消息。
-        val missing = told.filter { t -> t.end > now.toInstant().toEpochMilli() && active.none { isSame(t, it) } }
+        val missing = told.filter { t -> t.end > now.toInstant().toEpochMilli() && active.none { isSame(t, it) } }.map { it.copy(missing = true) }
         return news to current + missing
     }
 

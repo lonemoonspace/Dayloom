@@ -98,6 +98,7 @@ class DisruptionPolicyTest {
     private fun time(h: Int, mi: Int) = UiText.Time(LocalTime.of(h, mi))
     private fun delayed(late: Int, from: UiText.Time, leaves: UiText.Time, line: String = "L1") =
         UiText.Plural(R.plurals.transit_notify_delayed, late, listOf(line, from, late, leaves))
+    private val AppNotification.words: Pair<Int, UiText> get() = (title as UiText.Res).id to body
 
     // How often it rings / 响几次
 
@@ -223,6 +224,26 @@ class DisruptionPolicyTest {
     }
 
     @Test
+    fun `a connection on time again is no good news while the train before it is late`() = runTest {
+        val change = t(8, 45)
+        fun trip(first: Int, second: Int) = trip(leg(at0820, first), leg(change, second, line = "R12", from = "Stop C"))
+
+        val morning = Commute()
+        morning.round(t(8, 0), trip(first = 0, second = 7))
+        val first = morning.round(t(8, 5), trip(first = 14, second = 0)).sent!!
+        assertEquals("seven more than told", Delivery.UPDATE, first.delivery)
+        assertEquals(R.string.transit_notify_to_work to delayed(14, time(8, 20), time(8, 34)), first.words)
+        assertEquals("both on time", Delivery.RING, morning.delivery(t(8, 10), trip(first = 0, second = 0)))
+
+        // The other way round it is: whoever counts on the later time misses the first train. / 反过来就算：指望晚点时间的人会错过第一趟车。
+        val other = Commute()
+        other.round(t(8, 0), trip(first = 25, second = 14))
+        assertEquals(Delivery.RING, other.delivery(t(8, 5), trip(first = 0, second = 14)))
+        val connection = other.round(t(8, 10), trip(first = 0, second = 7)).sent!!
+        assertEquals("never mentioned, so not shorter", R.string.transit_notify_to_work to delayed(7, time(8, 45), time(8, 52), line = "R12"), connection.words)
+    }
+
+    @Test
     fun `only a trip that leaves soon, in the hours set, is told about`() = runTest {
         val at0815 = t(8, 15)
         val morning = Commute()
@@ -298,22 +319,28 @@ class DisruptionPolicyTest {
     fun `it says what changed, and when the train leaves now`() = runTest {
         suspend fun words(mode: CommuteMode, vararg minutes: Int?): List<Pair<Int, UiText>> {
             val commute = Commute(mode = mode)
-            return minutes.mapIndexed { i, late ->
-                val sent = commute.round(t(8, i), if (late == null) cancelled(at0820) else train(at0820, late)).sent!!
-                (sent.title as UiText.Res).id to sent.body
-            }
+            return minutes.mapIndexed { i, late -> commute.round(t(8, i), if (late == null) cancelled(at0820) else train(at0820, late)).sent!!.words }
         }
-        val lessLate = UiText.Plural(R.plurals.transit_notify_less_late, 6, listOf("L1", time(8, 20), 6, time(8, 26)))
+        fun lessLate(late: Int, leaves: UiText.Time) = UiText.Plural(R.plurals.transit_notify_less_late, late, listOf("L1", time(8, 20), late, leaves))
         val onTime = UiText.Res(R.string.transit_notify_on_time, listOf("L1", time(8, 20)))
         val runs = UiText.Res(R.string.transit_notify_runs, listOf("L1", time(8, 20)))
         assertEquals(
             listOf(
                 R.string.transit_notify_to_work to delayed(20, time(8, 20), time(8, 40)),
-                R.string.transit_notify_less_late_to_work to lessLate,
+                R.string.transit_notify_less_late_to_work to lessLate(6, time(8, 26)),
                 R.string.transit_notify_less_late_to_work to onTime,
                 R.string.transit_notify_to_work to delayed(12, time(8, 20), time(8, 32)),
             ),
             words(CommuteMode.OUTBOUND, 20, 6, 0, 12),
+        )
+        // Longer again than when it was called shorter, though too little to ring for. / 比说「缩短了」时又长了，虽然还不到响铃的程度。
+        assertEquals(
+            listOf(
+                R.string.transit_notify_less_late_to_work to lessLate(15, time(8, 35)),
+                R.string.transit_notify_to_work to delayed(24, time(8, 20), time(8, 44)),
+                R.string.transit_notify_less_late_to_work to lessLate(14, time(8, 34)),
+            ),
+            words(CommuteMode.OUTBOUND, 20, 15, 24, 14).drop(1),
         )
         assertEquals(
             listOf(

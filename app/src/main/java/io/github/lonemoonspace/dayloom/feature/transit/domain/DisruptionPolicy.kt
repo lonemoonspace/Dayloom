@@ -144,7 +144,10 @@ object DisruptionPolicy {
         val named = rang?.leg ?: return null
         val told = before[named] ?: return null
         val delay = delays[named] ?: return null
-        return named.takeIf { told == CANCELLED || told - delay >= EARLIER_BY }
+        if (told == CANCELLED) return named
+        // A connection that leaves earlier than told is no good news while the train before it is late. / 前一趟还晚着，换乘车比说过的早开就算不上好消息。
+        val lateBefore = delays.entries.takeWhile { it.key != named }.any { it.value >= TransitPolicy.DISRUPTION_DELAY_MINUTES }
+        return named.takeIf { told - delay >= EARLIER_BY && !lateBefore }
     }
 
     /** Without news: the leg that is cancelled or late enough to matter, else the one named before. / 没有新消息时：取消的或晚得够多的那一段，否则还是之前说的那一段。 */
@@ -156,15 +159,27 @@ object DisruptionPolicy {
     }
 
     private fun toneOf(trip: String, leg: String, delay: Int, previous: DisruptionState): AlertTone {
-        val told = previous.delaysAtLastRing(trip)[leg]
+        val before = previous.delaysAtLastRing(trip)[leg]
+        // Only one leg was named; "shorter" would puzzle someone who never heard of this one. / 只说过其中一段；没听说过这一段的人会看不懂「缩短了」。
+        val told = before.takeIf { leg == previous.rang?.leg }
         return when {
             delay == CANCELLED -> AlertTone.TROUBLE
-            told == CANCELLED -> AlertTone.RUNNING_AGAIN
-            // Nothing new since better news was told: its words still hold. / 说过好消息之后没有新变化：原来的说法仍然成立。
-            told != null && leg == previous.rang?.leg && previous.tone != AlertTone.TROUBLE && delay > told - EARLIER_BY && delay < told + WORSE_BY -> previous.tone
+            before == CANCELLED -> AlertTone.RUNNING_AGAIN
+            told != null && stillHolds(previous.tone, told, delay) -> previous.tone
             delay < TransitPolicy.DISRUPTION_DELAY_MINUTES || (told != null && delay <= told - EARLIER_BY) -> AlertTone.LESS_LATE
             else -> AlertTone.TROUBLE
         }
+    }
+
+    /**
+     * Whether the better news told last still describes the trip. "Running again" does until the delay itself becomes news;
+     * "shorter" only while the delay has not grown past the one it was said of.
+     * 上次说的好消息现在是否还对。「又不取消了」一直成立，直到晚点本身成了新消息；「晚点缩短了」只在晚点没有超过当时说的那么长时成立。
+     */
+    private fun stillHolds(tone: AlertTone, told: Int, delay: Int): Boolean = when (tone) {
+        AlertTone.TROUBLE -> false
+        AlertTone.LESS_LATE -> delay <= told
+        AlertTone.RUNNING_AGAIN -> delay > told - EARLIER_BY && delay < told + WORSE_BY
     }
 
     private fun DisruptionState.delaysAtLastRing(trip: String): Map<String, Int> = rang?.takeIf { it.trip == trip }?.delays.orEmpty()

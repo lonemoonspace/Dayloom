@@ -80,7 +80,7 @@ class NotificationEngineTest {
         vararg rules: FakeRule,
         store: NotificationStateStore = FakeStateStore(),
         notifier: Notifier = RecordingNotifier(),
-        onError: (ScopedRule, Exception) -> Unit = { _, _ -> },
+        onError: (String, Exception) -> Unit = { _, _ -> },
     ) = NotificationEngine(flowOf(rules.map(::scoped)), store, notifier, onError)
 
     @Test
@@ -91,7 +91,7 @@ class NotificationEngineTest {
         val boom = FakeRule("a") { error("boom") }
         val ok = FakeRule("b") { RuleDecision(it + 1, listOf(note(7))) }
 
-        engine(boom, ok, store = store, notifier = notifier) { rule, _ -> errors += rule.stateKey }.run(input)
+        engine(boom, ok, store = store, notifier = notifier) { rule, _ -> errors += rule }.run(input)
 
         assertEquals(listOf("m.a"), errors)
         assertEquals(listOf(7), notifier.sent.map { it.id })
@@ -239,6 +239,62 @@ class NotificationEngineTest {
         fetched.complete(Unit)
         runCurrent()
         assertEquals(listOf("send 1 for m.a", "withdraw m.a"), notifier.events)
+    }
+
+    @Test
+    fun `turned off and on again in the middle of a round, a rule keeps what it has shown, but one still off does not`() = runTest {
+        val notifier = RecordingNotifier()
+        val (on, other) = MutableStateFlow(true) to MutableStateFlow(true)
+        val fetched = CompletableDeferred<Unit>()
+        val slow = FakeRule("a", on) {
+            fetched.await()
+            RuleDecision(1, listOf(note(1)))
+        }
+        val engine = engine(slow, FakeRule("b", other), notifier = notifier)
+        backgroundScope.launch { engine.watch() }
+        backgroundScope.launch { engine.run(input) }
+        runCurrent()
+
+        other.value = false
+        runCurrent()
+        on.value = false
+        runCurrent()
+        on.value = true
+        runCurrent()
+        fetched.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("send 1 for m.a", "withdraw m.b"), notifier.events)
+    }
+
+    @Test
+    fun `one that cannot be taken down is reported, and the others still are, then and later`() = runTest {
+        val withdrawn = mutableListOf<String>()
+        val errors = mutableListOf<String>()
+        val notifier = object : Notifier {
+            override fun send(notification: AppNotification, rule: String) {}
+
+            override fun cancel(id: Int) {}
+
+            override fun withdraw(rule: String) {
+                if (rule == "m.a") error("no answer from the system")
+                withdrawn += rule
+            }
+        }
+        val on = List(3) { MutableStateFlow(true) }
+        val rules = MutableStateFlow(listOf("a", "b", "c").mapIndexed { i, name -> scoped(FakeRule(name, on[i])) })
+        val engine = NotificationEngine(rules, FakeStateStore(), notifier) { rule, _ -> errors += rule }
+        backgroundScope.launch { engine.watch() }
+        runCurrent()
+
+        // Both at once, as when a module is turned off. / 两条同时关掉，就像关掉一个模块。
+        rules.value = rules.value.drop(2)
+        runCurrent()
+        assertEquals(listOf("m.a"), errors)
+        assertEquals(listOf("m.b"), withdrawn)
+
+        on[2].value = false
+        runCurrent()
+        assertEquals(listOf("m.b", "m.c"), withdrawn)
     }
 
     @Test

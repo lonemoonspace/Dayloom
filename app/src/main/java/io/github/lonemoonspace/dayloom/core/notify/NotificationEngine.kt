@@ -4,6 +4,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -23,7 +24,8 @@ class NotificationEngine(
     private val rules: Flow<List<ScopedRule>>,
     private val stateStore: NotificationStateStore,
     private val notifier: Notifier,
-    private val onError: (ScopedRule, Exception) -> Unit = { _, _ -> },
+    /** Gets the state key of the rule that failed. / 收到出错的那条规则的状态键。 */
+    private val onError: (String, Exception) -> Unit = { _, _ -> },
 ) {
     /**
      * Keeps [run] and [watch] apart: a switch turned off while the rules run waits for them to finish, or a notification sent
@@ -40,14 +42,16 @@ class NotificationEngine(
      * 先写状态再发送：发送失败宁可漏一条，也不重复推送。
      */
     suspend fun run(input: RuleInput) = turn.withLock {
-        for (scoped in rules.first()) {
-            try {
-                runRule(scoped.stateKey, scoped.rule, input)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                onError(scoped, e)
-            }
+        for (scoped in rules.first()) isolated(scoped.stateKey) { runRule(scoped.stateKey, scoped.rule, input) }
+    }
+
+    private inline fun isolated(stateKey: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onError(stateKey, e)
         }
     }
 
@@ -69,10 +73,13 @@ class NotificationEngine(
      */
     suspend fun watch() {
         var before = emptySet<String>()
-        rules.switchedOn().collect { on ->
+        // It keeps following the switches while it waits for the rules to finish: one turned on again by then keeps what it has
+        // shown. [before] moves on last, or one turned off would be forgotten when another switch changes in the meantime.
+        // 等规则跑完的时候也一直跟着开关：到那时又打开了的，保留它已显示的。[before] 最后才更新，否则这期间又动了别的开关，先关掉的那条就漏了。
+        rules.switchedOn().collectLatest { on ->
             val off = before - on
+            if (off.isNotEmpty()) turn.withLock { off.forEach { isolated(it) { notifier.withdraw(it) } } }
             before = on
-            if (off.isNotEmpty()) turn.withLock { off.forEach(notifier::withdraw) }
         }
     }
 

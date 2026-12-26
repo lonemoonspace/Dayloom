@@ -235,7 +235,7 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         rules = ModuleHost.rulesInForce(host.active, appSettings) { Log.w(TAG, "a morning brief line failed", it) },
         stateStore = notificationState,
         notifier = notifier,
-        onError = { rule, e -> Log.w(TAG, "notification rule ${rule.stateKey} failed", e) },
+        onError = { rule, e -> Log.w(TAG, "notification rule $rule failed", e) },
     )
 
     val backgroundRuns = BackgroundRuns(

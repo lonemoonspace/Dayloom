@@ -30,7 +30,7 @@ junit = "4.13.2"
 # Only for Room migration tests and card screenshots on the JVM (design §17). / 只用于在 JVM 上跑 Room 迁移测试与卡片截图（设计文档 §17）。
 robolectric = "4.18.1"
 # Card screenshots drawn on the JVM by Robolectric; see CardScreenshotTest. / 在 JVM 上由 Robolectric 画出的卡片截图，见 CardScreenshotTest。
-roborazzi = "1.82.0"
+roborazzi = "1.84.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }

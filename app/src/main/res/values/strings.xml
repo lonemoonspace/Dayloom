@@ -637,7 +637,8 @@
     <!-- Both times are on the day written with the first. / 两个时刻都在第一个写出的那一天。 -->
     <string name="background_stopped_same_day">Nothing ran in the background from %1$s to %2$s; alerts from that time come late or not at all.</string>
     <string name="background_stopped_still">Nothing has run in the background since %1$s; alerts come late or not at all.</string>
-    <string name="background_allow">On the page that opens, tap Battery and let Dayloom run in the background.</string>
+    <!-- Every maker names this item differently (Battery, Battery usage, App battery usage, Battery saver), so the text describes it and gives one name as an example. / 各家手机对这一项的叫法不同（电池、耗电管理、应用的电池用量、省电策略），所以只描述它，再举一个名字为例。 -->
+    <string name="background_allow">On the page that opens, tap the battery item, for example Battery usage, and let Dayloom run in the background.</string>
     <string name="background_open_battery">Open battery settings</string>
     <!-- Under a notification switch, only for more than six hours. / 在通知开关下面，超过六小时才显示。 -->
     <string name="notify_background_stopped">Nothing ran in the background for %1$d hours; alerts may come late.</string>

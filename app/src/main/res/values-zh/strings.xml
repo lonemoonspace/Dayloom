@@ -609,7 +609,8 @@
     <!-- Both times are on the day written with the first. / 两个时刻都在第一个写出的那一天。 -->
     <string name="background_stopped_same_day">%1$s 到 %2$s 后台没有运行，这段时间的提醒会迟到或漏掉。</string>
     <string name="background_stopped_still">%1$s 到现在后台没有运行，提醒会迟到或漏掉。</string>
-    <string name="background_allow">打开后点「电池」，允许织日在后台运行。</string>
+    <!-- Every maker names this item differently (Battery, Battery usage, App battery usage, Battery saver), so the text describes it and gives one name as an example. / 各家手机对这一项的叫法不同（电池、耗电管理、应用的电池用量、省电策略），所以只描述它，再举一个名字为例。 -->
+    <string name="background_allow">打开后点管电池的那一项，例如「耗电管理」，允许织日在后台运行。</string>
     <string name="background_open_battery">打开电池设置</string>
     <!-- Under a notification switch, only for more than six hours. / 在通知开关下面，超过六小时才显示。 -->
     <string name="notify_background_stopped">后台停过 %1$d 小时，提醒可能会迟到。</string>

@@ -41,11 +41,12 @@ object BackgroundRunsPolicy {
     val WINDOW: Duration = Duration.ofHours(24)
 
     /**
-     * Android itself makes an unused phone wait up to six hours between rounds; a longer gap means that this phone keeps the
-     * app from running.
-     * 手机久放不动时，Android 自己就会让两轮之间最多隔六小时；间隔更长，就是这台手机不让 App 运行。
+     * A longer gap means that this phone keeps the app from running. Android itself makes a phone that lies unused wait 1, 2,
+     * 4 and then 6 hours at a time, and lets it work for up to ten minutes in between, so a little over six hours is normal.
+     * 间隔更长，就是这台手机不让 App 运行。手机放着不动时，Android 自己会让它一次等 1、2、4 小时，之后每次 6 小时，中间最多
+     * 工作十分钟，所以六个小时出头是正常的。
      */
-    val TOO_LONG: Duration = Duration.ofHours(6)
+    val TOO_LONG: Duration = Duration.ofHours(6).plusMinutes(30)
 
     /** A round started this soon after another is a retry of it. / 离上一轮这么近的，是它的重试。 */
     val RETRY: Duration = Duration.ofMinutes(5)

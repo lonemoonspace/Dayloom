@@ -39,9 +39,18 @@ class BackgroundRunsPolicyTest {
     }
 
     @Test
-    fun `more than six hours without a round means it was stopped`() {
-        assertNull("six hours can be the system's own pace", usualThen(0.0, 6.0).health(now = 6.1).stopped)
-        assertEquals(BackgroundGap(at(0), at(6.5), hours(6.5)), usualThen(0.0, 6.5).health(now = 6.6).stopped)
+    fun `a phone that lies unused all day was not stopped`() {
+        // The system's own pace: the waits grow to six hours, with a few minutes of work in between.
+        // 系统自己的节奏：等待逐次变长，最长六小时，中间工作几分钟。
+        val rounds = listOf(1.0, 2.0, 4.0, 6.0, 6.0).runningFold(0.0) { at, wait -> at + wait + 0.125 }
+        val health = usualThen(*rounds.toDoubleArray()).health(now = rounds.last() + 0.25)
+        assertEquals(hours(6.125), health.longest?.length)
+        assertNull(health.stopped)
+    }
+
+    @Test
+    fun `a longer gap than the system makes means it was stopped`() {
+        assertEquals(BackgroundGap(at(0), at(6.75), hours(6.75)), usualThen(0.0, 6.75).health(now = 7.0).stopped)
     }
 
     @Test

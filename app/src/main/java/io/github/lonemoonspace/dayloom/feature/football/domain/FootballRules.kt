@@ -10,6 +10,7 @@ import io.github.lonemoonspace.dayloom.core.notify.RuleInput
 import io.github.lonemoonspace.dayloom.core.notify.StateCodec
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshReport
 import java.time.Instant
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
 /**
@@ -22,8 +23,10 @@ data class AnnouncedMatches(val ids: Set<Long> = emptySet(), val kickoffs: Map<L
 
 /**
  * Where the football notifications go. The id follows the match ([FootballPolicy.notificationSlot]): its final score
- * replaces its own kick-off reminder, while another match's reminder in the same round keeps its own place.
- * 足球通知的去向。id 跟着比赛走（[FootballPolicy.notificationSlot]）：终场比分替换同一场的开赛提醒，同一轮里另一场的提醒保留自己的位置。
+ * replaces its own kick-off reminder and rings, whether or not that was swiped away, while another match's reminder in the
+ * same round keeps its own place.
+ * 足球通知的去向。id 跟着比赛走（[FootballPolicy.notificationSlot]）：终场比分替换同一场的开赛提醒并响铃，不管那条有没有被划掉；
+ * 同一轮里另一场的提醒保留自己的位置。
  */
 data class FootballNotifyTarget(val channelId: String, val deepLink: String, val notificationId: (matchId: Long) -> Int)
 
@@ -36,14 +39,12 @@ internal fun fixture(match: Match): UiText = UiText.Res(R.string.football_fixtur
  * 开赛提醒：每场一次，开球前 [FootballPolicy.KICKOFF_LEAD] 内发出。即使本轮没有刷新也用最近的快照，因为赛程很少在最后一小时变动。
  */
 class KickoffRule(
-    private val enabled: suspend () -> Boolean,
+    override val enabled: Flow<Boolean>,
     private val matches: suspend () -> List<Match>?,
     private val target: FootballNotifyTarget,
 ) : NotificationRule<AnnouncedMatches> {
     override val name = "kickoff"
     override val codec: StateCodec<AnnouncedMatches> = JsonStateCodec(AnnouncedMatches.serializer(), AnnouncedMatches())
-
-    override suspend fun isEnabled(): Boolean = enabled()
 
     override suspend fun evaluate(input: RuleInput, previous: AnnouncedMatches): RuleDecision<AnnouncedMatches> {
         val match = FootballPolicy.kickoffDue(matches().orEmpty(), input.now, previous.kickoffs) ?: return RuleDecision(previous)
@@ -60,7 +61,7 @@ class KickoffRule(
  * 终场比分：每场一次，只看本轮刷新成功的快照，过期的「进行中」比分绝不会被当成终场通知。
  */
 class ResultRule(
-    private val enabled: suspend () -> Boolean,
+    override val enabled: Flow<Boolean>,
     private val refreshed: (RefreshReport) -> Boolean,
     private val matches: suspend () -> List<Match>?,
     private val teamId: suspend () -> Int,
@@ -68,8 +69,6 @@ class ResultRule(
 ) : NotificationRule<AnnouncedMatches> {
     override val name = "result"
     override val codec: StateCodec<AnnouncedMatches> = JsonStateCodec(AnnouncedMatches.serializer(), AnnouncedMatches())
-
-    override suspend fun isEnabled(): Boolean = enabled()
 
     override suspend fun evaluate(input: RuleInput, previous: AnnouncedMatches): RuleDecision<AnnouncedMatches> {
         if (!refreshed(input.report)) return RuleDecision(previous)

@@ -2,11 +2,16 @@ package io.github.lonemoonspace.dayloom.feature.calendar
 
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
+import io.github.lonemoonspace.dayloom.core.notify.AppNotification
+import io.github.lonemoonspace.dayloom.core.notify.Delivery
+import io.github.lonemoonspace.dayloom.core.notify.RuleInput
+import io.github.lonemoonspace.dayloom.core.refresh.RefreshReport
 import io.github.lonemoonspace.dayloom.feature.calendar.data.LunarJavaProvider
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.Anniversary
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.AnniversaryKind
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.AnniversaryPolicy
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.AnniversaryPolicy.Stage
+import io.github.lonemoonspace.dayloom.feature.calendar.domain.AnniversaryRule
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.CalendarSystem
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.Holiday
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.HolidayCountry
@@ -16,8 +21,13 @@ import io.github.lonemoonspace.dayloom.feature.calendar.domain.details
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.headline
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.lunarDateText
 import io.github.lonemoonspace.dayloom.feature.calendar.domain.yearsText
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -196,6 +206,29 @@ class AnniversaryPolicyTest {
         assertEquals(0, AnniversaryPolicy.evaluate(onDayOnly, day.minusDays(1), lunar, AnniversaryPolicy.NotifiedState()).reminders.size)
         assertEquals(1, AnniversaryPolicy.evaluate(onDayOnly, day, lunar, AnniversaryPolicy.NotifiedState()).reminders.size)
         assertEquals(0, AnniversaryPolicy.evaluate(listOf(solar(12, 7, remind = -1)), day, lunar, AnniversaryPolicy.NotifiedState()).reminders.size)
+    }
+
+    @Test
+    fun `a reminder still shown counts the days down without a sound, and goes when the day is over`() = runTest {
+        val rule = AnniversaryRule(flowOf(true), { listOf(solar(12, 7, remind = 3)) }, lunar, "calendar.anniversaries", "dayloom://home") { 5_001 }
+        val zone = ZoneId.of("Europe/Oslo")
+        var state = AnniversaryPolicy.NotifiedState()
+        suspend fun at(d: Int, h: Int): AppNotification? {
+            val decision = rule.evaluate(RuleInput(RefreshReport(emptyMap(), Instant.EPOCH), ZonedDateTime.of(2026, 12, d, h, 0, 0, 0, zone)), state)
+            state = decision.newState
+            return decision.notifications.singleOrNull()
+        }
+        fun inDays(n: Int) = UiText.Plural(R.plurals.calendar_anniv_notify_days, n, listOf("Nday1", n))
+
+        val ahead = at(4, 9)!!
+        assertEquals(Delivery.RING to inDays(3), ahead.delivery to ahead.title)
+        val nextDay = at(5, 1)!!
+        assertEquals(Delivery.UPDATE to inDays(2), nextDay.delivery to nextDay.title)
+        val onTheDay = at(7, 9)!!
+        assertEquals(Delivery.RING to UiText.Res(R.string.calendar_anniv_notify_today, listOf("Nday1")), onTheDay.delivery to onTheDay.title)
+        val midnight = date(2026, 12, 8).atStartOfDay(zone).toInstant()
+        assertEquals("the same end every time", listOf(midnight, midnight, midnight), listOf(ahead, nextDay, onTheDay).map { it.until })
+        assertNull(at(8, 9))
     }
 
     @Test

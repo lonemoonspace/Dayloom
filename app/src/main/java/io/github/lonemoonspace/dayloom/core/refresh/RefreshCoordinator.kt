@@ -92,7 +92,11 @@ class RefreshCoordinator(
     private val lock = Mutex()
     private val inFlight = mutableMapOf<SourceId, Flight>()
 
-    /** When each source last started a fetch in this process. Guarded by [lock]. / 本进程里每个来源上次开始抓取的时刻。由 [lock] 保护。 */
+    /**
+     * When the screen last asked for each source in this process. Background rounds do not count: one that failed while the
+     * phone was in a pocket must not keep the screen from fetching when it is opened a minute later. Guarded by [lock].
+     * 本进程里屏幕上次要每个来源的时刻。后台的不算：手机在口袋里时后台刚失败过，一分钟后打开屏幕也必须能马上抓。由 [lock] 保护。
+     */
     private val lastAttempt = mutableMapOf<SourceId, Instant>()
 
     /** [visible] becomes true once a visible trigger joins a silent flight. Guarded by [lock]. / 有可见触发加入静默的在途刷新后改为 true。由 [lock] 保护。 */
@@ -155,12 +159,12 @@ class RefreshCoordinator(
     /**
      * Refreshes only the sources among [ids] that their [RefreshCadence] says are due; [daytime] = it is daytime, when
      * [RefreshCadence.busyInterval] applies. The background worker passes only sources with [RefreshCadence.background].
-     * With [throttleFailures] a source that failed is not retried before its interval passes again, so polling the screen
-     * every minute never hammers a broken service. The background worker passes false: a WorkManager retry right after a
-     * failure must actually refetch.
+     * With [throttleFailures] a source that failed for the screen is not retried before its interval passes again, so polling
+     * the screen every minute never hammers a broken service. The background worker passes false: a WorkManager retry right
+     * after a failure must actually refetch.
      * 只刷新 [ids] 里按各自 [RefreshCadence] 已到期的来源；[daytime] = 现在是白天，适用 [RefreshCadence.busyInterval]。后台任务只传
      * [RefreshCadence.background] 为 true 的来源。
-     * [throttleFailures] 为 true 时，失败的来源要再等一个间隔才重试，页面每分钟轮询也不会反复敲一个坏掉的服务。
+     * [throttleFailures] 为 true 时，为屏幕抓取失败的来源要再等一个间隔才重试，页面每分钟轮询也不会反复敲一个坏掉的服务。
      * 后台任务传 false：失败后 WorkManager 的重试必须真的重新抓取。
      */
     suspend fun refreshDue(ids: Set<SourceId>, trigger: Trigger, daytime: Boolean, throttleFailures: Boolean): RefreshReport {
@@ -213,6 +217,7 @@ class RefreshCoordinator(
                 is SourceInput.Ready -> input
             }
             val flight = lock.withLock {
+                if (trigger != Trigger.BACKGROUND) lastAttempt[source.id] = clock.instant()
                 val existing = inFlight[source.id]
                 when {
                     existing == null -> startFlight(source, ready, visible)
@@ -267,7 +272,6 @@ class RefreshCoordinator(
     /** Caller holds [lock]. / 调用方需持有 [lock]。 */
     private fun <P> startFlight(source: CachedSource<P, *>, input: SourceInput.Ready<P>, visible: Boolean): Flight {
         val flight = Flight(input, visible)
-        lastAttempt[source.id] = clock.instant()
         flight.result = appScope.async(fetchContext, start = CoroutineStart.LAZY) { execute(source, input, flight) }
         inFlight[source.id] = flight
         if (visible) updateStatus(source.id) { it.copy(refreshing = true) }

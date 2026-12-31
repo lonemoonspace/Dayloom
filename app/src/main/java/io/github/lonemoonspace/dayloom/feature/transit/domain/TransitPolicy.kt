@@ -3,6 +3,7 @@ package io.github.lonemoonspace.dayloom.feature.transit.domain
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshCadence
 import io.github.lonemoonspace.dayloom.core.routine.CommuteDirection
 import io.github.lonemoonspace.dayloom.core.routine.RoutinePolicy
+import io.github.lonemoonspace.dayloom.core.time.NorwayHolidays
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -98,7 +99,8 @@ object TransitPolicy {
 
     /** Whether an alert may ring now, on the days and in the stretches of the day set on [route]. / 按 [route] 设定的日子和时段，现在能不能响铃提醒。 */
     fun isAlertTime(now: ZonedDateTime, route: CommuteRoute): Boolean {
-        if (route.notifyWeekdaysOnly && now.dayOfWeek >= DayOfWeek.SATURDAY) return false
+        // Norway's holidays wherever the phone is: Entur has no other trips. / 不管手机在哪里都按挪威的假日算：Entur 只有挪威的班次。
+        if (route.notifyWeekdaysOnly && (now.dayOfWeek >= DayOfWeek.SATURDAY || NorwayHolidays.isHoliday(now.toLocalDate()))) return false
         val time = now.toLocalTime()
         return time in route.notifyToWork || time in route.notifyBackHome
     }

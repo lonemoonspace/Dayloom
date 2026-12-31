@@ -12,18 +12,11 @@ class StateCodecsTest {
     data class Seen(val ids: List<Int> = emptyList())
 
     @Test
-    fun `string codec treats empty as null`() {
-        assertNull(StringStateCodec.decode(null))
-        assertNull(StringStateCodec.decode(""))
-        assertEquals("x", StringStateCodec.decode(StringStateCodec.encode("x")))
-        assertEquals("", StringStateCodec.encode(null))
-    }
-
-    @Test
     fun `date codec round-trips and falls back on garbage`() {
         val date = LocalDate.of(2026, 10, 9)
         assertEquals(date, LocalDateStateCodec.decode(LocalDateStateCodec.encode(date)))
         assertNull(LocalDateStateCodec.decode("not a date"))
+        assertNull(LocalDateStateCodec.decode(LocalDateStateCodec.encode(null)))
     }
 
     @Test

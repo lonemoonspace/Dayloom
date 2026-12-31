@@ -3,19 +3,21 @@ package io.github.lonemoonspace.dayloom.feature.reminders.domain
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.notify.AppNotification
+import io.github.lonemoonspace.dayloom.core.notify.Delivery
 import io.github.lonemoonspace.dayloom.core.notify.JsonStateCodec
 import io.github.lonemoonspace.dayloom.core.notify.NotificationRule
 import io.github.lonemoonspace.dayloom.core.notify.RuleDecision
 import io.github.lonemoonspace.dayloom.core.notify.RuleInput
 import io.github.lonemoonspace.dayloom.core.notify.StateCodec
 import java.time.LocalDateTime
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Expiry reminders. Reads only the module's own item list; needs no data source. Text stays [UiText] until it is sent.
  * 到期提醒。只读本模块自己的条目列表，不依赖任何数据来源。文字一直是 [UiText]，发送时才解析。
  */
 class ReminderRule(
-    private val enabled: suspend () -> Boolean,
+    override val enabled: Flow<Boolean>,
     private val items: suspend () -> List<ReminderItem>,
     private val channelId: String,
     private val deepLink: String,
@@ -27,32 +29,29 @@ class ReminderRule(
     override val codec: StateCodec<ReminderPolicy.NotifiedState> =
         JsonStateCodec(ReminderPolicy.NotifiedState.serializer(), ReminderPolicy.NotifiedState())
 
-    override suspend fun isEnabled(): Boolean = enabled()
-
     override suspend fun evaluate(
         input: RuleInput,
         previous: ReminderPolicy.NotifiedState,
     ): RuleDecision<ReminderPolicy.NotifiedState> {
         val decision = ReminderPolicy.evaluate(items(), input.now.toLocalDateTime(), previous)
-        return RuleDecision(decision.newState, decision.reminders.map(::notification))
-    }
-
-    private fun notification(reminder: ReminderPolicy.Reminder): AppNotification {
-        val status = reminder.status
-        return AppNotification(
-            id = notificationId(status.item),
-            channelId = channelId,
-            title = headline(status),
-            body = UiText.Res(
-                R.string.reminders_notify_body,
-                listOf(if (ReminderPolicy.lastsAllDay(status.until)) UiText.Date(status.until.toLocalDate()) else UiText.DateTime(status.until)),
-            ),
-            deepLink = deepLink,
-            // Each stage is a new reminder under the item's id; it must ring even if the previous stage is still shown.
-            // 每一档都是该条目 id 下的新提醒；即使上一档还在通知栏，也要响铃。
-            alertOnce = false,
+        return RuleDecision(
+            decision.newState,
+            // Each stage is a new reminder under the item's id and rings. / 每一档都是该条目 id 下的新提醒，要响铃。
+            decision.reminders.map { notification(it.status, Delivery.RING) } + decision.updates.map { notification(it, Delivery.UPDATE) },
         )
     }
+
+    private fun notification(status: ReminderPolicy.Status, delivery: Delivery) = AppNotification(
+        id = notificationId(status.item),
+        channelId = channelId,
+        title = headline(status),
+        body = UiText.Res(
+            R.string.reminders_notify_body,
+            listOf(if (ReminderPolicy.lastsAllDay(status.until)) UiText.Date(status.until.toLocalDate()) else UiText.DateTime(status.until)),
+        ),
+        deepLink = deepLink,
+        delivery = delivery,
+    )
 }
 
 /**

@@ -3,6 +3,7 @@ package io.github.lonemoonspace.dayloom.feature.reminders
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshReport
+import io.github.lonemoonspace.dayloom.core.notify.Delivery
 import io.github.lonemoonspace.dayloom.core.notify.RuleInput
 import io.github.lonemoonspace.dayloom.feature.reminders.domain.ReminderItem
 import io.github.lonemoonspace.dayloom.feature.reminders.domain.ReminderPolicy
@@ -13,6 +14,7 @@ import io.github.lonemoonspace.dayloom.feature.reminders.domain.briefLine
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -137,18 +139,13 @@ class ReminderPolicyTest {
     @Test
     fun `the rule builds structured text and a per-item notification id`() = runTest {
         val items = listOf(item("2026-09-17T23:59", id = "item4"), item("2026-09-16T12:00", id = "item2"))
-        var enabled = false
         val rule = ReminderRule(
-            enabled = { enabled },
+            enabled = flowOf(true),
             items = { items },
             channelId = "reminders.expiry",
             deepLink = "dayloom://reminders",
             notificationId = { 4_000 + ReminderPolicy.idNumber(it.id) },
         )
-        assertFalse(rule.isEnabled())
-        enabled = true
-        assertTrue(rule.isEnabled())
-
         val input = RuleInput(RefreshReport(emptyMap(), java.time.Instant.EPOCH), now.atZone(ZoneId.of("Europe/Oslo")))
         val decision = rule.evaluate(input, rule.codec.decode(null))
         val (tomorrow, inTwoDays) = decision.notifications
@@ -161,11 +158,39 @@ class ReminderPolicyTest {
         assertEquals("reminders.expiry", inTwoDays.channelId)
         // Every stage reuses the item's id, so each must ring rather than silently replace the last one.
         // 每一档都复用条目的 id，所以每条都要响铃，而不是静默替换上一条。
-        assertFalse(tomorrow.alertOnce)
-        assertFalse(inTwoDays.alertOnce)
+        assertEquals(listOf(Delivery.RING, Delivery.RING), decision.notifications.map { it.delivery })
         // The state survives a round trip through the codec. / 状态经编解码往返后不变。
         assertEquals(decision.newState, rule.codec.decode(rule.codec.encode(decision.newState)))
         assertEquals(ReminderPolicy.NotifiedState(), rule.codec.decode("corrupt"))
+    }
+
+    @Test
+    fun `a reminder still shown counts the days down without a sound, also at night`() = runTest {
+        var items = listOf(item("2026-09-18T23:59"))
+        val rule = ReminderRule(flowOf(true), { items }, "reminders.expiry", "dayloom://reminders") { 4_001 }
+        var state = ReminderPolicy.NotifiedState()
+        suspend fun at(time: String): List<Pair<Delivery, UiText>> {
+            val input = RuleInput(RefreshReport(emptyMap(), java.time.Instant.EPOCH), LocalDateTime.parse(time).atZone(ZoneId.of("Europe/Oslo")))
+            val decision = rule.evaluate(input, state)
+            state = decision.newState
+            return decision.notifications.map { it.delivery to it.title }
+        }
+        fun inDays(n: Int, name: String = "Pass") = UiText.Plural(R.plurals.reminders_notify_days, n, listOf(name, n))
+        val today = UiText.Res(R.string.reminders_notify_today, listOf("Pass"))
+
+        assertEquals(listOf(Delivery.RING to inDays(3)), at("2026-09-15T10:00"))
+        assertEquals(listOf(Delivery.UPDATE to inDays(2)), at("2026-09-16T00:10"))
+        items = listOf(item("2026-09-18T23:59").copy(name = "Card"))
+        assertEquals("a rename too", listOf(Delivery.UPDATE to inDays(2, "Card")), at("2026-09-16T10:00"))
+        items = listOf(item("2026-09-18T23:59"))
+        assertEquals(listOf(Delivery.UPDATE to today), at("2026-09-18T00:10"))
+        assertEquals("the last day rings in the morning", listOf(Delivery.RING to today), at("2026-09-18T08:05"))
+        assertEquals(listOf(Delivery.UPDATE to today), at("2026-09-18T08:20"))
+
+        // Renewed: the old notification was withdrawn when the date changed, and nothing is said until the new date comes near.
+        // 续期之后：旧通知在改日期时已经撤下，新日期临近之前什么都不说。
+        items = listOf(item("2026-10-18T23:59"))
+        assertEquals(emptyList<Pair<Delivery, UiText>>(), at("2026-09-18T09:00"))
     }
 
     @Test

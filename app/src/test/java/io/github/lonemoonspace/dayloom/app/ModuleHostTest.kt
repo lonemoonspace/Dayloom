@@ -12,12 +12,15 @@ import io.github.lonemoonspace.dayloom.core.module.ModuleSecret
 import io.github.lonemoonspace.dayloom.core.module.ModuleTab
 import io.github.lonemoonspace.dayloom.core.module.SettingsSection
 import io.github.lonemoonspace.dayloom.core.network.FakeNetworkStatus
+import io.github.lonemoonspace.dayloom.app.work.BackgroundRecord
 import io.github.lonemoonspace.dayloom.app.work.BackgroundRound
+import io.github.lonemoonspace.dayloom.app.work.BackgroundRuns
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.notify.AppNotification
 import io.github.lonemoonspace.dayloom.core.notify.BriefContributor
 import io.github.lonemoonspace.dayloom.core.notify.ChannelSpec
 import io.github.lonemoonspace.dayloom.core.notify.CoreNotifications
+import io.github.lonemoonspace.dayloom.core.notify.JsonStateCodec
 import io.github.lonemoonspace.dayloom.core.notify.LocalDateStateCodec
 import io.github.lonemoonspace.dayloom.core.notify.NotificationEngine
 import io.github.lonemoonspace.dayloom.core.notify.NotificationStateStore
@@ -25,7 +28,6 @@ import io.github.lonemoonspace.dayloom.core.notify.Notifier
 import io.github.lonemoonspace.dayloom.core.notify.NotificationRule
 import io.github.lonemoonspace.dayloom.core.notify.RuleDecision
 import io.github.lonemoonspace.dayloom.core.notify.RuleInput
-import io.github.lonemoonspace.dayloom.core.notify.StringStateCodec
 import io.github.lonemoonspace.dayloom.core.refresh.CachedSource
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshCoordinator
 import io.github.lonemoonspace.dayloom.core.refresh.SourceId
@@ -105,17 +107,17 @@ class ModuleHostTest {
     private class SampleInstance(ctx: ModuleContext) : ModuleInstance {
         val placement = MutableStateFlow(CardPlacement.NORMAL)
         val source = SampleSource(ctx, flowOf("world"))
-        var ruleEnabled = true
+        val ruleEnabled = MutableStateFlow(true)
         override val sources = listOf(source)
         override val homeCards = listOf(HomeCard("card", R.string.app_name, defaultOrder = 10, placement = placement) {})
         override val tab = ModuleTab(R.string.app_name, R.drawable.ic_notification) {}
         override val settings = SettingsSection {}
         override val notificationChannels = listOf(ChannelSpec("alerts", R.string.app_name, R.string.app_name))
-        override val notificationRules = listOf(object : NotificationRule<String?> {
+        override val notificationRules = listOf(object : NotificationRule<String> {
             override val name = "seen"
-            override val codec = StringStateCodec
-            override suspend fun isEnabled() = ruleEnabled
-            override suspend fun evaluate(input: RuleInput, previous: String?) =
+            override val codec = JsonStateCodec(String.serializer(), "")
+            override val enabled = ruleEnabled
+            override suspend fun evaluate(input: RuleInput, previous: String) =
                 RuleDecision(if (input.report.succeeded(source.id)) "fresh" else previous)
         })
         override val brief = BriefContributor { UiText.Raw("sample line") }
@@ -169,12 +171,14 @@ class ModuleHostTest {
     private fun CoroutineScope.host(
         modules: List<FeatureModule>,
         settings: InMemoryValueStore<AppSettings>,
-        cancelled: MutableList<IntRange> = mutableListOf(),
     ): Pair<ModuleHost, RefreshCoordinator> {
         val coordinator = RefreshCoordinator(FakeNetworkStatus(), clock, this, watchInputs = false)
-        val host = ModuleHost(modules, settings, { TestContext(it.id, clock, coordinator, this) }, coordinator, this) { cancelled += it }
+        val host = ModuleHost(modules, settings, { TestContext(it.id, clock, coordinator, this) }, coordinator, this)
         return host to coordinator
     }
+
+    private fun engine(host: ModuleHost, settings: ValueStore<AppSettings>, state: NotificationStateStore = MemoryState(), notifier: Notifier = Sent()) =
+        NotificationEngine(ModuleHost.rulesInForce(host.active, settings), state, notifier)
 
     @Test
     fun `an enabled module is created once and its sources, rules and channels are wired with namespaced names`() = runTest {
@@ -213,20 +217,28 @@ class ModuleHostTest {
     }
 
     @Test
-    fun `turning a module off takes down its notifications, once`() = runTest {
+    fun `turning off a module, or the brief, takes down what it has shown`() = runTest {
         val module = SampleModule(defaultEnabled = false)
         val other = SampleModule(id = "other", notificationIds = 6_000..6_099)
-        val settings = InMemoryValueStore(AppSettings())
-        val cancelled = mutableListOf<IntRange>()
-        backgroundScope.host(listOf(module, other), settings, cancelled)
+        val settings = InMemoryValueStore(AppSettings(morningBrief = true))
+        val sent = Sent()
+        val (host, _) = backgroundScope.host(listOf(module, other), settings)
+        val engine = engine(host, settings, notifier = sent)
+        backgroundScope.launch { engine.watch() }
         testScheduler.runCurrent()
-        assertEquals("a module that was never on has nothing shown", emptyList<IntRange>(), cancelled)
+        assertEquals("a module that was never on has nothing shown", emptyList<String>(), sent.withdrawn)
 
         settings.update { it.copy(moduleEnabled = mapOf("other" to false)) }
         testScheduler.runCurrent()
+        assertEquals(listOf("other.seen"), sent.withdrawn)
+
         settings.update { it.copy(moduleEnabled = mapOf("other" to false, "sample" to true)) }
         testScheduler.runCurrent()
-        assertEquals(listOf(6_000..6_099), cancelled)
+        assertEquals("another module turned on changes nothing", listOf("other.seen"), sent.withdrawn)
+
+        settings.update { it.copy(morningBrief = false) }
+        testScheduler.runCurrent()
+        assertEquals(listOf("other.seen", CoreNotifications.BRIEF_STATE_KEY), sent.withdrawn)
     }
 
     @Test
@@ -267,6 +279,9 @@ class ModuleHostTest {
         assertEquals("but keeps its place in the order", listOf("sample.card", "other.card"), vm.state.value.userOrder.map { it.key })
     }
 
+    private val record = InMemoryValueStore(BackgroundRecord())
+    private val runs = BackgroundRuns(record, clock, uptime = { Duration.ofDays(1) })
+
     private class MemoryState : NotificationStateStore {
         val values = mutableMapOf<String, String>()
         override suspend fun read(key: String) = values[key]
@@ -277,15 +292,15 @@ class ModuleHostTest {
 
     private class Sent : Notifier {
         val notifications = mutableListOf<AppNotification>()
-        override fun send(notification: AppNotification) {
+        val withdrawn = mutableListOf<String>()
+        override fun send(notification: AppNotification, rule: String) {
             notifications += notification
         }
 
         override fun cancel(id: Int) {}
 
-        val cancelledRanges = mutableListOf<IntRange>()
-        override fun cancelShown(ids: IntRange) {
-            cancelledRanges += ids
+        override fun withdraw(rule: String) {
+            withdrawn += rule
         }
     }
 
@@ -298,10 +313,11 @@ class ModuleHostTest {
         val sent = Sent()
         // Friday 08:00, after the default brief time. / 周五 08:00，已过默认的简报时间。
         val round = BackgroundRound(
+            runs = runs,
             active = host.active,
             clock = clock,
             coordinator = coordinator,
-            engine = NotificationEngine(state, sent),
+            engine = engine(host, settings, state, sent),
             morningBrief = { settings.get().morningBrief },
             briefMinute = { settings.get().morningBriefMinute },
             briefLastSent = { LocalDateStateCodec.decode(state.read(CoreNotifications.BRIEF_STATE_KEY)) },
@@ -309,8 +325,9 @@ class ModuleHostTest {
         testScheduler.runCurrent()
 
         assertFalse("success needs no retry", round.run())
+        assertEquals("the round is on record", listOf(clock.instant().toEpochMilli()), record.get().runs.map { it.at })
         assertEquals(1, module.instance.source.fetches)
-        assertEquals("fresh", state.values["sample.seen"])
+        assertEquals("\"fresh\"", state.values["sample.seen"])
         val brief = sent.notifications.single()
         assertEquals(UiText.Lines(listOf(UiText.Raw("sample line"))), brief.body)
         assertEquals("2026-10-09", state.values[CoreNotifications.BRIEF_STATE_KEY])
@@ -327,16 +344,17 @@ class ModuleHostTest {
         val (host, coordinator) = backgroundScope.host(listOf(module), settings)
         val state = MemoryState()
         fun round() = BackgroundRound(
+            runs = runs,
             active = host.active,
             clock = clock,
             coordinator = coordinator,
-            engine = NotificationEngine(state, Sent()),
+            engine = engine(host, settings, state),
             morningBrief = { settings.get().morningBrief },
             briefMinute = { settings.get().morningBriefMinute },
             briefLastSent = { LocalDateStateCodec.decode(state.read(CoreNotifications.BRIEF_STATE_KEY)) },
         )
         testScheduler.runCurrent()
-        module.instance.ruleEnabled = false
+        module.instance.ruleEnabled.value = false
 
         round().run()
         assertEquals("no rule on, no brief: nothing to refresh for", 0, module.instance.source.fetches)
@@ -351,7 +369,7 @@ class ModuleHostTest {
         clock.current = clock.current.plusHours(2)
         round().run()
         assertEquals(1, module.instance.source.fetches)
-        module.instance.ruleEnabled = true
+        module.instance.ruleEnabled.value = true
         round().run()
         assertEquals(2, module.instance.source.fetches)
     }

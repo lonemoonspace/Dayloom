@@ -2,11 +2,13 @@ package io.github.lonemoonspace.dayloom.core.storage
 
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.KSerializer
 
 /**
- * Creates the JSON-document stores (`app_settings`, `shared_data`). Each file must be opened only once per process.
- * 创建 JSON 文档类存储（`app_settings`、`shared_data`）。每个文件在进程内只能打开一次。
+ * Creates the JSON-document stores (`app_settings`, `shared_data`, `background_runs`). Each file must be opened only once per
+ * process.
+ * 创建 JSON 文档类存储（`app_settings`、`shared_data`、`background_runs`）。每个文件在进程内只能打开一次。
  */
 object AppStores {
     /**
@@ -36,6 +38,28 @@ object AppStores {
         keepCopy,
     )
 
+    /**
+     * A store for what the app can do without: a document it cannot decode simply starts over, with [onUnreadable] told why.
+     * 存放丢了也无妨的内容：解不出来的文档直接重新开始，原因告诉 [onUnreadable]。
+     */
+    fun <T> jsonStore(
+        serializer: KSerializer<T>,
+        default: T,
+        scope: CoroutineScope,
+        onUnreadable: (Throwable) -> Unit,
+        produceFile: () -> File,
+    ): ValueStore<T> {
+        val dataStore = jsonFileDataStore(serializer, default, scope, onUnreadable, produceFile)
+        return object : ValueStore<T> {
+            override val flow: Flow<T> = dataStore.data.retryOnReadError()
+
+            override suspend fun update(transform: (T) -> T) {
+                dataStore.updateData { transform(it) }
+            }
+        }
+    }
+
     const val APP_SETTINGS_FILE = "app_settings"
     const val SHARED_DATA_FILE = "shared_data"
+    const val BACKGROUND_RUNS_FILE = "background_runs"
 }

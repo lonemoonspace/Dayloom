@@ -3,19 +3,22 @@ package io.github.lonemoonspace.dayloom.feature.calendar.domain
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.notify.AppNotification
+import io.github.lonemoonspace.dayloom.core.notify.Delivery
 import io.github.lonemoonspace.dayloom.core.notify.JsonStateCodec
 import io.github.lonemoonspace.dayloom.core.notify.NotificationRule
 import io.github.lonemoonspace.dayloom.core.notify.RuleDecision
 import io.github.lonemoonspace.dayloom.core.notify.RuleInput
 import io.github.lonemoonspace.dayloom.core.notify.StateCodec
 import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Birthday and anniversary reminders. Reads only the calendar module's own list; needs no data source.
  * 生日与纪念日提醒。只读日历模块自己的列表，不依赖任何数据来源。
  */
 class AnniversaryRule(
-    private val enabled: suspend () -> Boolean,
+    override val enabled: Flow<Boolean>,
     private val entries: suspend () -> List<Anniversary>,
     private val lunar: LunarProvider,
     private val channelId: String,
@@ -28,24 +31,28 @@ class AnniversaryRule(
     override val codec: StateCodec<AnniversaryPolicy.NotifiedState> =
         JsonStateCodec(AnniversaryPolicy.NotifiedState.serializer(), AnniversaryPolicy.NotifiedState())
 
-    override suspend fun isEnabled(): Boolean = enabled()
-
     override suspend fun evaluate(
         input: RuleInput,
         previous: AnniversaryPolicy.NotifiedState,
     ): RuleDecision<AnniversaryPolicy.NotifiedState> {
         val decision = AnniversaryPolicy.evaluate(entries(), input.now.toLocalDateTime(), lunar, previous)
-        return RuleDecision(decision.newState, decision.reminders.map { notification(it.occurrence) })
+        val zone = input.now.zone
+        return RuleDecision(
+            decision.newState,
+            // The day itself is a new reminder under the same id and rings again. / 当天那条是同一 id 下的新提醒，会再响一次。
+            decision.reminders.map { notification(it.occurrence, Delivery.RING, zone) } + decision.updates.map { notification(it, Delivery.UPDATE, zone) },
+        )
     }
 
-    private fun notification(o: Occurrence) = AppNotification(
+    private fun notification(o: Occurrence, delivery: Delivery, zone: ZoneId) = AppNotification(
         id = notificationId(o.entry),
         channelId = channelId,
         title = headline(o),
         body = details(o),
         deepLink = deepLink,
-        // The day itself is a new reminder under the same id and must ring. / 当天那条是同一 id 下的新提醒，要响铃。
-        alertOnce = false,
+        delivery = delivery,
+        // Over when the day is. / 当天过完就结束。
+        until = o.date.plusDays(1).atStartOfDay(zone).toInstant(),
     )
 }
 

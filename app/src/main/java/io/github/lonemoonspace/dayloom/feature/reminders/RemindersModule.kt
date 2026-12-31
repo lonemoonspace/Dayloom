@@ -94,7 +94,7 @@ private class RemindersInstance(private val ctx: ModuleContext) : ModuleInstance
 
     override val notificationRules = listOf(
         ReminderRule(
-            enabled = { store.get().notify },
+            enabled = store.flow.map { it.notify },
             items = { store.get().items },
             channelId = ctx.channelId(channel.name),
             deepLink = ctx.deepLink,

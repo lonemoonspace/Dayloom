@@ -1,6 +1,7 @@
 package io.github.lonemoonspace.dayloom.app
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import androidx.datastore.dataStoreFile
 import androidx.datastore.preferences.preferencesDataStoreFile
@@ -9,7 +10,9 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import io.github.lonemoonspace.dayloom.BuildConfig
 import io.github.lonemoonspace.dayloom.app.update.Updates
+import io.github.lonemoonspace.dayloom.app.work.BackgroundRecord
 import io.github.lonemoonspace.dayloom.app.work.BackgroundRound
+import io.github.lonemoonspace.dayloom.app.work.BackgroundRuns
 import io.github.lonemoonspace.dayloom.core.i18n.AppLanguage
 import io.github.lonemoonspace.dayloom.core.i18n.SystemAppLanguage
 import io.github.lonemoonspace.dayloom.core.location.EnturGeocoder
@@ -54,6 +57,7 @@ import io.github.lonemoonspace.dayloom.core.update.GitHubReleaseApi
 import io.github.lonemoonspace.dayloom.core.update.Release
 import io.github.lonemoonspace.dayloom.core.update.UpdateSource
 import java.io.File
+import java.time.Duration
 import java.time.ZoneId
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -173,16 +177,10 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         fetchContext = Dispatchers.IO,
     )
 
-    private val notifier = NotificationSender(appContext)
+    private val notifier = NotificationSender(appContext, clock)
 
     // Losing it only means a reminder may come again, so no notice. / 丢了它最多是某条提醒再来一次，所以不提示。
     private val notificationState = PrefsNotificationStateStore(preferenceFile(PreferenceFiles.NOTIFY_STATE, notice = false))
-
-    val notificationEngine = NotificationEngine(
-        stateStore = notificationState,
-        notifier = notifier,
-        onError = { rule, e -> Log.w(TAG, "notification rule ${rule.stateKey} failed", e) },
-    )
 
     // A file may have only one DataStore instance per process. / 同一文件在进程内只能有一个 DataStore 实例。
     private val snapshotFiles = mutableSetOf<String>()
@@ -231,10 +229,29 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         },
         coordinator = coordinator,
         scope = appScope,
-        cancelNotifications = notifier::cancelShown,
+    )
+
+    val notificationEngine = NotificationEngine(
+        rules = ModuleHost.rulesInForce(host.active, appSettings) { Log.w(TAG, "a morning brief line failed", it) },
+        stateStore = notificationState,
+        notifier = notifier,
+        onError = { rule, e -> Log.w(TAG, "notification rule $rule failed", e) },
+    )
+
+    val backgroundRuns = BackgroundRuns(
+        store = AppStores.jsonStore(
+            serializer = BackgroundRecord.serializer(),
+            default = BackgroundRecord(),
+            scope = ioScope,
+            onUnreadable = { Log.w(TAG, "the record of background rounds is unreadable, started over", it) },
+        ) { appContext.dataStoreFile(AppStores.BACKGROUND_RUNS_FILE) },
+        clock = clock,
+        uptime = { Duration.ofMillis(SystemClock.elapsedRealtime()) },
+        onError = { Log.w(TAG, "could not note a background round", it) },
     )
 
     val backgroundRound = BackgroundRound(
+        runs = backgroundRuns,
         active = host.active,
         clock = clock,
         coordinator = coordinator,
@@ -242,7 +259,6 @@ class AppGraph(context: Context, modules: List<FeatureModule> = ModuleRegistry.m
         morningBrief = { appSettings.get().morningBrief },
         briefMinute = { appSettings.get().morningBriefMinute },
         briefLastSent = { LocalDateStateCodec.decode(notificationState.read(CoreNotifications.BRIEF_STATE_KEY)) },
-        onBriefError = { Log.w(TAG, "a morning brief line failed", it) },
     )
 
     /** The update check belongs to the app, not to a module, so it is registered here. / 检查更新属于 App 而不是某个模块，所以在这里注册。 */

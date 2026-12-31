@@ -152,7 +152,7 @@ private class WeatherInstance(private val ctx: ModuleContext) : ModuleInstance {
 
     override val notificationRules = listOf(
         WarningRule(
-            enabled = { store.get().notifyWarnings },
+            enabled = store.flow.map { it.notifyWarnings },
             refreshed = { report -> report.succeeded(warnings.id) },
             warnings = { warnings.current()?.value },
             channelId = ctx.channelId(channel.name),

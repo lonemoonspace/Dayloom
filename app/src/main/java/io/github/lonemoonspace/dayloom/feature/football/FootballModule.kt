@@ -211,12 +211,12 @@ private class FootballInstance(private val ctx: ModuleContext) : ModuleInstance 
 
     override val notificationRules = listOf(
         KickoffRule(
-            enabled = { store.get().notifyKickoff },
+            enabled = store.flow.map { it.notifyKickoff },
             matches = { currentTeamMatches() },
             target = target,
         ),
         ResultRule(
-            enabled = { store.get().notifyResult },
+            enabled = store.flow.map { it.notifyResult },
             refreshed = { report -> report.succeeded(matches.id) },
             matches = { currentTeamMatches() },
             teamId = { store.get().team.id },

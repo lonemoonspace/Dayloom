@@ -3,6 +3,7 @@ package io.github.lonemoonspace.dayloom.app
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.app.settings.ModuleStatus
 import io.github.lonemoonspace.dayloom.app.settings.SettingsViewModel
+import io.github.lonemoonspace.dayloom.app.work.BackgroundHealth
 import io.github.lonemoonspace.dayloom.core.i18n.AppLanguage
 import io.github.lonemoonspace.dayloom.core.i18n.LanguageChoice
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
@@ -18,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
@@ -28,6 +30,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -137,6 +140,27 @@ class SettingsViewModelTest {
         assertEquals(listOf(ModuleStatus.Loading, ModuleStatus.Line(null)), vm.state.value.modules.map { it.status })
         vm.setMorningBrief(true)
         assertTrue(vm.state.value.morningBrief)
+    }
+
+    @Test
+    fun `how the background went is shown once known, without holding up the screen`() = runTest {
+        val background = MutableSharedFlow<BackgroundHealth?>()
+        val vm = SettingsViewModel(
+            modules = modules,
+            settings = settings,
+            sectionsOf = { emptyList() },
+            background = background,
+            zone = MutableStateFlow(ZoneId.of("Europe/Oslo")),
+            language = language,
+            saves = Saves(CoroutineScope(Dispatchers.Main)),
+        )
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.state.collect {} }
+        assertEquals(2, vm.state.value.modules.size)
+        assertNull(vm.state.value.background)
+
+        val health = BackgroundHealth(runs = 71, longest = null)
+        background.emit(health)
+        assertEquals(health, vm.state.value.background)
     }
 
     @Test

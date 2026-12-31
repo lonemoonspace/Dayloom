@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   No cloud backup. Device-to-device transfer copies everything except credentials, which are encrypted with this phone's
-  Keystore key and could not be decrypted on the new one, and the copies of unreadable data, which belong to this phone's
-  notices.
-  不做云备份。换机迁移复制除凭据外的全部数据：凭据用本机 Keystore 密钥加密，到新手机上解不开；读不出来的数据的副本也不带走，
-  它们属于这台手机上的提示。
+  Keystore key and could not be decrypted on the new one, and what is about this phone only: the copies of unreadable data,
+  which belong to its notices, and the record of when it let the app run in the background.
+  不做云备份。换机迁移复制全部数据，除了凭据（用本机 Keystore 密钥加密，到新手机上解不开），以及只关于这台手机的内容：读不出来的
+  数据的副本（属于它上面的提示），和它什么时候让 App 在后台运行的记录。
 -->
 <data-extraction-rules>
     <cloud-backup>
@@ -17,5 +17,6 @@
     <device-transfer>
         <exclude domain="file" path="datastore/secrets.preferences_pb" />
         <exclude domain="file" path="unreadable" />
+        <exclude domain="file" path="datastore/background_runs" />
     </device-transfer>
 </data-extraction-rules>

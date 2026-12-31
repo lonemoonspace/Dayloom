@@ -87,14 +87,14 @@ v1.0.0 之前，下列内容都可以自由修改，不需要迁移。从 v1.0.0
 
 - applicationId `io.github.lonemoonspace.dayloom`; FQCNs of `MainActivity` and `DayloomApp`; deep-link scheme `dayloom://`.
 - Module ids, source ids, secret ids, notification channel ids, notification id ranges, notification state keys.
-- Storage file names (`app_settings`, `module_settings`, `shared_data`, `secrets`, `notify_state`, `snapshot_*`) and the JSON format of every `@Serializable` type stored in them (sealed/polymorphic subclasses must have `@SerialName`).
+- Storage file names (`app_settings`, `module_settings`, `shared_data`, `secrets`, `notify_state`, `snapshot_*`, `background_runs`) and the JSON format of every `@Serializable` type stored in them (sealed/polymorphic subclasses must have `@SerialName`).
 - Room database `dayloom.db` and its schema (export to `app/schemas/`, add a `Migration` and a migration test).
 - WorkManager unique work names and Worker FQCNs.
 - `SecretBox` `v1:` ciphertext format and Keystore alias.
 
 - applicationId `io.github.lonemoonspace.dayloom`；`MainActivity` 与 `DayloomApp` 的全限定类名；深链 scheme `dayloom://`。
 - 模块 id、来源 id、凭据 id、通知渠道 id、通知 id 号段、通知状态键。
-- 存储文件名（`app_settings`、`module_settings`、`shared_data`、`secrets`、`notify_state`、`snapshot_*`）及其中每个 `@Serializable` 类型的 JSON 格式（密封/多态子类必须有 `@SerialName`）。
+- 存储文件名（`app_settings`、`module_settings`、`shared_data`、`secrets`、`notify_state`、`snapshot_*`、`background_runs`）及其中每个 `@Serializable` 类型的 JSON 格式（密封/多态子类必须有 `@SerialName`）。
 - Room 数据库 `dayloom.db` 及其 schema（导出到 `app/schemas/`，写 `Migration` 与迁移测试）。
 - WorkManager 唯一任务名与 Worker 全限定类名。
 - `SecretBox` 的 `v1:` 密文格式与 Keystore alias。

@@ -3,6 +3,7 @@ package io.github.lonemoonspace.dayloom.app.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.lonemoonspace.dayloom.app.ModulePolicy
+import io.github.lonemoonspace.dayloom.app.work.BackgroundHealth
 import io.github.lonemoonspace.dayloom.core.i18n.AppLanguage
 import io.github.lonemoonspace.dayloom.core.i18n.LanguageChoice
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
@@ -63,6 +64,8 @@ data class SettingsState(
     val morningBrief: Boolean = false,
     /** Minutes after midnight. / 午夜起的分钟数。 */
     val morningBriefMinute: Int = 7 * 60,
+    /** How the background work went lately; null while that is not known. / 最近后台工作的情况；还不知道时为 null。 */
+    val background: BackgroundHealth? = null,
 )
 
 class SettingsViewModel(
@@ -76,6 +79,8 @@ class SettingsViewModel(
     configOf: (FeatureModule) -> Flow<ConfigState> = { flowOf(ConfigState.Ready) },
     /** Ids of the modules whose saved settings cannot be read. / 保存的设置读不出来的模块 id。 */
     unreadable: Flow<Set<String>> = flowOf(emptySet()),
+    /** How the background work went lately. / 最近后台工作的情况。 */
+    background: Flow<BackgroundHealth?> = flowOf(null),
     zone: StateFlow<ZoneId>,
     private val language: AppLanguage,
     /** Runs the writes outside this screen, so leaving it does not cancel them; a failure says "Not saved". / 写入不随页面结束；失败时显示「没保存成功」。 */
@@ -98,7 +103,10 @@ class SettingsViewModel(
         // Unreadable settings come first: whatever the module says is about its defaults. / 设置读不出来时优先显示：模块此时说的都是默认设置的情况。
         .combine(unreadable.onStart { emit(emptySet()) }) { lines, ids -> lines + ids.associateWith { ModuleStatus.Unreadable } }
 
-    val state: StateFlow<SettingsState> = combine(settings.flow, zone, languageChoice, statuses) { s, z, lang, lines ->
+    /** Keeps the last answer, so that coming back to the app does not blank the card for a moment. / 留着上次的结果，回到 App 时卡片不会先空一下。 */
+    private val health = background.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+    val state: StateFlow<SettingsState> = combine(settings.flow, zone, languageChoice, statuses, health) { s, z, lang, lines, health ->
         val infos = modules.map { ModulePolicy.ModuleInfo(it.id, it.defaultEnabled, it.notificationIds, it.splitFrom) }
         val enabled = ModulePolicy.enabledIds(infos, s.moduleEnabled).toSet()
         SettingsState(
@@ -110,6 +118,7 @@ class SettingsViewModel(
             modules = modules.map { ModuleToggle(it, it.id in enabled, sectionsOf(it), lines[it.id] ?: ModuleStatus.Loading) },
             morningBrief = s.morningBrief,
             morningBriefMinute = s.morningBriefMinute,
+            background = health,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 

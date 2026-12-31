@@ -214,8 +214,8 @@ object AnniversaryPolicy {
 
     /**
      * Entries of [before] that were deleted, given another date, or reminded later or not at all in [after]; their
-     * notifications are withdrawn. A rename keeps the notification, since nothing would send it again.
-     * [before] 里在 [after] 中被删除、改了日期、或改成更晚提醒/不提醒的条目；撤下它们的通知。只改名时保留通知，因为不会有人再发一次。
+     * notifications are withdrawn. A rename keeps the notification, which the next background round rewrites.
+     * [before] 里在 [after] 中被删除、改了日期、或改成更晚提醒/不提醒的条目；撤下它们的通知。只改名时保留通知，下一轮后台会改写它。
      */
     fun outdated(before: List<Anniversary>, after: List<Anniversary>): List<Anniversary> {
         val now = after.associateBy { it.id }
@@ -234,7 +234,12 @@ object AnniversaryPolicy {
 
     data class Reminder(val occurrence: Occurrence, val stage: Stage)
 
-    data class Decision(val reminders: List<Reminder>, val newState: NotifiedState)
+    data class Decision(
+        val reminders: List<Reminder>,
+        val newState: NotifiedState,
+        /** Reminded of before; what their notifications say may have changed since ("in 3 days"). / 之前提醒过的；它们的通知现在说法可能不同了（「还有 3 天」）。 */
+        val updates: List<Occurrence> = emptyList(),
+    )
 
     /**
      * Each occurrence is reminded once ahead (when it enters its reminder days) and once on the day. Keys carry the date,
@@ -245,7 +250,8 @@ object AnniversaryPolicy {
         val occurrences = upcoming(entries, now.toLocalDate(), lunar)
         val liveKeys = occurrences.flatMap { o -> Stage.entries.map { key(o, it) } }.toSet()
         val kept = previous.keys.filterTo(mutableSetOf()) { it in liveKeys }
-        if (now.hour !in NOTIFY_FROM_HOUR until NOTIFY_UNTIL_HOUR) return Decision(emptyList(), NotifiedState(kept))
+        val toldBefore = occurrences.filter { o -> Stage.entries.any { key(o, it) in kept } }
+        if (now.hour !in NOTIFY_FROM_HOUR until NOTIFY_UNTIL_HOUR) return Decision(emptyList(), NotifiedState(kept), toldBefore)
         val reminders = mutableListOf<Reminder>()
         for (o in occurrences) {
             val ahead = o.entry.remindDays
@@ -255,7 +261,7 @@ object AnniversaryPolicy {
             Stage.entries.filter { it.ordinal <= stage.ordinal }.forEach { kept += key(o, it) }
             reminders += Reminder(o, stage)
         }
-        return Decision(reminders, NotifiedState(kept))
+        return Decision(reminders, NotifiedState(kept), toldBefore - reminders.mapTo(mutableSetOf()) { it.occurrence })
     }
 
     private fun key(o: Occurrence, stage: Stage) = "${o.entry.id}:${o.date}:${stage.name}"

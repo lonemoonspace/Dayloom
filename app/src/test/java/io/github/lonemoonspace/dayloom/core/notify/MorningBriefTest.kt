@@ -8,6 +8,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,7 +71,7 @@ class MorningBriefTest {
     private fun input(now: ZonedDateTime) = RuleInput(RefreshReport(emptyMap(), Instant.EPOCH), now)
 
     private fun rule(vararg lines: BriefContributor, errors: MutableList<Exception> = mutableListOf()) = MorningBriefRule(
-        enabled = { true },
+        enabled = flowOf(true),
         briefMinute = { seven },
         contributors = { lines.toList() },
         onError = { errors += it },
@@ -89,6 +90,7 @@ class MorningBriefTest {
         assertEquals(UiText.Lines(listOf(UiText.Raw("weather"), UiText.Raw("transit"))), notification.body)
         assertEquals(CoreNotifications.BRIEF_CHANNEL_ID, notification.channelId)
         assertEquals(CoreNotifications.BRIEF_ID, notification.id)
+        assertEquals("gone at midnight, when its today is over", at(6, 0).toInstant(), notification.until)
         assertEquals(monday, decision.newState)
     }
 

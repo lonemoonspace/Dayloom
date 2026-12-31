@@ -5,6 +5,7 @@ import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import java.time.LocalDate
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
 
 /**
  * Names the shell itself uses for notifications. Module ranges must stay clear of [RESERVED_IDS] (checked with the registry).
@@ -92,7 +93,7 @@ suspend fun briefLines(contributors: List<BriefContributor>, now: ZonedDateTime,
  * 早间简报：每个提供 [BriefContributor] 的已开启模块一行，按模块顺序。没有任何模块有话说时不算发过，稍后的一轮仍可以发。
  */
 class MorningBriefRule(
-    private val enabled: suspend () -> Boolean,
+    override val enabled: Flow<Boolean>,
     private val briefMinute: suspend () -> Int,
     private val contributors: suspend () -> List<BriefContributor>,
     private val onError: (Exception) -> Unit = {},
@@ -101,8 +102,6 @@ class MorningBriefRule(
     override val name = "morning_brief"
 
     override val codec: StateCodec<LocalDate?> = LocalDateStateCodec
-
-    override suspend fun isEnabled(): Boolean = enabled()
 
     override suspend fun evaluate(input: RuleInput, previous: LocalDate?): RuleDecision<LocalDate?> {
         val day = MorningBriefPolicy.dueDay(briefMinute(), input.now, previous) ?: return RuleDecision(previous)
@@ -114,8 +113,8 @@ class MorningBriefRule(
             title = UiText.Res(R.string.brief_title),
             body = UiText.Lines(lines),
             deepLink = CoreNotifications.BRIEF_DEEP_LINK,
-            // Each day's brief is news, even when yesterday's was never dismissed. / 每天的简报都是新消息，即使昨天那条没划掉。
-            alertOnce = false,
+            // It says "today", which is wrong from midnight on. / 它说的是「今天」，过了午夜就不对了。
+            until = day.plusDays(1).atStartOfDay(input.now.zone).toInstant(),
         )
         return RuleDecision(day, listOf(notification))
     }

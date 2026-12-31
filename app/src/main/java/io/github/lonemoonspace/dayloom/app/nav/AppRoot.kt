@@ -76,6 +76,7 @@ import io.github.lonemoonspace.dayloom.core.storage.StoredItem
 import io.github.lonemoonspace.dayloom.core.ui.CompactNavBar
 import io.github.lonemoonspace.dayloom.core.ui.CompactTopBar
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
+import io.github.lonemoonspace.dayloom.core.ui.LocalBackgroundStop
 import io.github.lonemoonspace.dayloom.core.ui.LocalBarInsets
 import io.github.lonemoonspace.dayloom.core.ui.LocalHazeState
 import io.github.lonemoonspace.dayloom.core.ui.LocalSetupLinks
@@ -202,6 +203,7 @@ private fun settingsViewModel(graph: AppGraph): SettingsViewModel = viewModel(
                 unreadable = graph.storage.current.map { problems ->
                     problems.filterIsInstance<StorageProblem.Unreadable>().mapNotNullTo(mutableSetOf()) { (it.item as? StoredItem.Module)?.id }
                 },
+                background = graph.backgroundRuns.health,
                 zone = graph.zone,
                 language = graph.language,
                 saves = graph.saves,
@@ -473,8 +475,11 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
                                 // Before the first read the list is empty; the page fills in a moment later. / 第一次读到之前列表为空，稍后页面就会填上。
                                 val toggle = state.modules.firstOrNull { it.module.id == id } ?: return@composable
                                 val problem = problems.firstOrNull { it.item == StoredItem.Module(id) }
-                                // This already is the module's own page; only the places are elsewhere. / 这里已经是模块自己的设置页，只有「地点」在别处。
-                                CompositionLocalProvider(LocalSetupLinks provides navController.setupLinks(id, listOf(SetupPage.PLACES))) {
+                                CompositionLocalProvider(
+                                    // This already is the module's own page; only the places are elsewhere. / 这里已经是模块自己的设置页，只有「地点」在别处。
+                                    LocalSetupLinks provides navController.setupLinks(id, listOf(SetupPage.PLACES)),
+                                    LocalBackgroundStop provides state.background?.stopped?.length,
+                                ) {
                                     ModuleSettingsScreen(toggle, settingsVm::setModuleEnabled, notice = problem?.let { { storageNotice(it) } })
                                 }
                             }

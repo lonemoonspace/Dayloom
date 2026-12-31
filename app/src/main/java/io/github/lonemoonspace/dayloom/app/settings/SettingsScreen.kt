@@ -195,8 +195,11 @@ fun SettingsPageScreen(
                 item(key = "timezone") { TimeZoneCard(state.timeZoneOverride, state.effectiveZone, onTimeZone) }
             }
             SettingsPage.PLACES -> item(key = "places") { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { sharedData() } }
-            SettingsPage.NOTIFICATIONS -> item(key = "notifications") {
-                NotificationsCard(state.morningBrief, state.morningBriefMinute, onMorningBrief, onMorningBriefTime)
+            SettingsPage.NOTIFICATIONS -> {
+                item(key = "notifications") {
+                    NotificationsCard(state.morningBrief, state.morningBriefMinute, onMorningBrief, onMorningBriefTime)
+                }
+                state.background?.let { item(key = "background") { BackgroundCard(it) } }
             }
             SettingsPage.ABOUT -> item(key = "about") { AboutCard(aboutUpdate) }
         }

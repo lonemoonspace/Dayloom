@@ -2,6 +2,7 @@ package io.github.lonemoonspace.dayloom.feature.football
 
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
+import io.github.lonemoonspace.dayloom.core.notify.Delivery
 import io.github.lonemoonspace.dayloom.core.notify.RuleInput
 import io.github.lonemoonspace.dayloom.core.refresh.RefreshReport
 import io.github.lonemoonspace.dayloom.core.refresh.SourceId
@@ -24,6 +25,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.LocalTime
 import java.time.ZonedDateTime
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -178,7 +180,7 @@ class FootballPolicyTest {
         val id = SourceId("football.matches")
         val fresh = RefreshReport(mapOf(id to SourceResult.Success(Instant.EPOCH)), Instant.EPOCH)
         val ended = match(3, now.minusHours(2), MatchStatus.FINISHED, home = them, away = us, goals = 1 to 1, pens = 3 to 5)
-        val rule = ResultRule({ true }, { it.succeeded(id) }, { listOf(ended) }, { us.id }, target)
+        val rule = ResultRule(flowOf(true), { it.succeeded(id) }, { listOf(ended) }, { us.id }, target)
 
         val decision = rule.evaluate(RuleInput(fresh, now), AnnouncedMatches())
         val note = decision.notifications.single()
@@ -187,6 +189,7 @@ class FootballPolicyTest {
         assertEquals(UiText.Res(R.string.football_with_penalties, listOf(score, 3, 5)), note.body)
         assertTrue(rule.evaluate(RuleInput(fresh, now), decision.newState).notifications.isEmpty())
         assertEquals("a match's result replaces its own kick-off reminder", 3_003, note.id)
+        assertEquals("and rings all the same", Delivery.RING, note.delivery)
         val kickoffs = mapOf(9L to 1L)
         assertEquals("kick-offs survive", kickoffs, rule.evaluate(RuleInput(fresh, now), AnnouncedMatches(kickoffs = kickoffs)).newState.kickoffs)
 
@@ -197,7 +200,7 @@ class FootballPolicyTest {
     @Test
     fun `the kick-off rule sends once per match`() = runTest {
         val soon = match(1, now.plusMinutes(30), MatchStatus.TIMED)
-        val rule = KickoffRule({ true }, { listOf(soon) }, target)
+        val rule = KickoffRule(flowOf(true), { listOf(soon) }, target)
         val first = rule.evaluate(RuleInput(RefreshReport(emptyMap(), Instant.EPOCH), now), AnnouncedMatches())
         val fixture = UiText.Res(R.string.football_fixture, listOf("Team A", "Team B"))
         assertEquals(UiText.Res(R.string.football_notify_kickoff_body, listOf(fixture, UiText.Time(LocalTime.of(18, 30)), "League")), first.notifications.single().body)

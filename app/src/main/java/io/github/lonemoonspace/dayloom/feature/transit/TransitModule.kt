@@ -195,7 +195,7 @@ private class CommuteInstance(private val ctx: ModuleContext, private val kind: 
     override val notificationRules = listOf(
         DisruptionRule(
             name = "disruption",
-            route = { store.get().route },
+            route = route,
             refreshed = { report -> report.succeeded(source.id) },
             trips = { source.current()?.value },
             channelId = ctx.channelId(channel.name),

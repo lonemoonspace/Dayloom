@@ -47,6 +47,8 @@ import io.github.lonemoonspace.dayloom.app.settings.StorageTexts
 import io.github.lonemoonspace.dayloom.app.update.UpdateCard
 import io.github.lonemoonspace.dayloom.app.update.UpdateDetails
 import io.github.lonemoonspace.dayloom.app.update.UpdateSection
+import io.github.lonemoonspace.dayloom.app.work.BackgroundGap
+import io.github.lonemoonspace.dayloom.app.work.BackgroundHealth
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.UiText
 import io.github.lonemoonspace.dayloom.core.i18n.uiText
@@ -57,6 +59,7 @@ import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
 import io.github.lonemoonspace.dayloom.core.storage.StoredItem
 import io.github.lonemoonspace.dayloom.core.time.FixedClock
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
+import io.github.lonemoonspace.dayloom.core.ui.LocalBackgroundStop
 import io.github.lonemoonspace.dayloom.core.ui.theme.DayloomTheme
 import io.github.lonemoonspace.dayloom.core.ui.theme.ThemePreset
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
@@ -740,6 +743,29 @@ class CardScreenshotTest {
         shots("settings-train-one-way", variants = listOf("zh"), margin = false) {
             ModuleSettingsScreen(page(alerting.copy(notifyBackHome = DayWindow(from = 15 * 60, until = 15 * 60))), onToggle = { _, _ -> })
         }
+        // The system kept the app from running in the background. / 系统没让 App 在后台运行。
+        shots("settings-train-stopped", variants = listOf("en", "zh"), margin = false) {
+            CompositionLocalProvider(LocalBackgroundStop provides Duration.ofMinutes(625)) { ModuleSettingsScreen(page(alerting), onToggle = { _, _ -> }) }
+        }
+    }
+
+    /**
+     * The notifications page: the morning brief, and how the background work went, once as usual and once after a night in
+     * which the system stopped it.
+     * 通知页：早间简报，以及后台运行得怎么样——一次是平常的样子，一次是夜里被系统停掉之后。
+     */
+    @Test
+    @Config(qualifiers = "w384dp-h460dp-xhdpi")
+    fun `settings notifications page`() {
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        fun gap(from: ZonedDateTime, to: ZonedDateTime) = BackgroundGap(from.toInstant(), to.toInstant(), Duration.between(from, to))
+        val usual = BackgroundHealth(runs = 71, longest = gap(now.withHour(3).withMinute(10), now.withHour(4).withMinute(15)))
+        val stopped = BackgroundHealth(runs = 9, longest = gap(now.minusDays(1).withHour(20).withMinute(40), now.withHour(7).withMinute(5)))
+        for ((name, health) in listOf("settings-notifications" to usual, "settings-notifications-stopped" to stopped)) {
+            shots(name, variants = listOf("en", "zh"), margin = false) {
+                SettingsPage(SettingsPage.NOTIFICATIONS, SettingsState(morningBrief = true, background = health))
+            }
+        }
     }
 
     /**
@@ -749,20 +775,22 @@ class CardScreenshotTest {
     @Test
     @Config(qualifiers = "w384dp-h560dp-xhdpi")
     fun `settings appearance page`() {
-        val state = SettingsState(themePreset = ThemePreset.NORDIC_DAWN.id)
         shots("settings-appearance", variants = listOf("zh"), margin = false) {
-            SettingsPageScreen(
-                page = SettingsPage.APPEARANCE,
-                state = state,
-                onLanguage = {},
-                onTimeZone = { true },
-                onMorningBrief = {},
-                onMorningBriefTime = {},
-                onThemePreset = {},
-                onWeaveBackground = {},
-            )
+            SettingsPage(SettingsPage.APPEARANCE, SettingsState(themePreset = ThemePreset.NORDIC_DAWN.id))
         }
     }
+
+    @Composable
+    private fun SettingsPage(page: SettingsPage, state: SettingsState) = SettingsPageScreen(
+        page = page,
+        state = state,
+        onLanguage = {},
+        onTimeZone = { true },
+        onMorningBrief = {},
+        onMorningBriefTime = {},
+        onThemePreset = {},
+        onWeaveBackground = {},
+    )
 
     private fun shots(
         name: String,

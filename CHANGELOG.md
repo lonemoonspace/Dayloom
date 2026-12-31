@@ -4,7 +4,7 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
-## Unreleased
+## 0.3.8
 
 - Train and bus: one delay no longer rings again and again. The phone rings when a train is cancelled or first at least 5
   minutes late, when it gets at least 10 minutes later than the last alert said, and when it leaves at least 5 minutes
@@ -24,6 +24,7 @@ looks it up literally.
   modules' alert switches that are on say so too. Gaps of up to 6 hours are normal while the phone lies unused.
 - Home: when something failed to load in the background just before you open the app, it is loaded again at once. Before,
   the next try could be half an hour away or more.
+- Build: Roborazzi 1.84.0.
 
 - 火车和公交：一次晚点不再反复响铃。被取消，或第一次晚点 5 分钟以上时响；比上次提醒说的又多晚 10 分钟以上时响；比说过的早开
   5 分钟以上时也响，因为你可能正按晚点的时间慢慢走。更小的变化只把文字改对，文字里现在也写着预计几点开。后面的车也晚点时，一小时
@@ -37,6 +38,7 @@ looks it up literally.
   提醒就会迟到或漏掉。超过 6 个半小时没有运行时，卡片写明是哪段时间，并能打开手机里这个 App 的设置；各模块里打开着的提醒开关
   下面也会提示。手机放着不动时，隔到 6 小时左右是正常的。
 - 首页：打开 App 前，后台刚好有数据没取到时，会马上再取一次；以前可能要等半小时或更久才再试。
+- 构建：Roborazzi 1.84.0。
 
 ## 0.3.7
 

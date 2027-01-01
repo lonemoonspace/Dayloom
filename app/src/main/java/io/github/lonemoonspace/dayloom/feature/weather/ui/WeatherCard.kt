@@ -656,14 +656,23 @@ private fun DayCell(day: DailyForecast, withChance: Boolean, modifier: Modifier)
     // Weekday names only: "Tomorrow" is too wide for a quarter of the row in English. / 只用星期：英文的「Tomorrow」在四分之一行里放不下。
     val label = day.date.format(rememberPatternFormatter("EEE"))
     val content = LocalContentColor.current
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    val range = stringResource(R.string.weather_range, day.minTemp.roundToInt(), day.maxTemp.roundToInt())
+    // One focus stop per day; nothing but the icon says what the weather will be, so here it is read out.
+    // 每天一个读屏焦点；天气状况只有图标写着，所以这里的图标要朗读。
+    Column(modifier = modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = content.copy(alpha = QUIET_ALPHA), maxLines = 1)
-        WeatherIconImage(day.symbolCode, size = 22.dp, modifier = Modifier.padding(vertical = 1.dp))
+        WeatherIconImage(
+            day.symbolCode,
+            size = 22.dp,
+            modifier = Modifier.padding(vertical = 1.dp),
+            description = stringResource(conditionText(WeatherSymbolPolicy.condition(day.symbolCode))),
+        )
         Text(
             "${day.maxTemp.roundToInt()}°/${day.minTemp.roundToInt()}°",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (day.precipMm >= HEAVY_PRECIP_MM) FontWeight.Bold else null,
             maxLines = 1,
+            modifier = Modifier.semantics { contentDescription = range },
         )
         if (withChance) {
             val chance = day.precipChance
@@ -684,14 +693,15 @@ private fun DayCell(day: DailyForecast, withChance: Boolean, modifier: Modifier)
 private const val LIKELY_RAIN_PERCENT = 30
 
 /**
- * Weather icon in full colour (not tinted). The text next to it always says the same, so the icon is not read out.
- * 彩色天气图标（不着色）。旁边总有文字描述，所以图标本身不朗读。
+ * Weather icon in full colour (not tinted). Only read out when there is a [description]: where a text next to it says the
+ * same, there is none.
+ * 彩色天气图标（不着色）。有 [description] 时才朗读；旁边已有文字说了同样的内容时不传。
  */
 @Composable
-internal fun WeatherIconImage(symbolCode: String, size: Dp, modifier: Modifier = Modifier) {
+private fun WeatherIconImage(symbolCode: String, size: Dp, modifier: Modifier = Modifier, description: String? = null) {
     Image(
         painter = painterResource(WeatherSymbolPolicy.icon(symbolCode).drawable()),
-        contentDescription = null,
+        contentDescription = description,
         modifier = modifier.size(size),
     )
 }

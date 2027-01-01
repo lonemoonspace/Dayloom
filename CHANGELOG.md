@@ -8,8 +8,13 @@ looks it up literally.
 
 - The quietest small texts (sources, "2 min ago", struck-out times) are now easy to read in every theme: darker in the light
   themes, brighter in the dark ones.
+- Train, bus and traffic: the button that turns the direction round is easier to hit. It looks the same, but a tap right next
+  to it counts too. A screen reader now says which direction is shown, and also what the weather will be on each of the next
+  four days.
 
 - 最淡的小字（来源、「2 分钟前」、划掉的时刻）在每个主题里都看得清了：浅色主题里加深，深色主题里调亮。
+- 火车、公交、路况：掉头按钮更好点了。样子没变，但点在它旁边一点也算。读屏会念出现在显示的是哪个方向，也会念出后四天每天是什么
+  天气。
 
 ## 0.3.8
 

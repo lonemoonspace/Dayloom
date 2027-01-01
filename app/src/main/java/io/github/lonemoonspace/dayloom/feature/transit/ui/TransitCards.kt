@@ -121,7 +121,7 @@ internal fun CommuteCard(
         meta = if (route.isSet) snapshot?.let { updatedAgo(it.fetchedAt, now) } else null,
         stale = route.isSet && snapshot?.let { isStale(it, now.toInstant()) } == true,
         titleAction = if (route.isSet && onFlip != null) {
-            { FlipButton(RoutinePolicy.isFlipped(now, flippedAtMillis), onFlip) }
+            { FlipButton(RoutinePolicy.isFlipped(now, flippedAtMillis), subtitle, onFlip) }
         } else {
             null
         },

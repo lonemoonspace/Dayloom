@@ -78,7 +78,7 @@ internal fun TrafficCard(
         stale = snapshot?.let { isStale(it, now.toInstant()) } == true,
         meta = snapshot?.let { updatedAgo(it.fetchedAt, now) },
         titleAction = if (origin != null && destination != null && onFlip != null) {
-            { FlipButton(RoutinePolicy.isFlipped(now, flippedAtMillis), onFlip) }
+            { FlipButton(RoutinePolicy.isFlipped(now, flippedAtMillis), route, onFlip) }
         } else {
             null
         },

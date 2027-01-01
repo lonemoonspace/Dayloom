@@ -1,20 +1,17 @@
 package io.github.lonemoonspace.dayloom.feature.transit.ui
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,18 +26,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.error.toAppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.DialogColumn
+import io.github.lonemoonspace.dayloom.core.ui.EndRow
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.SwitchRow
 import io.github.lonemoonspace.dayloom.core.ui.TimeButton
 import io.github.lonemoonspace.dayloom.core.ui.TimeDialog
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
+import io.github.lonemoonspace.dayloom.core.ui.widest
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteKind
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteRoute
 import io.github.lonemoonspace.dayloom.feature.transit.domain.DayWindow
@@ -72,18 +74,22 @@ internal fun RouteSettingsSection(
     Hint(stringResource(if (kind == CommuteKind.TRAIN) R.string.transit_train_note else R.string.transit_bus_note))
     StopRow(stringResource(R.string.transit_from), route.origin) { picking = ORIGIN }
     StopRow(stringResource(R.string.transit_to), route.destination) { picking = DESTINATION }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.transit_options), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        FlushTextButton(
-            onClick = { updateRoute { it.copy(options = (it.options - 1).coerceIn(TransitPolicy.OPTIONS_RANGE)) } },
-            enabled = route.options > TransitPolicy.OPTIONS_RANGE.first,
-        ) { Text("−") }
-        Text(route.options.toString(), style = MaterialTheme.typography.bodyLarge)
-        FlushTextButton(
-            onClick = { updateRoute { it.copy(options = (it.options + 1).coerceIn(TransitPolicy.OPTIONS_RANGE)) } },
-            enabled = route.options < TransitPolicy.OPTIONS_RANGE.last,
-            atEnd = true,
-        ) { Text("+") }
+    EndRow(
+        gap = 0.dp,
+        end = {
+            FlushTextButton(
+                onClick = { updateRoute { it.copy(options = (it.options - 1).coerceIn(TransitPolicy.OPTIONS_RANGE)) } },
+                enabled = route.options > TransitPolicy.OPTIONS_RANGE.first,
+            ) { Text("−") }
+            Text(route.options.toString(), style = MaterialTheme.typography.bodyLarge)
+            FlushTextButton(
+                onClick = { updateRoute { it.copy(options = (it.options + 1).coerceIn(TransitPolicy.OPTIONS_RANGE)) } },
+                enabled = route.options < TransitPolicy.OPTIONS_RANGE.last,
+                atEnd = true,
+            ) { Text("+") }
+        },
+    ) {
+        Text(stringResource(R.string.transit_options), style = MaterialTheme.typography.bodyLarge)
     }
     NotifySwitch(
         label = stringResource(R.string.transit_notify_switch),
@@ -98,10 +104,14 @@ internal fun RouteSettingsSection(
             onCheckedChange = { on -> updateRoute { it.copy(notifyWeekdaysOnly = on) } },
             summary = stringResource(R.string.transit_notify_weekdays_switch_summary),
         )
-        WindowRow(stringResource(R.string.transit_notify_window_to_work), route.notifyToWork) { change ->
+        val toWork = stringResource(R.string.transit_notify_window_to_work)
+        val backHome = stringResource(R.string.transit_notify_window_back_home)
+        // With the same room for the label, either both rows have their buttons beside it or both have them below. / 标签占的宽度相同，两行的按钮要么都在旁边，要么都在下面。
+        val labelWidth = MaterialTheme.typography.bodyLarge.widest(listOf(toWork, backHome))
+        WindowRow(toWork, labelWidth, route.notifyToWork) { change ->
             updateRoute { it.copy(notifyToWork = change(it.notifyToWork)) }
         }
-        WindowRow(stringResource(R.string.transit_notify_window_back_home), route.notifyBackHome) { change ->
+        WindowRow(backHome, labelWidth, route.notifyBackHome) { change ->
             updateRoute { it.copy(notifyBackHome = change(it.notifyBackHome)) }
         }
     }
@@ -134,13 +144,18 @@ internal fun RouteSettingsSection(
  * 某一程的提醒时段。结束不晚于开始时这一程不提醒，并写明：先改开始时间、把时段往后挪时，中间就会经过这个状态。
  */
 @Composable
-private fun WindowRow(label: String, window: DayWindow, onChange: ((DayWindow) -> DayWindow) -> Unit) {
+private fun WindowRow(label: String, labelWidth: Dp, window: DayWindow, onChange: ((DayWindow) -> DayWindow) -> Unit) {
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
-    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        TimeButton(window.from, description = { stringResource(R.string.transit_notify_window_from, label, it) }) { picking = FROM }
-        Text("–", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 6.dp))
-        TimeButton(window.until, description = { stringResource(R.string.transit_notify_window_until, label, it) }) { picking = UNTIL }
+    EndRow(
+        Modifier.padding(vertical = 2.dp),
+        gap = 4.dp,
+        end = {
+            TimeButton(window.from, description = { stringResource(R.string.transit_notify_window_from, label, it) }) { picking = FROM }
+            Text("–", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 6.dp))
+            TimeButton(window.until, description = { stringResource(R.string.transit_notify_window_until, label, it) }) { picking = UNTIL }
+        },
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.widthIn(min = labelWidth))
     }
     if (window.isEmpty) Hint(stringResource(R.string.transit_notify_window_empty))
     picking?.let { end ->
@@ -249,23 +264,11 @@ private fun BoardDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) R.string.transit_add_board else R.string.transit_edit_board)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DialogColumn {
                 StopRow(stringResource(R.string.transit_stop), stop) { searching = true }
-                OutlinedTextField(
-                    value = lines,
-                    onValueChange = { lines = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.transit_lines_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = destinations,
-                    onValueChange = { destinations = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.transit_destinations_hint)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Hint(stringResource(R.string.transit_filter_help), maxLines = 3)
+                LabeledField(value = lines, onValueChange = { lines = it }, label = stringResource(R.string.transit_lines_hint))
+                LabeledField(value = destinations, onValueChange = { destinations = it }, label = stringResource(R.string.transit_destinations_hint))
+                Hint(stringResource(R.string.transit_filter_help))
             }
         },
         confirmButton = {
@@ -321,15 +324,13 @@ private fun StopSearchDialog(provider: TransitProvider, onDismiss: () -> Unit, o
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.transit_search_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+            DialogColumn {
+                LabeledField(
                     value = query,
                     onValueChange = { query = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.transit_search_hint)) },
+                    label = stringResource(R.string.transit_search_hint),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { search() }),
-                    modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FlushTextButton(onClick = ::search, enabled = query.trim().length >= 2) { Text(stringResource(R.string.transit_search)) }
@@ -356,8 +357,8 @@ private fun StopSearchDialog(provider: TransitProvider, onDismiss: () -> Unit, o
 }
 
 @Composable
-private fun Hint(text: String, maxLines: Int = 2, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(text, style = MaterialTheme.typography.bodySmall, color = color, maxLines = maxLines)
+private fun Hint(text: String, color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color)
 }
 
 private const val ORIGIN = "origin"

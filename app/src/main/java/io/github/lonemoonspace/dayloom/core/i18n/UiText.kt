@@ -15,6 +15,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.util.Locale
 
 /**
  * User-facing text that is resolved in the current language only when it is shown.
@@ -83,10 +84,16 @@ fun UiText.resolve(resources: Resources, clock24: Boolean = true): String = when
     is UiText.Lines -> lines.joinToString("\n") { it.resolve(resources, clock24) }
 }
 
-private fun formatter(resources: Resources, skeleton: String): DateTimeFormatter {
-    val locale = resources.textLocale()
-    return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
-}
+private fun formatter(resources: Resources, skeleton: String): DateTimeFormatter = localizedFormatter(resources.textLocale(), skeleton)
+
+/**
+ * A localized pattern from a CLDR skeleton, e.g. "MMMEd". A time keeps its "PM" on the same line (no-break space): a "7:00"
+ * left alone at the end of one reads as the morning.
+ * 由 CLDR skeleton（如「MMMEd」）生成的本地化格式。时间和它的「PM」之间用不换行空格，始终在同一行：行尾单独剩一个「7:00」，看起来就
+ * 像早上。
+ */
+fun localizedFormatter(locale: Locale, skeleton: String): DateTimeFormatter =
+    DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton).replace(" a", "\u00A0a"), locale)
 
 private fun resolveArgs(args: List<Any>, resources: Resources, clock24: Boolean): Array<Any> =
     args.map { if (it is UiText) it.resolve(resources, clock24) else it }.toTypedArray()

@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.lonemoonspace.dayloom.core.i18n.localizedFormatter
 import io.github.lonemoonspace.dayloom.core.i18n.textLocale
 import io.github.lonemoonspace.dayloom.core.time.minuteTicks
 import java.time.Duration
@@ -71,13 +72,11 @@ fun rememberHourFormatter(): DateTimeFormatter = rememberPatternFormatter(if (is
 @Composable
 private fun is24Hour(): Boolean = DateFormat.is24HourFormat(LocalContext.current)
 
-/** A localized pattern from a CLDR skeleton, e.g. "MMMEd". / 由 CLDR skeleton（如「MMMEd」）生成的本地化格式。 */
+/** See [localizedFormatter]. / 见 [localizedFormatter]。 */
 @Composable
 fun rememberPatternFormatter(skeleton: String): DateTimeFormatter {
     val locale = currentLocale()
-    return remember(locale, skeleton) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
-    }
+    return remember(locale, skeleton) { localizedFormatter(locale, skeleton) }
 }
 
 /** Month and day; the year only when it is not this year's. / 月和日；不是今年时才加年份。 */

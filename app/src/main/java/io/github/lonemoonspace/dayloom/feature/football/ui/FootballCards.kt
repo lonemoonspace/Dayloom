@@ -2,9 +2,7 @@ package io.github.lonemoonspace.dayloom.feature.football.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
@@ -14,20 +12,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
+import io.github.lonemoonspace.dayloom.core.ui.wholeWords
 import io.github.lonemoonspace.dayloom.feature.football.domain.FootballPolicy
 import io.github.lonemoonspace.dayloom.feature.football.domain.Match
 import io.github.lonemoonspace.dayloom.feature.football.domain.MatchStatus
 import io.github.lonemoonspace.dayloom.feature.football.domain.Outcome
-import io.github.lonemoonspace.dayloom.feature.football.domain.TeamRef
 import java.time.Instant
 import java.time.ZonedDateTime
 
@@ -38,8 +36,25 @@ import java.time.ZonedDateTime
  */
 @Composable
 internal fun Scoreboard(match: Match, now: ZonedDateTime, crests: CrestLoader) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        TeamSide(match.home, crests, Modifier.weight(1f), alignEnd = false)
+    FacingTeams(
+        match = match,
+        crests = crests,
+        crestSize = 36.dp,
+        nameGap = 2.dp,
+        fromTop = false,
+        home = Alignment.Start,
+        name = { team, align ->
+            Text(
+                team.label.wholeWords(),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = linesOrAll(2),
+                overflow = TextOverflow.Ellipsis,
+                textAlign = align,
+            )
+        },
+        modifier = Modifier.padding(vertical = 4.dp),
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.widthIn(min = 92.dp)) {
             val started = match.status.isLive || match.status.isFinished
             if (started && match.homeGoals != null && match.awayGoals != null) {
@@ -58,23 +73,6 @@ internal fun Scoreboard(match: Match, now: ZonedDateTime, crests: CrestLoader) {
             Spacer(Modifier.padding(top = 2.dp))
             MatchStatusChip(match, now)
         }
-        TeamSide(match.away, crests, Modifier.weight(1f), alignEnd = true)
-    }
-}
-
-@Composable
-private fun TeamSide(team: TeamRef, crests: CrestLoader, modifier: Modifier, alignEnd: Boolean) {
-    Column(modifier = modifier, horizontalAlignment = if (alignEnd) Alignment.End else Alignment.Start) {
-        Crest(team, crests, size = 36.dp)
-        Text(
-            team.label,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
-            modifier = Modifier.padding(top = 2.dp),
-        )
     }
 }
 

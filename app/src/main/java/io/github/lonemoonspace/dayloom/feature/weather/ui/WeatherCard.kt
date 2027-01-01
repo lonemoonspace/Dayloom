@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +60,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,9 +71,15 @@ import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
 import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
+import io.github.lonemoonspace.dayloom.core.ui.FittingRow
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SetupPage
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
+import io.github.lonemoonspace.dayloom.core.ui.keepUnits
+import io.github.lonemoonspace.dayloom.core.ui.largeText
+import io.github.lonemoonspace.dayloom.core.ui.line
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
+import io.github.lonemoonspace.dayloom.core.ui.pillShape
 import io.github.lonemoonspace.dayloom.core.ui.rememberHourFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
@@ -78,6 +87,7 @@ import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.CARD_BORDER_WIDTH
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
+import io.github.lonemoonspace.dayloom.core.ui.withText
 import io.github.lonemoonspace.dayloom.feature.weather.data.WeatherParams
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DailyForecast
 import io.github.lonemoonspace.dayloom.feature.weather.domain.DailyForecastBuilder
@@ -192,10 +202,7 @@ internal fun WeatherCard(
                 // The chance line is there for every day or none; a day MET gave no chance for leaves it blank, so the cells keep
                 // one height. A real 0 % is shown: it is an answer, not missing data.
                 // 降水概率这一行要么每天都有、要么都没有；MET 没给概率的那天留空，格子高度一致。真实的 0% 照样显示：那是答案，不是缺数据。
-                val withChance = strip.any { it.precipChance != null }
-                Row {
-                    strip.forEach { DayCell(it, withChance, Modifier.weight(1f)) }
-                }
+                DayStrip(strip, withChance = strip.any { it.precipChance != null })
                 Spacer(Modifier.height(2.dp))
             }
             Text(
@@ -224,57 +231,72 @@ internal fun skyTint(sky: SkyTone, dark: Boolean): Color = when (sky) {
 @Composable
 private fun NowRow(current: ForecastPoint, outlook: DayOutlook?, stale: Boolean, placeLabel: String?) {
     val content = LocalContentColor.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        WeatherIconImage(current.symbol, size = 40.dp)
-        Spacer(Modifier.width(8.dp))
-        current.temperature?.let { Text("${it.roundToInt()}°", fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.SemiBold) }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val condition = stringResource(conditionText(WeatherSymbolPolicy.condition(current.symbol)))
-                Text(
-                    text = if (placeLabel == null) condition else "$placeLabel · $condition",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (stale) {
-                    Spacer(Modifier.width(6.dp))
-                    HeroPill(stringResource(R.string.common_cached))
+    val conditionStyle = MaterialTheme.typography.titleSmall
+    val detailStyle = MaterialTheme.typography.bodySmall
+    // A condition and two lines of details, and not yet another line; Chinese lines are a little taller than these.
+    // 天气状况一行加两行细节，还不到再多一行；中文的行比这里算的稍高一点。
+    val usualHeight = with(LocalDensity.current) { (conditionStyle.line() + detailStyle.line() * 2.5f).roundToPx() }
+    FittingRow(
+        gap = 6.dp,
+        start = {
+            WeatherIconImage(current.symbol, size = 40.dp)
+            Spacer(Modifier.width(8.dp))
+            current.temperature?.let { Text("${it.roundToInt()}°", fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.SemiBold) }
+            Spacer(Modifier.width(4.dp))
+        },
+        middle = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val condition = stringResource(conditionText(WeatherSymbolPolicy.condition(current.symbol)))
+                    Text(
+                        text = if (placeLabel == null) condition else "$placeLabel · $condition",
+                        style = conditionStyle,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = linesOrAll(),
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (stale) {
+                        Spacer(Modifier.width(6.dp))
+                        HeroPill(stringResource(R.string.common_cached))
+                    }
                 }
-            }
-            val feels = current.apparentTemperature ?: current.temperature
-            val wind = (current.windSpeed ?: 0.0).roundToInt()
-            val gust = current.windGust?.roundToInt()
-            Text(
-                text = listOfNotNull(
+                val feels = current.apparentTemperature ?: current.temperature
+                val wind = (current.windSpeed ?: 0.0).roundToInt()
+                val gust = current.windGust?.roundToInt()
+                val details = listOfNotNull(
                     feels?.let { stringResource(R.string.weather_feels_like, it.roundToInt()) },
                     if (gust != null && gust > wind) stringResource(R.string.weather_wind_gusts, wind, gust) else stringResource(R.string.weather_wind_speed, wind),
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = content.copy(alpha = 0.85f),
-                maxLines = 2,
-            )
-        }
-        outlook?.let {
-            Spacer(Modifier.width(6.dp))
-            Column(horizontalAlignment = Alignment.End) {
+                ).joinToString(" · ")
                 Text(
-                    stringResource(R.string.weather_range, it.minTemp.roundToInt(), it.maxTemp.roundToInt()),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-                Text(
-                    stringResource(if (it.day == OutlookDay.TODAY) R.string.common_today else R.string.common_tomorrow),
-                    style = MaterialTheme.typography.bodySmall,
+                    text = details.keepUnits(),
+                    style = detailStyle,
                     color = content.copy(alpha = 0.85f),
+                    maxLines = linesOrAll(2),
+                    modifier = Modifier.semantics { contentDescription = details },
                 )
             }
-        }
-    }
+        },
+        end = {
+            outlook?.let {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        stringResource(R.string.weather_range, it.minTemp.roundToInt(), it.maxTemp.roundToInt()),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+                    Text(
+                        stringResource(if (it.day == OutlookDay.TODAY) R.string.common_today else R.string.common_tomorrow),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = content.copy(alpha = 0.85f),
+                    )
+                }
+            }
+        },
+        // Beside the temperature as long as it takes no more lines than at the usual text size. / 行数不比平时多就留在温度旁边。
+        fits = { text, room -> text.minIntrinsicWidth(Constraints.Infinity) <= room && text.minIntrinsicHeight(room) <= usualHeight },
+    )
 }
 
 /**
@@ -318,17 +340,18 @@ private fun AdvicePills(outlook: DayOutlook, amountsInChart: Boolean) {
 @Composable
 private fun HeroPill(text: String, @DrawableRes icon: Int? = null, strong: Boolean = false) {
     val content = LocalContentColor.current
+    val style = MaterialTheme.typography.labelMedium
     Row(
         modifier = Modifier
-            .background(content.copy(alpha = if (strong) 0.26f else 0.16f), CircleShape)
+            .background(content.copy(alpha = if (strong) 0.26f else 0.16f), pillShape(style, 3.dp))
             .padding(horizontal = 9.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(12.dp))
+            Icon(painterResource(icon), contentDescription = null, tint = content, modifier = Modifier.size(12.dp.withText()))
             Spacer(Modifier.width(4.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelMedium, fontWeight = if (strong) FontWeight.SemiBold else null)
+        Text(text.keepUnits(), style = style, fontWeight = if (strong) FontWeight.SemiBold else null)
     }
 }
 
@@ -394,8 +417,8 @@ private fun WarningBar(warning: WeatherWarning, now: ZonedDateTime) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(span, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(span, style = MaterialTheme.typography.labelLarge)
                 }
                 if (details.isNotEmpty()) Chevron(open)
             }
@@ -466,13 +489,22 @@ private fun DaylightRow(daylight: Daylight) {
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SunIcon(Modifier.size(width = 16.dp, height = 10.dp))
+            SunIcon(Modifier.size(width = 16.dp.withText(), height = 10.dp.withText()))
             Spacer(Modifier.width(6.dp))
-            Text(left, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            // Sunrise and sunset each stay whole when the two need a line each. / 日出和日落一行放不下时各占一行，不从中间断开。
+            FlowRow(Modifier.semantics(mergeDescendants = true) {}) {
+                val parts = left.split(SEPARATOR)
+                parts.forEachIndexed { i, part ->
+                    Text(if (i < parts.lastIndex) part + SEPARATOR else part, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
-        right?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.85f), maxLines = 1) }
+        right?.let { Text(it.keepUnits(), style = MaterialTheme.typography.labelMedium, color = content.copy(alpha = 0.85f)) }
     }
 }
+
+/** Between two facts on one line, in every language. / 一行里两项内容之间的分隔，各种语言都一样。 */
+private const val SEPARATOR = " · "
 
 /** A half sun on the horizon, in the card's text colour with a warm tint. / 地平线上的半个太阳，卡片文字色偏暖。 */
 @Composable
@@ -542,14 +574,16 @@ private fun DayChart(outlook: DayOutlook) {
         listOf(stringResource(R.string.weather_range, outlook.minTemp.roundToInt(), outlook.maxTemp.roundToInt())) +
             outlook.wetSpells.map { spellText(it, time) }
         ).joinToString(", ")
+    val labelLine = measurer.measure("0", labelStyle).size.height
+    val valueLine = measurer.measure("0", valueStyle).size.height
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(if (rainLabel != null) CHART_HEIGHT_WET else CHART_HEIGHT_DRY)
+            .height(with(LocalDensity.current) { chartHeight(wet = rainLabel != null, valueLine = valueLine.toDp(), labelLine = labelLine.toDp()) })
             .semantics { contentDescription = description },
     ) {
-        val labelHeight = measurer.measure("0", labelStyle).size.height.toFloat()
-        val valueHeight = measurer.measure("0", valueStyle).size.height.toFloat()
+        val labelHeight = labelLine.toFloat()
+        val valueHeight = valueLine.toFloat()
         val side = 10.dp.toPx()
         val first = hours.first().time.toEpochSecond().toFloat()
         val span = (hours.last().time.toEpochSecond() - hours.first().time.toEpochSecond()).toFloat().coerceAtLeast(1f)
@@ -617,13 +651,17 @@ private fun DayChart(outlook: DayOutlook) {
         drawCircle(accent, radius = 3.dp.toPx(), center = Offset(x(highHour.time), y(high)))
         fun label(text: String, at: Offset, style: androidx.compose.ui.text.TextStyle, above: Boolean = true) {
             val layout = measurer.measure(text, style)
-            val left = (at.x - layout.size.width / 2).coerceIn(0f, size.width - layout.size.width)
+            val left = (at.x - layout.size.width / 2).coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
             val top = if (above) at.y - layout.size.height - 2.dp.toPx() else at.y + 2.dp.toPx()
             drawText(layout, topLeft = Offset(left, top.coerceAtLeast(0f)))
         }
-        label("${high.roundToInt()}°", Offset(x(highHour.time), y(high)), valueStyle)
-        if (high - low >= 1 && kotlin.math.abs(x(lowHour.time) - x(highHour.time)) > 2.5f * step) {
-            label("${low.roundToInt()}°", Offset(x(lowHour.time), y(low)), labelStyle.copy(color = content.copy(alpha = 0.85f)))
+        val highText = "${high.roundToInt()}°"
+        val lowText = "${low.roundToInt()}°"
+        val lowStyle = labelStyle.copy(color = content.copy(alpha = 0.85f))
+        label(highText, Offset(x(highHour.time), y(high)), valueStyle)
+        val apart = (measurer.measure(highText, valueStyle).size.width + measurer.measure(lowText, lowStyle).size.width) / 2f + 2.dp.toPx()
+        if (high - low >= 1 && kotlin.math.abs(x(lowHour.time) - x(highHour.time)) > maxOf(2.5f * step, apart)) {
+            label(lowText, Offset(x(lowHour.time), y(low)), lowStyle)
         }
 
         val barWidth = (step * 0.6f).coerceAtMost(12.dp.toPx())
@@ -643,16 +681,37 @@ private fun DayChart(outlook: DayOutlook) {
             label(rainLabel, Offset(centre, rainLabelTop), rainStyle, above = false)
         }
 
-        ticks.forEach { (at, text) ->
+        val tickLabels = ticks.map { (at, text) ->
             val layout = measurer.measure(text, labelStyle)
-            val left = (x(at) - layout.size.width / 2).coerceIn(0f, size.width - layout.size.width)
-            drawText(layout, topLeft = Offset(left, tickTop))
+            layout to (x(at) - layout.size.width / 2).coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
         }
+        val every = labelEvery(tickLabels.map { (layout, left) -> left..left + layout.size.width }, TICK_GAP.toPx())
+        tickLabels.filterIndexed { i, _ -> i % every == 0 }.forEach { (layout, left) -> drawText(layout, topLeft = Offset(left, tickTop)) }
     }
 }
 
+/**
+ * The next days in equal columns. With large text, when one day's two temperatures no longer fit its column, every day
+ * stacks them: the high above the low.
+ * 之后几天，各占一列、宽度相等。大字号下只要有一天的两个温度在一列里放不下，每天都上下排：最高在上，最低在下。
+ */
 @Composable
-private fun DayCell(day: DailyForecast, withChance: Boolean, modifier: Modifier) {
+private fun DayStrip(days: List<DailyForecast>, withChance: Boolean) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+    BoxWithConstraints {
+        val column = constraints.maxWidth / days.size
+        val gap = with(LocalDensity.current) { TICK_GAP.toPx() }
+        val stacked = largeText() && days.any { measurer.measure(temperatures(it, stacked = false), style).size.width + gap > column }
+        Row { days.forEach { DayCell(it, withChance, stacked, Modifier.weight(1f)) } }
+    }
+}
+
+private fun temperatures(day: DailyForecast, stacked: Boolean): String =
+    "${day.maxTemp.roundToInt()}°${if (stacked) "\n" else "/"}${day.minTemp.roundToInt()}°"
+
+@Composable
+private fun DayCell(day: DailyForecast, withChance: Boolean, stacked: Boolean, modifier: Modifier) {
     // Weekday names only: "Tomorrow" is too wide for a quarter of the row in English. / 只用星期：英文的「Tomorrow」在四分之一行里放不下。
     val label = day.date.format(rememberPatternFormatter("EEE"))
     val content = LocalContentColor.current
@@ -663,15 +722,16 @@ private fun DayCell(day: DailyForecast, withChance: Boolean, modifier: Modifier)
         Text(label, style = MaterialTheme.typography.labelSmall, color = content.copy(alpha = QUIET_ALPHA), maxLines = 1)
         WeatherIconImage(
             day.symbolCode,
-            size = 22.dp,
+            size = 22.dp.withText(),
             modifier = Modifier.padding(vertical = 1.dp),
             description = stringResource(conditionText(WeatherSymbolPolicy.condition(day.symbolCode))),
         )
         Text(
-            "${day.maxTemp.roundToInt()}°/${day.minTemp.roundToInt()}°",
+            temperatures(day, stacked),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = if (day.precipMm >= HEAVY_PRECIP_MM) FontWeight.Bold else null,
-            maxLines = 1,
+            textAlign = TextAlign.Center.takeIf { stacked },
+            maxLines = if (stacked) 2 else 1,
             modifier = Modifier.semantics { contentDescription = range },
         )
         if (withChance) {
@@ -779,9 +839,10 @@ internal const val SKY_ALPHA = 0.95f
 /** Fewer hours than this (late in the evening window) make no curve worth drawing. / 少于这么多小时（时间窗快结束时）画不出有意义的曲线。 */
 private const val MIN_CHART_HOURS = 3
 
-private val CHART_HEIGHT_WET = 118.dp
-private val CHART_HEIGHT_DRY = 100.dp
 private val RAIN_BAND = 20.dp
+
+/** Between two hour labels, and between the temperatures of two days. / 两个钟点标注之间，以及两天的温度之间。 */
+private val TICK_GAP = 8.dp
 
 /**
  * Hours and weekdays, quieter than the values next to them and still readable on every sky (FeatureContrastTest).

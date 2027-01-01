@@ -2,7 +2,6 @@ package io.github.lonemoonspace.dayloom.core.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,7 +27,7 @@ const val STATUS_CHIP_TINT = 0.14f
  * 调用方限制胶囊宽度时文字可以分行居中；这样的调用方传入圆角更小的 [shape]，一行与两行的胶囊才一致。
  */
 @Composable
-fun StatusChip(text: String, color: Color, maxLines: Int = 1, shape: Shape = CircleShape) {
+fun StatusChip(text: String, color: Color, maxLines: Int = linesOrAll(), shape: Shape = pillShape(statusChipStyle(), STATUS_CHIP_VERTICAL_PADDING)) {
     Surface(
         color = color.copy(alpha = STATUS_CHIP_TINT),
         border = BorderStroke(0.5.dp, color.copy(alpha = 0.35f)),
@@ -41,7 +40,7 @@ fun StatusChip(text: String, color: Color, maxLines: Int = 1, shape: Shape = Cir
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = STATUS_CHIP_PADDING, vertical = 2.dp),
+            modifier = Modifier.padding(horizontal = STATUS_CHIP_PADDING, vertical = STATUS_CHIP_VERTICAL_PADDING),
         )
     }
 }
@@ -52,3 +51,4 @@ fun statusChipStyle(): TextStyle = MaterialTheme.typography.labelMedium.copy(fon
 
 /** Horizontal padding on each side of [StatusChip]'s text. / [StatusChip] 文字左右各自的内边距。 */
 val STATUS_CHIP_PADDING = 8.dp
+private val STATUS_CHIP_VERTICAL_PADDING = 2.dp

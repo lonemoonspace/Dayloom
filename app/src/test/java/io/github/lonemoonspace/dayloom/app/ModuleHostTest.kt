@@ -2,13 +2,11 @@ package io.github.lonemoonspace.dayloom.app
 
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.app.home.HomeViewModel
-import io.github.lonemoonspace.dayloom.core.location.PlaceBook
 import io.github.lonemoonspace.dayloom.core.module.CardPlacement
 import io.github.lonemoonspace.dayloom.core.module.FeatureModule
 import io.github.lonemoonspace.dayloom.core.module.HomeCard
 import io.github.lonemoonspace.dayloom.core.module.ModuleContext
 import io.github.lonemoonspace.dayloom.core.module.ModuleInstance
-import io.github.lonemoonspace.dayloom.core.module.ModuleSecret
 import io.github.lonemoonspace.dayloom.core.module.ModuleTab
 import io.github.lonemoonspace.dayloom.core.module.SettingsSection
 import io.github.lonemoonspace.dayloom.core.network.FakeNetworkStatus
@@ -33,16 +31,11 @@ import io.github.lonemoonspace.dayloom.core.refresh.RefreshCoordinator
 import io.github.lonemoonspace.dayloom.core.refresh.SourceId
 import io.github.lonemoonspace.dayloom.core.refresh.SourceInput
 import io.github.lonemoonspace.dayloom.core.refresh.Trigger
-import io.github.lonemoonspace.dayloom.core.secret.SecretState
 import io.github.lonemoonspace.dayloom.core.storage.AppSettings
-import io.github.lonemoonspace.dayloom.core.storage.InMemorySnapshotStore
 import io.github.lonemoonspace.dayloom.core.storage.InMemoryValueStore
 import io.github.lonemoonspace.dayloom.core.storage.Saves
-import io.github.lonemoonspace.dayloom.core.storage.SharedData
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
-import io.github.lonemoonspace.dayloom.core.storage.SnapshotStore
 import io.github.lonemoonspace.dayloom.core.storage.ValueStore
-import io.github.lonemoonspace.dayloom.core.time.AppClock
 import io.github.lonemoonspace.dayloom.core.time.FixedClock
 import java.time.Duration
 import java.time.ZoneId
@@ -59,9 +52,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,9 +61,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import androidx.room.RoomDatabase
-import androidx.room.migration.Migration
-import kotlin.reflect.KClass
 
 /**
  * Acceptance test of design §4.4: a module written only against core plugs into the host, the coordinator, notifications and
@@ -141,39 +129,12 @@ class ModuleHostTest {
 
     // ---- Test plumbing / 测试装配 ----
 
-    private class TestContext(
-        override val moduleId: String,
-        override val clock: AppClock,
-        override val coordinator: RefreshCoordinator,
-        override val appScope: CoroutineScope,
-    ) : ModuleContext {
-        override val http = OkHttpClient()
-        override val connectivity = FakeNetworkStatus()
-        override val places = PlaceBook(InMemoryValueStore(SharedData()))
-        override fun <T> settings(serializer: KSerializer<T>, default: T): ValueStore<T> = InMemoryValueStore(default)
-        override fun <T, F> settings(serializer: KSerializer<T>, default: T, formerSerializer: KSerializer<F>, fromFormer: (F) -> T): ValueStore<T> =
-            InMemoryValueStore(default)
-        override fun <T> snapshots(sourceId: SourceId, serializer: KSerializer<T>): SnapshotStore<T> = InMemorySnapshotStore()
-        override fun secret(name: String) = object : ModuleSecret {
-            override fun observe() = flowOf(SecretState.EMPTY)
-            override suspend fun usable() = ""
-            override suspend fun put(plain: String) {}
-        }
-        override val googleMapsKey = secret("google_maps")
-        override fun save(write: suspend () -> Unit) {
-            Saves(appScope).launch(write)
-        }
-        override fun <T : RoomDatabase> database(type: KClass<T>, vararg migrations: Migration): T = error("no database in this test")
-        override fun notificationId(offset: Int) = offset
-        override fun cancelNotification(offset: Int) {}
-    }
-
     private fun CoroutineScope.host(
         modules: List<FeatureModule>,
         settings: InMemoryValueStore<AppSettings>,
     ): Pair<ModuleHost, RefreshCoordinator> {
         val coordinator = RefreshCoordinator(FakeNetworkStatus(), clock, this, watchInputs = false)
-        val host = ModuleHost(modules, settings, { TestContext(it.id, clock, coordinator, this) }, coordinator, this)
+        val host = ModuleHost(modules, settings, { FakeModuleContext(it.id, clock, coordinator, this) }, coordinator, this)
         return host to coordinator
     }
 

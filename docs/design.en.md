@@ -516,10 +516,11 @@ After M3 you can start using it on your phone alongside the original app; after 
 
 - **Plain JVM tests for policies**: all decision logic (weather point picking, trip status, expiry, holidays, lunar calendar, scores…) with `now` as a parameter.
 - **Port the existing tests too**: `RefreshCoordinatorTest`, `SecretBox` / `SecretStore`, existing policy tests, rewritten against the new interfaces.
-- **Architecture test**: the four rules in §3.3.
+- **Architecture test**: the four rules in §3.3; also no system clock outside `core/time`, and no Material text field outside `core/ui/Fields.kt`.
 - **Registry test**: unique ids, non-overlapping notification ranges.
 - **String-parity test**: §10.5.
-- **Robolectric**: only for DataStore / Room migration tests, and for card screenshots (`CardScreenshotTest`, pictures in `app/src/test/screenshots/`).
+- **Contrast tests**: every small text has at least 4.5:1 on everything it stands on, in every theme (`StatusColorsContrastTest`, `FeatureContrastTest`).
+- **Robolectric**: only for DataStore / Room migration tests, for card screenshots (`CardScreenshotTest`, pictures in `app/src/test/screenshots/`), and for the check that no text is cut at 1.3× and 2× font size (cards in `CardScreenshotTest`, pages and dialogs in `LargeTextTest`).
 
 ---
 
@@ -566,6 +567,7 @@ Check every file before porting: remove personal information from defaults, test
 | Unreadable settings (2026-12-20) | Of two approaches, "keep it as it is, no changes for now" was picked: settings that cannot be read most likely come from the app changing its own format, and kept as they are, a fixed version reads them back with nothing to do; the price is that this part cannot be changed meanwhile, until Start over. The other approach, "back it up and carry on", suits a file that is really damaged, but a fixed version would not read it back by itself. Both keep a copy and neither sends anyone back to the onboarding |
 | When a notification rings (2026-12-24) | Every step a real-time delay crossed (5, 10, 20 minutes and so on) used to count as news, and with the next trains late too the phone could ring four times in one morning. Now only a change that changes the user's plans rings; everything else rewrites the notification that is already there (§7.1, §11.2). A delay that shrinks by 5 minutes or more rings too, because someone on the way there at the later time would miss the train; trains after it that are only late ring at most once an hour. "Weekdays only" counts Norwegian public holidays as days off: hardly anyone commutes on them, and the timetables are those of a Sunday |
 | Whether the background runs (2026-12-24) | When the phone stops the app, alerts come late or not at all, and nothing in the app used to show it. Settings › Notifications gets the card "Running in the background", with the longest gap instead of a "last run"; only when the app was stopped does it turn red and offer the way to the system settings (§12). The modules' notification switches say so too, because that is where someone turns an alert on and needs to know |
+| Large text and the quietest colour (2027-01-01) | At the usual font size the cards stay as compact as they were and may shorten what does not fit. With a larger system font nothing is shortened: what does not fit goes to the next line, decided by measuring and not by a list of font sizes, and icons grow with the text (`core/ui/LargeText.kt`). The price is taller cards, but whoever picks a large font does so to read. `outline`, the colour of sources, "1 min ago" and struck-out times, has at least 4.5:1 on everything it stands on in every theme; under wallpaper colours it moves a little towards `onSurfaceVariant` in light mode. The flip button looks as it did, but can be tapped on 48 dp, and a screen reader hears the direction |
 
 ### Rationale (archived)
 

@@ -96,9 +96,10 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             // Card screenshots (CardScreenshotTest) are only drawn when asked for with -Pscreenshots=record or
-            // -Pscreenshots=compare; in the plain gate those tests do nothing, so it stays fast and identical on every OS.
+            // -Pscreenshots=compare. In the plain gate those tests only check that no text is cut with large text, so it
+            // stays fast and gives the same result on every OS.
             // 卡片截图（CardScreenshotTest）只有带 -Pscreenshots=record 或 -Pscreenshots=compare 时才会画；普通门禁里这些
-            // 用例什么都不做，所以门禁仍然快，而且在各系统上结果一致。
+            // 用例只检查大字号下没有文字看不全，所以门禁仍然快，而且在各系统上结果一致。
             all { test ->
                 val mode = providers.gradleProperty("screenshots").orNull
                 if (mode != null) {

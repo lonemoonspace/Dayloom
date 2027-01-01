@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -52,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.EndRow
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
@@ -204,38 +204,36 @@ fun UpdateSection(
     onAutoCheck: (Boolean) -> Unit,
 ) {
     var showing by rememberSaveable { mutableStateOf(false) }
-    Row(
+    EndRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        // The buttons bring their own space. / 按钮自带留白。
+        gap = 0.dp,
+        end = {
+            when (state) {
+                UpdateState.Checking -> Unit
+                is UpdateState.Available -> FilledTonalButton(onClick = { showing = true }) { Text(stringResource(R.string.update_view)) }
+                is UpdateState.Failed -> FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_retry)) }
+                is UpdateState.UpToDate, UpdateState.Unchecked ->
+                    FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_check)) }
+            }
+        },
     ) {
         when (state) {
             UpdateState.Checking -> {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.update_checking), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.update_checking), style = MaterialTheme.typography.bodyLarge)
             }
-            is UpdateState.Available -> {
-                StatusLines(
-                    title = stringResource(R.string.update_available, state.release.version),
-                    detail = state.release.publishedAt.takeIf { it > 0 }?.let { stringResource(R.string.update_released, date(it)) },
-                    highlight = true,
-                )
-                FilledTonalButton(onClick = { showing = true }) { Text(stringResource(R.string.update_view)) }
-            }
-            is UpdateState.UpToDate -> {
-                StatusLines(title = stringResource(R.string.update_latest), detail = checkedAt(state.checkedAt))
-                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_check)) }
-            }
-            is UpdateState.Failed -> {
-                StatusLines(title = stringResource(R.string.update_failed), detail = failure(state.error), failed = true)
-                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_retry)) }
-            }
-            UpdateState.Unchecked -> {
-                StatusLines(title = stringResource(R.string.update_unchecked), detail = null)
-                FlushTextButton(onClick = onCheck, atEnd = true) { Text(stringResource(R.string.update_check)) }
-            }
+            is UpdateState.Available -> StatusLines(
+                title = stringResource(R.string.update_available, state.release.version),
+                detail = state.release.publishedAt.takeIf { it > 0 }?.let { stringResource(R.string.update_released, date(it)) },
+                highlight = true,
+            )
+            is UpdateState.UpToDate -> StatusLines(title = stringResource(R.string.update_latest), detail = checkedAt(state.checkedAt))
+            is UpdateState.Failed -> StatusLines(title = stringResource(R.string.update_failed), detail = failure(state.error), failed = true)
+            UpdateState.Unchecked -> StatusLines(title = stringResource(R.string.update_unchecked), detail = null)
         }
     }
     SwitchRow(
@@ -248,8 +246,8 @@ fun UpdateSection(
 }
 
 @Composable
-private fun RowScope.StatusLines(title: String, detail: String?, highlight: Boolean = false, failed: Boolean = false) {
-    Column(Modifier.weight(1f)) {
+private fun StatusLines(title: String, detail: String?, highlight: Boolean = false, failed: Boolean = false) {
+    Column {
         Text(
             title,
             // The size of the switch label below, so the two rows read as one list. / 与下面开关的标题同样大小，两行读起来是同一个列表。

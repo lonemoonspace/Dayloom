@@ -4,8 +4,13 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,7 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.lonemoonspace.dayloom.R
@@ -30,6 +38,7 @@ import io.github.lonemoonspace.dayloom.core.ui.FlipButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
+import io.github.lonemoonspace.dayloom.core.ui.keepUnits
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.updatedAgo
@@ -45,6 +54,7 @@ import kotlin.math.roundToInt
  * Driving time with a congestion chip, distance and the delay over free flow; tapping opens the route in a maps app.
  * 驾车时间、拥堵徽标、距离与相对畅通时的延误；点按在地图 App 里打开路线。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TrafficCard(
     snapshot: Snapshot<TrafficStatus>?,
@@ -96,33 +106,31 @@ internal fun TrafficCard(
                 TrafficLevel.SEVERE -> MaterialTheme.statusColors.red
                 TrafficLevel.UNKNOWN -> MaterialTheme.statusColors.gray
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(minutes(status.durationSec), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(8.dp))
-                StatusChip(stringResource(levelText(status.level)), color)
-                Spacer(Modifier.weight(1f))
+            // The distance starts a new line when it does not fit, rather than being squeezed letter by letter.
+            // 距离放不下时另起一行，而不是被挤成一个字母一行。
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(minutes(status.durationSec), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    StatusChip(stringResource(levelText(status.level)), color)
+                }
                 Text(
-                    text = String.format(Locale.ROOT, "%.1f km", status.distanceMeters / 1000.0),
+                    text = String.format(Locale.ROOT, "%.1f km", status.distanceMeters / 1000.0).keepUnits(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (status.level != TrafficLevel.UNKNOWN) {
-                Row {
-                    val slower = status.delaySec > TrafficPolicy.CLEAR_MAX_SEC
-                    Text(
-                        text = stringResource(R.string.traffic_free_flow, minutes(status.staticDurationSec)) + if (slower) " · " else "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (slower) {
-                        Text(
-                            text = stringResource(R.string.traffic_slower, minutes(status.delaySec)),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.statusColors.amber,
-                        )
-                    }
-                }
+                val slower = stringResource(R.string.traffic_slower, minutes(status.delaySec)).takeIf { status.delaySec > TrafficPolicy.CLEAR_MAX_SEC }
+                val usual = stringResource(R.string.traffic_free_flow, minutes(status.staticDurationSec)) + if (slower != null) " · " else ""
+                Text(
+                    text = buildAnnotatedString {
+                        append(usual.keepUnits())
+                        if (slower != null) withStyle(SpanStyle(color = MaterialTheme.statusColors.amber)) { append(slower.keepUnits()) }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         } else if (error == null) {
             SkeletonLines()

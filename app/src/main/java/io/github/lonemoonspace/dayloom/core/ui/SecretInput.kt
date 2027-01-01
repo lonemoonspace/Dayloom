@@ -1,9 +1,7 @@
 package io.github.lonemoonspace.dayloom.core.ui
 
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -35,20 +32,18 @@ fun SecretInput(label: String, state: SecretState, onSave: (String) -> Unit) {
     var input by remember(state.display) { mutableStateOf(state.display) }
     var visible by rememberSaveable { mutableStateOf(false) }
     val rejected = SecretField.isCiphertext(input.trim())
-    OutlinedTextField(
+    LabeledField(
         value = input,
         onValueChange = { input = it },
-        singleLine = true,
-        label = { Text(label) },
+        label = label,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         isError = rejected,
-        supportingText = when {
-            rejected -> { { Text(stringResource(R.string.secret_ciphertext_rejected)) } }
-            state.unreadable -> { { Text(stringResource(R.string.secret_unreadable_hint)) } }
+        supporting = when {
+            rejected -> stringResource(R.string.secret_ciphertext_rejected)
+            state.unreadable -> stringResource(R.string.secret_unreadable_hint)
             else -> null
         },
-        modifier = Modifier.fillMaxWidth(),
     )
     Row {
         FlushTextButton(onClick = { visible = !visible }) {

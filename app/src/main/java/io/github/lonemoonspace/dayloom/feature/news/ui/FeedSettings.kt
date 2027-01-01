@@ -11,15 +11,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -31,10 +30,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,11 +54,16 @@ import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.DialogColumn
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
+import io.github.lonemoonspace.dayloom.core.ui.Segments
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
 import io.github.lonemoonspace.dayloom.core.ui.preferredLocale
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
+import io.github.lonemoonspace.dayloom.core.ui.withText
 import io.github.lonemoonspace.dayloom.feature.news.NewsSettings
 import io.github.lonemoonspace.dayloom.feature.news.domain.Feed
 import io.github.lonemoonspace.dayloom.feature.news.domain.FeedError
@@ -100,15 +100,12 @@ internal sealed interface AddFeedResult {
 internal fun SourcePicker(kind: NewsSourceKind, onPick: (NewsSourceKind) -> Unit) {
     Text(stringResource(R.string.news_source_title), style = MaterialTheme.typography.labelLarge)
     val options = listOf(NewsSourceKind.RSS to R.string.news_source_rss, NewsSourceKind.MINIFLUX to R.string.news_source_miniflux)
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, (option, label) ->
-            SegmentedButton(
-                selected = kind == option,
-                onClick = { onPick(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-            ) { Text(stringResource(label), maxLines = 1) }
-        }
-    }
+    Segments(
+        labels = options.map { (_, label) -> stringResource(label) },
+        selected = options.indexOfFirst { (option, _) -> option == kind },
+        tick = true,
+        onSelect = { onPick(options[it].first) },
+    )
 }
 
 /**
@@ -202,7 +199,7 @@ internal fun FeedsForm(
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text(stringResource(R.string.news_feed_remove_title, feed.title)) },
-            text = { Text(stringResource(R.string.news_feed_remove_note)) },
+            text = { DialogColumn { Text(stringResource(R.string.news_feed_remove_note)) } },
             confirmButton = {
                 TextButton(onClick = {
                     update { s -> s.copy(feeds = s.feeds.filter { it.url != feed.url }) }
@@ -225,7 +222,7 @@ private fun FeedRow(feed: Feed, state: FeedState?, now: java.time.ZonedDateTime,
     var menu by remember { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Box(
-            Modifier.size(28.dp).background(MaterialTheme.appSurfaces.tile, MaterialTheme.shapes.small),
+            Modifier.defaultMinSize(28.dp.withText(), 28.dp.withText()).background(MaterialTheme.appSurfaces.tile, MaterialTheme.shapes.small),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -237,14 +234,14 @@ private fun FeedRow(feed: Feed, state: FeedState?, now: java.time.ZonedDateTime,
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(feed.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(feed.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = linesOrAll(), overflow = TextOverflow.Ellipsis)
             val error = state?.error
             if (error != null) {
                 Text(
                     stringResource(R.string.news_feed_unreadable, feedErrorText(error, state.code)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.statusColors.red,
-                    maxLines = 1,
+                    maxLines = linesOrAll(),
                     overflow = TextOverflow.Ellipsis,
                 )
             } else {
@@ -308,17 +305,15 @@ private fun AddFeedDialog(addFeed: suspend (String) -> AddFeedResult, onDismiss:
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.news_feed_add_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+            DialogColumn {
+                LabeledField(
                     value = input,
                     onValueChange = { input = it; result = null },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.news_feed_url)) },
+                    label = stringResource(R.string.news_feed_url),
                     isError = problem != null,
-                    supportingText = problem?.let { { Text(stringResource(it)) } },
+                    supporting = problem?.let { stringResource(it) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier.fillMaxWidth(),
                 )
                 if (working) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -363,7 +358,7 @@ private fun StarterDialog(followed: Set<String>, onDismiss: () -> Unit, onAdd: (
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.news_starter_title)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            DialogColumn(spacing = 0.dp) {
                 Hint(stringResource(R.string.news_starter_note))
                 if (full) {
                     Text(

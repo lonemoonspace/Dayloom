@@ -1,12 +1,10 @@
 package io.github.lonemoonspace.dayloom.app.settings
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
@@ -17,6 +15,7 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.app.work.BackgroundGap
 import io.github.lonemoonspace.dayloom.app.work.BackgroundHealth
 import io.github.lonemoonspace.dayloom.core.ui.BatterySettingsButton
+import io.github.lonemoonspace.dayloom.core.ui.EndRow
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.ProblemText
 import io.github.lonemoonspace.dayloom.core.ui.momentText
@@ -64,15 +63,14 @@ internal fun BackgroundCard(health: BackgroundHealth) {
 
 @Composable
 private fun Fact(label: String, value: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Row(
+    EndRow(
         Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
             .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        end = { Text(value, style = MaterialTheme.typography.bodyLarge, color = color) },
     ) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyLarge, color = color)
+        Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }
 

@@ -31,11 +31,11 @@ import io.github.lonemoonspace.dayloom.R
 @Composable
 fun FlipButton(flipped: Boolean, direction: String?, onFlip: () -> Unit) {
     val label = stringResource(R.string.common_flip_direction)
-    val icon = 18.dp
+    val icon = 18.dp.withText()
     Box(Modifier.padding(start = 6.dp).size(icon), contentAlignment = Alignment.Center) {
         Box(
             Modifier
-                .requiredSize(TOUCH_SIZE)
+                .requiredSize(maxOf(TOUCH_SIZE, icon))
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onFlip)
                 .semantics {

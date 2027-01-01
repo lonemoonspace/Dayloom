@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.largeText
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
+import io.github.lonemoonspace.dayloom.core.ui.pillShape
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
@@ -50,10 +54,11 @@ import java.time.temporal.IsoFields
 /**
  * The clock header: a greeting over the time, with the holiday and the solar term stacked on the right, then a card with
  * the date and week and, on the right, the stem-branch year and lunar date. The card is an [InfoCard], so its edges line up
- * with the cards below.
+ * with the cards below. Birthdays and anniversaries coming up follow in the same card, a line each under the date.
  * 时钟页头：问候语在时间上方，右侧上下排列节日和节气；下面一张卡片放日期、周数，右侧是干支年和农历日期。这张卡片就是
  * [InfoCard]，左右边缘与下面的卡片对齐。快到的生日与纪念日在同一张卡片里、日期下面各占一行。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CalendarHeader(
     showLunar: Boolean,
@@ -66,15 +71,18 @@ internal fun CalendarHeader(
     val day = remember(date, showLunar) { if (showLunar) lunar.lunarDate(date) else null }
     val coming = remember(date, anniversaries) { AnniversaryPolicy.header(anniversaries, date, lunar) }
     Column(Modifier.fillMaxWidth()) {
-        Row(
+        // The pills go under the clock when the two do not fit side by side, so the time is never cut.
+        // 时钟和胶囊并排放不下时，胶囊换到时钟下面，时间始终完整。
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 4.dp, end = 4.dp, top = 2.dp),
-            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.Bottom,
         ) {
             // The header sits on the page, not in a card, so it names its colours instead of inheriting them.
             // 这部分直接放在页面上而不是卡片里，所以明确指定颜色，不依赖继承。
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.padding(end = 8.dp)) {
                 Text(
                     text = stringResource(greetingText(GreetingPolicy.at(now.toLocalTime()))),
                     style = MaterialTheme.typography.labelLarge,
@@ -97,7 +105,6 @@ internal fun CalendarHeader(
                 modifier = Modifier
                     .width(IntrinsicSize.Max)
                     .padding(bottom = 6.dp),
-                horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (countries.isNotEmpty()) HolidayPills(date, countries, lunar, solarTermsShown = showLunar)
@@ -106,10 +113,8 @@ internal fun CalendarHeader(
         }
         Spacer(Modifier.height(8.dp))
         InfoCard(title = null) {
-            Row(Modifier.fillMaxWidth()) {
+            val today = @Composable { modifier: Modifier ->
                 // ISO 8601 weeks (Monday first), as Norwegian calendars count them. / 周数按 ISO 8601（周一为一周开始），与挪威日历一致。
-                // Unweighted, so the date is measured first and the lunar text gives way on a narrow screen.
-                // 不加权重，日期先测量，窄屏上让农历文字让位。
                 Text(
                     text = stringResource(
                         R.string.calendar_date_week,
@@ -118,22 +123,35 @@ internal fun CalendarHeader(
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    modifier = Modifier.alignByBaseline(),
+                    maxLines = linesOrAll(),
+                    modifier = modifier,
                 )
+            }
+            val lunarToday = @Composable { modifier: Modifier ->
                 if (day != null) {
-                    Spacer(Modifier.width(12.dp))
                     Text(
                         text = stringResource(R.string.calendar_lunar_line, lunarYearText(day), lunarDateText(day)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
+                        textAlign = if (largeText()) TextAlign.Start else TextAlign.End,
+                        maxLines = linesOrAll(),
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .weight(1f)
-                            .alignByBaseline(),
+                        modifier = modifier,
                     )
+                }
+            }
+            if (largeText()) {
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
+                    today(Modifier.padding(end = 12.dp))
+                    lunarToday(Modifier)
+                }
+            } else {
+                Row(Modifier.fillMaxWidth()) {
+                    // Unweighted, so the date is measured first and the lunar text gives way on a narrow screen.
+                    // 不加权重，日期先测量，窄屏上让农历文字让位。
+                    today(Modifier.alignByBaseline())
+                    Spacer(Modifier.width(12.dp))
+                    lunarToday(Modifier.weight(1f).alignByBaseline())
                 }
             }
             if (coming.isNotEmpty()) {
@@ -173,17 +191,18 @@ private fun SolarTermText(date: LocalDate, lunar: LunarProvider) {
  */
 @Composable
 private fun HeaderPill(text: String, color: Color, tint: Float = HIGHLIGHT_TINT) {
+    val style = MaterialTheme.typography.labelMedium
     Text(
         text = text,
-        style = MaterialTheme.typography.labelMedium,
+        style = style,
         color = color,
         fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
+        maxLines = linesOrAll(),
         overflow = TextOverflow.Ellipsis,
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .background(color.copy(alpha = tint), CircleShape)
+            .background(color.copy(alpha = tint), pillShape(style, 2.dp))
             .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }

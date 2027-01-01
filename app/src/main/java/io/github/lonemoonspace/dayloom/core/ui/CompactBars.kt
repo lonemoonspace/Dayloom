@@ -1,8 +1,9 @@
 package io.github.lonemoonspace.dayloom.core.ui
 
-// A 44dp glass top bar and a 56dp floating glass bottom bar instead of the Material 3 components, whose 64dp + 80dp
-// minimum heights take about a sixth of a phone screen. Content scrolls under both bars.
-// 44dp 玻璃顶栏与 56dp 悬浮玻璃底栏，代替 Material 3 自带组件：后者 64dp + 80dp 的最小高度会占掉手机屏幕约六分之一。内容从两条栏下面滚过。
+// A 44dp glass top bar (taller only when large text needs it) and a 56dp floating glass bottom bar instead of the Material 3
+// components, whose 64dp + 80dp minimum heights take about a sixth of a phone screen. Content scrolls under both bars.
+// 44dp 玻璃顶栏（只在大字号需要时变高）与 56dp 悬浮玻璃底栏，代替 Material 3 自带组件：后者 64dp + 80dp 的最小高度会占掉手机屏幕约
+// 六分之一。内容从两条栏下面滚过。
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +28,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
@@ -43,6 +46,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,15 +54,18 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import io.github.lonemoonspace.dayloom.R
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import io.github.lonemoonspace.dayloom.R
 
 @Composable
 fun CompactTopBar(
     title: String,
     /**
-     * Optional muted line after the title, baseline-aligned; it ellipsizes first so the title is never cut.
-     * 标题后可选的一行浅色小字，与标题基线对齐；空间不够时先省略它，标题不被截断。
+     * Optional muted line after the title, baseline-aligned. It is decoration: where it has no room at its own size it is
+     * drawn smaller, so it is always there in full and the title is never cut.
+     * 标题后可选的一行浅色小字，与标题基线对齐。它是装饰：按原来的大小放不下时就画小一点，所以总是完整的，标题也不会被截断。
      */
     subtitle: String? = null,
     subtitleStyle: TextStyle = MaterialTheme.typography.labelMedium,
@@ -82,7 +89,7 @@ fun CompactTopBar(
                     drawLine(edge, Offset(0f, y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
                 }
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .height(44.dp)
+                .then(if (largeText()) Modifier.heightIn(min = BAR_HEIGHT) else Modifier.height(BAR_HEIGHT))
                 .padding(start = if (onBack == null) 20.dp else 4.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -91,30 +98,47 @@ fun CompactTopBar(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                 }
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = if (subtitle == null) Modifier.weight(1f) else Modifier.alignByBaseline(),
-            )
-            if (subtitle != null) {
-                Spacer(Modifier.width(10.dp))
+            // The two texts share a baseline and, as a pair, are centred on the icons. Aligned by baseline straight in the bar,
+            // they would sit at its top.
+            // 两段文字共用一条基线，并作为整体与图标居中对齐；若直接在栏里按基线对齐，它们会贴在顶部。
+            Row(Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    style = subtitleStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = linesOrAll(),
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).alignByBaseline(),
+                    modifier = Modifier.alignByBaseline(),
                 )
+                if (subtitle != null) {
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = subtitle,
+                        // A line height that shrinks with the text: taller than the title, it would push the title off centre.
+                        // 行高跟着文字一起缩小：如果比标题还高，标题就会被挤得偏离中线。
+                        style = subtitleStyle.copy(lineHeight = (subtitleStyle.lineHeight.value / subtitleStyle.fontSize.value).em),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        autoSize = TextAutoSize.StepBased(
+                            minFontSize = with(LocalDensity.current) { SUBTITLE_MIN.toSp() },
+                            maxFontSize = subtitleStyle.fontSize,
+                            stepSize = 0.5.sp,
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).alignByBaseline(),
+                    )
+                }
             }
             actions()
             Spacer(Modifier.width(4.dp))
         }
     }
 }
+
+private val BAR_HEIGHT = 44.dp
+
+/** In dp: how small it may get is about what can be read on the screen, whatever the text size. / 用 dp：能小到什么程度取决于屏幕上还看不看得清，与字号设置无关。 */
+private val SUBTITLE_MIN = 11.dp
 
 class NavTab(
     val selected: Boolean,

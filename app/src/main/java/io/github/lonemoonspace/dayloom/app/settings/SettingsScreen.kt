@@ -18,7 +18,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.location.Place
+import io.github.lonemoonspace.dayloom.core.ui.EndRow
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
 import io.github.lonemoonspace.dayloom.core.ui.theme.ThemePreset
 import androidx.compose.ui.platform.LocalResources
@@ -43,7 +46,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -357,9 +359,10 @@ private fun DirectoryRow(
         }
         Spacer(Modifier.width(ICON_GAP))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alpha(alpha))
-            // Always one line, also while a module's status is still loading, so rows never change height. / 始终占一行（模块状态还在读取时也是），行高不会跳。
-            Text(status, style = MaterialTheme.typography.bodySmall, color = statusColor, maxLines = 1, overflow = TextOverflow.Ellipsis, minLines = 1, modifier = Modifier.alpha(alpha))
+            Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = linesOrAll(), overflow = TextOverflow.Ellipsis, modifier = Modifier.alpha(alpha))
+            // At the usual text size always one line, also while a module's status is still loading, so rows never change height.
+            // 平时始终占一行（模块状态还在读取时也是），行高不会跳。
+            Text(status, style = MaterialTheme.typography.bodySmall, color = statusColor, maxLines = linesOrAll(), overflow = TextOverflow.Ellipsis, minLines = 1, modifier = Modifier.alpha(alpha))
         }
         trailing?.let {
             Spacer(Modifier.width(8.dp))
@@ -463,21 +466,15 @@ private fun TimeZoneCard(override: String, effective: String, onSave: (String) -
             },
         )
         if (!followDevice) {
-            OutlinedTextField(
+            LabeledField(
                 value = input,
                 onValueChange = {
                     input = it
                     invalid = false
                 },
-                singleLine = true,
-                label = { Text(stringResource(R.string.settings_time_zone_hint)) },
+                label = stringResource(R.string.settings_time_zone_hint),
                 isError = invalid,
-                supportingText = if (invalid) {
-                    { Text(stringResource(R.string.settings_time_zone_invalid)) }
-                } else {
-                    null
-                },
-                modifier = Modifier.fillMaxWidth(),
+                supporting = if (invalid) stringResource(R.string.settings_time_zone_invalid) else null,
             )
             FlushTextButton(
                 onClick = {
@@ -507,9 +504,8 @@ private fun NotificationsCard(morningBrief: Boolean, briefMinute: Int, onMorning
             onCheckedChange = onMorningBrief,
         )
         if (morningBrief) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.brief_time), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                TimeButton(briefMinute) { picking = true }
+            EndRow(end = { TimeButton(briefMinute) { picking = true } }) {
+                Text(stringResource(R.string.brief_time), style = MaterialTheme.typography.bodyLarge)
             }
         }
         Text(

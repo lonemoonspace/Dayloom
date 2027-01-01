@@ -19,8 +19,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -57,12 +62,16 @@ import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.STATUS_CHIP_PADDING
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
+import io.github.lonemoonspace.dayloom.core.ui.keepUnits
+import io.github.lonemoonspace.dayloom.core.ui.largeText
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
 import io.github.lonemoonspace.dayloom.core.ui.statusChipStyle
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.DayloomTheme
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.updatedAgo
+import io.github.lonemoonspace.dayloom.core.ui.withText
 import io.github.lonemoonspace.dayloom.feature.transit.domain.BoardDeparture
 import io.github.lonemoonspace.dayloom.feature.transit.domain.Boards
 import io.github.lonemoonspace.dayloom.feature.transit.domain.CommuteKind
@@ -162,16 +171,19 @@ private fun OptionList(all: List<TripOption>, limit: Int, now: ZonedDateTime, fe
     }
     val textWidth = rememberTextWidth()
     val pillStyle = statusChipStyle()
+    val large = largeText()
     val rows = options.map { option ->
         val worst = TransitPolicy.worst(option)
         val status = worst?.let { (leg, legStatus) ->
             // With several legs, name the line the status belongs to, before the status. When the two do not fit the pill,
-            // the line goes: it is on the route already, and a cut status ("12 min…") would read as a countdown.
+            // the line goes: it is on the route already, and a cut status ("12 min…") would read as a countdown. With large
+            // text the pill gets the room it needs, on a line of its own if it comes to that.
             // 多段时在状态前面写出是哪条线。两者放不进胶囊时去掉线路：路线里本来就有它，而截断的状态（「12 min…」）会被读成倒计时。
+            // 大字号时胶囊要多宽给多宽，必要时单独占一行。
             val prefix = leg.line.takeIf { option.legs.size > 1 && legStatus.state != LegState.ON_TIME }
             val labelled = statusLabel(legStatus, prefix)
             val plain = statusLabel(legStatus)
-            if (prefix != null && textWidth(labelled.text, pillStyle) + STATUS_CHIP_PADDING * 2 > BADGE_MAX_WIDTH) plain else labelled
+            if (!large && prefix != null && textWidth(labelled.text, pillStyle) + STATUS_CHIP_PADDING * 2 > BADGE_MAX_WIDTH) plain else labelled
         }
         CommuteRow(
             option = option,
@@ -183,7 +195,7 @@ private fun OptionList(all: List<TripOption>, limit: Int, now: ZonedDateTime, fe
     }
     BoxWithConstraints {
         val columns = routeColumns(rows, now, maxWidth, textWidth)
-        Column { rows.forEachIndexed { i, row -> OptionRow(row, columns, now, divider = i > 0) } }
+        Column { rows.forEachIndexed { i, row -> OptionRow(row, columns, columns.layouts[i], now, divider = i > 0) } }
     }
 }
 
@@ -200,28 +212,36 @@ private class CommuteRow(
  * One option in one row: the expected departure large on the left (the timetable time struck through under it when late),
  * the route in the middle, the arrival as large on its right, then the status pill. A transfer that replaced a direct
  * option on the same first train shows that direct option dimmed on a second line, so the two arrivals line up for
- * comparison. Cancelled options stay, struck through, so the user knows why they are gone.
+ * comparison. Cancelled options stay, struck through, so the user knows why they are gone. With large text the arrival
+ * follows the departure ("08:30 → 08:54") and the route gets the next line, see [RowLayout].
  * 一个方案一行：左边大字是预计出发时刻（晚点时下面划掉时刻表时间），中间是路线，路线右边是同样大小的到达时刻，最后是状态胶囊。
  * 取代了同一班首车直达方案的换乘方案，在第二行淡色显示那个直达方案，两个到达时刻上下对齐便于比较。被取消的方案保留并划掉，
- * 用户才知道它为什么没了。
+ * 用户才知道它为什么没了。大字号时到达时刻跟在出发时刻后面（「08:30 → 08:54」），路线换到下一行，见 [RowLayout]。
  */
 @Composable
-private fun OptionRow(row: CommuteRow, columns: RouteColumns, now: ZonedDateTime, divider: Boolean) {
+private fun OptionRow(row: CommuteRow, columns: RouteColumns, layout: RowLayout, now: ZonedDateTime, divider: Boolean) {
+    val split = layout != RowLayout.ONE_LINE
     TransitRow(
         expected = row.option.departure,
         aimed = row.option.legs.first().aimedDeparture,
         cancelled = row.cancelled,
         now = now,
         divider = divider,
+        layout = layout,
         timeWidth = columns.time,
         badgeWidth = columns.badge,
-        badge = { row.status?.let { StatusChip(it.text, it.color, maxLines = 2, shape = RoundedCornerShape(PILL_CORNER)) } },
-        head = { RouteLine(row.option, columns, now, struck = row.cancelled) },
+        badge = { row.status?.let { StatusChip(it.text, it.color, maxLines = linesOrAll(2), shape = RoundedCornerShape(PILL_CORNER)) } },
+        head = { if (split) Arrival(row.option, now, struck = row.cancelled) else RouteLine(row.option, columns, now, struck = row.cancelled) },
+        detail = { RouteParts(row.option, struck = row.cancelled) },
     ) {
         if (row.folded != null) {
             // In the muted text colour it reads as the alternative. Fading the whole line would take its small texts far below 4.5:1. / 用浅一级的文字颜色，看得出是备选。若把整行变淡，里面的小字会远低于 4.5:1。
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                RouteLine(row.folded, columns, now, struck = false)
+                if (split) {
+                    RouteParts(row.folded, struck = false) { Arrival(row.folded, now, struck = false) }
+                } else {
+                    RouteLine(row.folded, columns, now, struck = false)
+                }
             }
         }
         if (row.hint != null) Hint(opposingText(row.hint), maxLines = 2, color = MaterialTheme.statusColors.amber)
@@ -241,40 +261,55 @@ private fun opposingText(hint: OpposingHint): String =
  * Column widths for one card, measured from the texts it shows: the departure time, the arrival and the status pill each
  * fit their widest entry, so the times and pills line up on every row. The route in between is packed, not columned; when
  * its stop name would get under [STOP_MIN_WIDTH] on some row (large fonts, 12-hour clocks, wide pills), [keepPlatforms]
- * drops the platform pills on the whole card, and only then does the stop name shorten.
+ * drops the platform pills on the whole card, and only then does the stop name shorten. With large text nothing is
+ * dropped or shortened; [rowLayouts] spreads the rows over more lines instead.
  * 一张卡片的列宽，按卡片上实际显示的文字量出来：出发时刻、到达时刻、状态胶囊各取最宽的一项，每一行的时刻与胶囊都对得齐。
  * 中间的路线紧挨着排、不分列；某一行的站名会不到 [STOP_MIN_WIDTH] 时（大字号、12 小时制、宽胶囊），由 [keepPlatforms]
- * 去掉整张卡片的站台胶囊，之后才省略站名。
+ * 去掉整张卡片的站台胶囊，之后才省略站名。大字号时什么都不去掉、不省略，改由 [rowLayouts] 把每行分成几行来排。
  */
-private class RouteColumns(val time: Dp, val arrival: Dp, val badge: Dp, val platforms: Boolean)
+private class RouteColumns(val time: Dp, val arrival: Dp, val badge: Dp, val platforms: Boolean, val layouts: List<RowLayout>)
 
 @Composable
 private fun routeColumns(rows: List<CommuteRow>, now: ZonedDateTime, width: Dp, textWidth: TextWidth): RouteColumns {
     val formatter = rememberTimeFormatter()
     fun at(millis: Long) = Instant.ofEpochMilli(millis).atZone(now.zone).format(formatter)
-    val chip = lineChipWidth(textWidth)
+    val large = largeText()
+    val chip = lineChipWidth(textWidth, compact = true)
     val pill = platformPillWidth(textWidth)
+    val stopStyle = MaterialTheme.typography.bodySmall
     val lines = rows.flatMap { listOfNotNull(it.option, it.folded) }
     val pillStyle = statusChipStyle()
     val time = timeColumnWidth(rows.map { it.option.departure to it.option.legs.first().aimedDeparture }, now, textWidth)
     val timeStyle = timeStyle()
     val arrival = lines.maxOf { textWidth(at(it.arrival), timeStyle) }
-    val badge = rows.mapNotNull { it.status }.maxOfOrNull { textWidth(it.text, pillStyle) + STATUS_CHIP_PADDING * 2 }
-        ?.coerceAtMost(BADGE_MAX_WIDTH) ?: 0.dp
+    val badges = rows.map { row -> row.status?.let { textWidth(it.text, pillStyle) + STATUS_CHIP_PADDING * 2 } ?: 0.dp }
+    val badge = if (large) badges.max() else badges.max().coerceAtMost(BADGE_MAX_WIDTH)
     val route = width - time - TIME_GAP - ARRIVAL_GAP - arrival - BADGE_GAP - badge
     val widths = lines.map { option ->
         val rest = option.legs.drop(1)
-        val chips = (listOf(option.legs.first()) + rest).map(chip)
+        val chips = option.legs.map { chip(it.line, it.replacementBus) }
         val items = chips.size + if (rest.isEmpty()) 0 else 1
         val platforms = platformsOf(option).map(pill)
         RouteWidths(
             fixed = chips.fold(0.dp) { sum, w -> sum + w } + ROUTE_GAP * (items - 1),
             platforms = platforms.fold(0.dp) { sum, w -> sum + w + ROUTE_GAP },
-            hasStop = rest.isNotEmpty(),
+            stop = if (rest.isEmpty()) null else textWidth(stopName(option), stopStyle),
         )
     }
-    return RouteColumns(time = time, arrival = arrival, badge = badge, platforms = keepPlatforms(route, widths, STOP_MIN_WIDTH))
+    val layouts = if (!large) {
+        rows.map { RowLayout.ONE_LINE }
+    } else {
+        rowLayouts(
+            width = width - ROUNDING,
+            whole = widths.map { width - route + it.whole },
+            times = rows.mapIndexed { i, row -> time + TIME_GAP + textWidth(ARROW + at(row.option.arrival), timeStyle) + BADGE_GAP + badges[i] },
+        )
+    }
+    return RouteColumns(time, arrival, badge, platforms = large || keepPlatforms(route, widths, STOP_MIN_WIDTH), layouts = layouts)
 }
+
+/** Every width is rounded to a pixel on its own; this keeps a row that only just fits from losing its last letter to that. / 每个宽度各自取整到像素；留出这点余量，刚好放得下的行不会因此丢掉最后一个字母。 */
+private val ROUNDING = 4.dp
 
 /**
  * The time column of a card: wide enough for every expected and timetable time in it, so a 12-hour "10:54 PM" does not push
@@ -307,48 +342,90 @@ private fun timeStyle(): TextStyle = LocalTextStyle.current.copy(fontSize = TIME
  */
 @Composable
 private fun RouteLine(option: TripOption, columns: RouteColumns, now: ZonedDateTime, struck: Boolean) {
-    val time = rememberTimeFormatter()
-    val color = if (struck) MaterialTheme.colorScheme.outline else LocalContentColor.current
-    val decoration = if (struck) TextDecoration.LineThrough else null
-    val first = option.legs.first()
-    val rest = option.legs.drop(1)
-    val arrival = Instant.ofEpochMilli(option.arrival).atZone(now.zone).format(time)
-    val arrivalDescription = stringResource(R.string.transit_arrives, arrival)
     // One focus stop for the whole route. / 整条路线是一个读屏焦点。
     Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ROUTE_GAP)) {
-            LineChip(first.line, first.replacementBus, compact = true)
-            if (columns.platforms && first.platform.isNotEmpty()) PlatformPill(first.platform, color)
-            if (rest.isNotEmpty()) {
-                // Several changes: the last stop is where the final train is boarded, the one worth naming.
-                // 多次换乘时写最后一个换乘站：在那里上最后一班车，最值得写出来。
-                val stop = TransitPolicy.shortStopName(option.legs[option.legs.size - 2].toName)
-                Text(
-                    text = stop,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = color,
-                    textDecoration = decoration,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                rest.forEach { LineChip(it.line, it.replacementBus, compact = true) }
-                val last = rest.last()
-                if (columns.platforms && last.platform.isNotEmpty()) PlatformPill(last.platform, color)
-            }
+            RouteItems(option, struck, platforms = columns.platforms, shrinkStop = true)
         }
         Spacer(Modifier.width(ARRIVAL_GAP))
-        Text(
-            text = arrival,
-            style = timeStyle(),
-            color = color,
-            textDecoration = decoration,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.width(columns.arrival).semantics { contentDescription = arrivalDescription },
-        )
+        Arrival(option, now, struck, Modifier.width(columns.arrival), arrow = false)
     }
 }
+
+/**
+ * The route on lines of its own, for large text: it wraps between its items and leaves none out. [end] follows the last one.
+ * 大字号时单独成行的路线：在各项之间换行，一项都不省。[end] 跟在最后一项后面。
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RouteParts(option: TripOption, struck: Boolean, end: @Composable () -> Unit = {}) {
+    FlowRow(
+        Modifier.semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(SPLIT_ROUTE_GAP),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        RouteItems(option, struck, platforms = true, shrinkStop = false)
+        end()
+    }
+}
+
+@Composable
+private fun RowScope.RouteItems(option: TripOption, struck: Boolean, platforms: Boolean, shrinkStop: Boolean) {
+    val color = if (struck) MaterialTheme.colorScheme.outline else LocalContentColor.current
+    val first = option.legs.first()
+    val rest = option.legs.drop(1)
+    Ride(first, first.platform.takeIf { platforms }, color)
+    if (rest.isNotEmpty()) {
+        Text(
+            text = stopName(option),
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+            textDecoration = if (struck) TextDecoration.LineThrough else null,
+            maxLines = linesOrAll(),
+            overflow = TextOverflow.Ellipsis,
+            modifier = if (shrinkStop) Modifier.weight(1f, fill = false) else Modifier,
+        )
+        rest.forEach { leg -> Ride(leg, leg.platform.takeIf { platforms && leg === rest.last() }, color) }
+    }
+}
+
+/** A line with the platform it leaves from, which stay together when the route wraps. / 线路和它的出发站台，路线换行时不拆开。 */
+@Composable
+private fun Ride(leg: TransitLeg, platform: String?, color: Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ROUTE_GAP)) {
+        LineChip(leg.line, leg.replacementBus, compact = true)
+        if (!platform.isNullOrEmpty()) PlatformPill(platform, color)
+    }
+}
+
+/**
+ * The stop a route with a change names. With several changes that is the last one: the final train is boarded there.
+ * 换乘路线写出的那个站。多次换乘时写最后一个换乘站：在那里上最后一班车，最值得写出来。
+ */
+private fun stopName(option: TripOption): String = TransitPolicy.shortStopName(option.legs[option.legs.size - 2].toName)
+
+/**
+ * The arrival, as large as the departure. In a column of its own its place says what it is; next to the departure it takes
+ * an arrow.
+ * 到达时刻，和出发时刻一样大。单独成列时位置已说明是什么；紧跟在出发时刻后面时加箭头。
+ */
+@Composable
+private fun Arrival(option: TripOption, now: ZonedDateTime, struck: Boolean, modifier: Modifier = Modifier, arrow: Boolean = true) {
+    val arrival = Instant.ofEpochMilli(option.arrival).atZone(now.zone).format(rememberTimeFormatter())
+    val description = stringResource(R.string.transit_arrives, arrival)
+    Text(
+        text = if (arrow) ARROW + arrival else arrival,
+        style = timeStyle(),
+        color = if (struck) MaterialTheme.colorScheme.outline else LocalContentColor.current,
+        textDecoration = if (struck) TextDecoration.LineThrough else null,
+        textAlign = if (arrow) TextAlign.Start else TextAlign.End,
+        maxLines = linesOrAll(),
+        modifier = modifier.semantics { contentDescription = description },
+    )
+}
+
+private const val ARROW = "→ "
 
 /**
  * The platforms a route shows: the one it leaves from, and for a change the one where the last train is boarded, at the
@@ -406,6 +483,9 @@ private fun rememberTextWidth(): TextWidth {
 }
 
 private val ROUTE_GAP = 3.dp
+
+/** On a line of its own there is room for more, which large text needs. / 单独成行时有地方留得宽一些，大字号也需要。 */
+private val SPLIT_ROUTE_GAP = 6.dp
 private val ARRIVAL_GAP = 6.dp
 
 /** Below this the stop name is barely readable, so the platform pills give way first. / 站名再窄就几乎看不清，所以先让站台胶囊让位。 */
@@ -427,11 +507,13 @@ private val BADGE_GAP = 6.dp
  * The row shared by the train, bus and departure board cards, so the three stay identical: the expected time large on the
  * left, [head] in the middle and [badge] on the right, all centred on one line; under them the timetable time struck
  * through when late, and [content] under [head]. Extra lines such as an opposing-train warning therefore never pull the
- * time or the badge off the line chips. A divider goes above every row but a group's first. [timeWidth] and [badgeWidth],
- * when given, fix those columns so the middle is the same width on every row and the lines below keep its columns.
+ * time or the badge off the line chips. A divider goes above every row but a group's first. [timeWidth] and [badgeWidth]
+ * (when given) fix those columns, so the middle is the same width on every row and the lines below keep its columns. With
+ * large text one line may not hold it all; [layout] says how the row is then spread over several.
  * 火车、公交与发车板共用的行，三张卡片才会始终一致：左边大字是预计时刻，中间是 [head]，右边是 [badge]，三者在同一行上居中
  * 对齐；下面是晚点时划掉的时刻表时间，以及 [head] 下方的 [content]。对向车晚点之类的附加行因此不会把时刻和胶囊拉离线路标签。
- * 除每组第一行外上方都有分隔线。给了 [timeWidth] 与 [badgeWidth] 时这两列定宽，每行中间一样宽，下面的行也保持同样的列。
+ * 除每组第一行外上方都有分隔线。[timeWidth] 与 [badgeWidth]（如果给了）是这两列的固定宽度，每行中间一样宽，下面的行也保持同样的
+ * 列。大字号时一行可能放不下，[layout] 说明怎么分成几行。
  */
 @Composable
 private fun TransitRow(
@@ -440,48 +522,85 @@ private fun TransitRow(
     cancelled: Boolean,
     now: ZonedDateTime,
     divider: Boolean,
-    timeWidth: Dp? = null,
+    layout: RowLayout,
+    timeWidth: Dp,
     badgeWidth: Dp? = null,
     badge: @Composable () -> Unit,
     head: @Composable () -> Unit,
+    /** What [head] leaves to the next line when the row is not [RowLayout.ONE_LINE]. / 不是 [RowLayout.ONE_LINE] 时，[head] 留给下一行的内容。 */
+    detail: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit = {},
 ) {
     val time = rememberTimeFormatter()
     fun at(millis: Long) = Instant.ofEpochMilli(millis).atZone(now.zone).format(time)
     val faint = MaterialTheme.colorScheme.outline
-    val timeModifier = if (timeWidth != null) Modifier.width(timeWidth) else Modifier.widthIn(min = TIME_MIN_WIDTH)
+    val expectedTime = @Composable {
+        Text(
+            text = at(expected),
+            fontSize = TIME_SIZE,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (cancelled) faint else LocalContentColor.current,
+            textDecoration = if (cancelled) TextDecoration.LineThrough else null,
+            maxLines = 1,
+            modifier = Modifier.width(timeWidth),
+        )
+    }
+    // Compared as shown: a delay of a few seconds would otherwise strike "08:24" under "08:24".
+    // 按显示出来的时刻比较：否则晚几秒也会在「08:24」下面划掉「08:24」。
+    val aimedText = at(aimed).takeIf { !cancelled && it != at(expected) }
+    val aimedTime = @Composable {
+        if (aimedText != null) {
+            Text(aimedText, style = MaterialTheme.typography.labelSmall, color = faint, textDecoration = TextDecoration.LineThrough, maxLines = 1)
+        }
+    }
     if (divider) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-    Column(Modifier.padding(vertical = 5.dp)) {
+    if (layout == RowLayout.ONE_LINE) {
+        Column(Modifier.padding(vertical = 5.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                expectedTime()
+                Spacer(Modifier.width(TIME_GAP))
+                Box(Modifier.weight(1f)) { head() }
+                Spacer(Modifier.width(BADGE_GAP))
+                if (badgeWidth != null) Box(Modifier.width(badgeWidth), contentAlignment = Alignment.CenterEnd) { badge() } else badge()
+            }
+            // The timetable time goes under the expected one, which keeps the row narrow enough for 12-hour clocks.
+            // 时刻表时间放在预计时间下面，12 小时制时这一行也放得下。
+            Row {
+                Box(Modifier.width(timeWidth)) { aimedTime() }
+                Spacer(Modifier.width(TIME_GAP))
+                Column(Modifier.weight(1f), content = content)
+                if (badgeWidth != null) Spacer(Modifier.width(BADGE_GAP + badgeWidth))
+            }
+        }
+        return
+    }
+    val statusBelow = layout == RowLayout.STATUS_BELOW
+    Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = at(expected),
-                fontSize = TIME_SIZE,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (cancelled) faint else LocalContentColor.current,
-                textDecoration = if (cancelled) TextDecoration.LineThrough else null,
-                maxLines = 1,
-                modifier = timeModifier,
-            )
+            expectedTime()
             Spacer(Modifier.width(TIME_GAP))
             Box(Modifier.weight(1f)) { head() }
-            Spacer(Modifier.width(BADGE_GAP))
-            if (badgeWidth != null) Box(Modifier.width(badgeWidth), contentAlignment = Alignment.CenterEnd) { badge() } else badge()
-        }
-        // The timetable time goes under the expected one, which keeps the row narrow enough for 12-hour clocks.
-        // Compared as shown: a delay of a few seconds would otherwise strike "08:24" under "08:24".
-        // 时刻表时间放在预计时间下面，12 小时制时这一行也放得下。按显示出来的时刻比较：否则晚几秒也会在「08:24」下面划掉「08:24」。
-        val aimedText = at(aimed).takeIf { !cancelled && it != at(expected) }
-        Row {
-            Box(timeModifier) {
-                if (aimedText != null) {
-                    Text(aimedText, style = MaterialTheme.typography.labelSmall, color = faint, textDecoration = TextDecoration.LineThrough, maxLines = 1)
-                }
+            if (!statusBelow) {
+                Spacer(Modifier.width(BADGE_GAP))
+                badge()
             }
-            Spacer(Modifier.width(TIME_GAP))
-            Column(Modifier.weight(1f), content = content)
-            if (badgeWidth != null) Spacer(Modifier.width(BADGE_GAP + badgeWidth))
         }
+        // The timetable time goes with the status, which it explains. / 时刻表时间跟着它所说明的状态走。
+        if (statusBelow) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TIME_GAP, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                aimedTime()
+                badge()
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { detail() }
+            if (!statusBelow && aimedText != null) {
+                Spacer(Modifier.width(TIME_GAP))
+                aimedTime()
+            }
+        }
+        content()
     }
 }
 
@@ -507,7 +626,7 @@ private fun LineChip(line: String, replacementBus: Boolean = false, compact: Boo
                 painterResource(R.drawable.ic_bus),
                 contentDescription = stringResource(R.string.transit_replacement_bus),
                 tint = content,
-                modifier = Modifier.size(LINE_CHIP_ICON).padding(end = 2.dp),
+                modifier = Modifier.size(LINE_CHIP_ICON.withText()).padding(end = 2.dp),
             )
         }
         Text(
@@ -521,11 +640,13 @@ private fun LineChip(line: String, replacementBus: Boolean = false, compact: Boo
     }
 }
 
-/** How wide a compact [LineChip] is for a leg, from the same padding and icon size it draws with. / 紧凑 [LineChip] 显示某一段时有多宽，用的是它绘制时同样的内边距与图标尺寸。 */
+/** How wide a [LineChip] is, from the same padding and icon size it draws with. / [LineChip] 有多宽，用的是它绘制时同样的内边距与图标尺寸。 */
 @Composable
-private fun lineChipWidth(textWidth: TextWidth): (TransitLeg) -> Dp {
+private fun lineChipWidth(textWidth: TextWidth, compact: Boolean): (line: String, replacementBus: Boolean) -> Dp {
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
-    return { leg -> textWidth(leg.line.ifEmpty { "–" }, style) + LINE_CHIP_COMPACT_PADDING * 2 + if (leg.replacementBus) LINE_CHIP_ICON else 0.dp }
+    val padding = (if (compact) LINE_CHIP_COMPACT_PADDING else LINE_CHIP_PADDING) * 2
+    val icon = LINE_CHIP_ICON.withText()
+    return { line, replacementBus -> textWidth(line.ifEmpty { "–" }, style) + padding + if (replacementBus) icon else 0.dp }
 }
 
 private val LINE_CHIP_PADDING = 6.dp
@@ -559,26 +680,57 @@ internal fun BoardsCard(
         val results = snapshot?.value?.boards.orEmpty().associateBy { it.boardId }
         if (snapshot == null && error == null) SkeletonLines()
         val visible = usable.associate { board -> board.id to results[board.id]?.let { TransitPolicy.visibleDepartures(it.departures, now) } }
-        // One time column for the whole card, so 12-hour times do not shift some rows. / 整张卡片共用一个时刻列宽，12 小时制时各行不会错开。
-        val timeWidth = timeColumnWidth(visible.values.filterNotNull().flatten().map { it.expected to it.aimed }, now, rememberTextWidth())
-        usable.forEach { board ->
-            val result = results[board.id] ?: return@forEach
-            val departures = visible[board.id].orEmpty()
-            Text(
-                text = board.stop.name,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            when {
-                !result.answered -> Hint(stringResource(R.string.transit_stop_no_data), maxLines = 3)
-                departures.isEmpty() -> Hint(stringResource(R.string.transit_no_departures))
+        val textWidth = rememberTextWidth()
+        BoxWithConstraints {
+            // One time column and one layout for the whole card, so 12-hour times do not shift some rows.
+            // 整张卡片共用一个时刻列宽和一种排法，12 小时制时各行不会错开。
+            val columns = departureColumns(visible.values.filterNotNull().flatten(), now, maxWidth, textWidth)
+            Column {
+                usable.forEach { board ->
+                    val result = results[board.id] ?: return@forEach
+                    val departures = visible[board.id].orEmpty()
+                    Text(
+                        text = board.stop.name,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                    when {
+                        !result.answered -> Hint(stringResource(R.string.transit_stop_no_data), maxLines = 3)
+                        departures.isEmpty() -> Hint(stringResource(R.string.transit_no_departures))
+                    }
+                    departures.forEachIndexed { i, departure ->
+                        DepartureRow(departure, now, columns.time, columns.layouts.getValue(departure), divider = i > 0)
+                    }
+                }
             }
-            departures.forEachIndexed { i, departure -> DepartureRow(departure, now, timeWidth, divider = i > 0) }
         }
         if (error != null) ErrorLine(error)
         Attribution()
     }
+}
+
+/** The time column of a departures card and the layout of each of its rows. / 发车板卡片的时刻列宽与每一行的排法。 */
+private class DepartureColumns(val time: Dp, val layouts: Map<BoardDeparture, RowLayout>)
+
+@Composable
+private fun departureColumns(departures: List<BoardDeparture>, now: ZonedDateTime, width: Dp, textWidth: TextWidth): DepartureColumns {
+    val time = timeColumnWidth(departures.map { it.expected to it.aimed }, now, textWidth)
+    if (!largeText()) return DepartureColumns(time, departures.associateWith { RowLayout.ONE_LINE })
+    val chip = lineChipWidth(textWidth, compact = false)
+    val pill = platformPillWidth(textWidth)
+    val pillStyle = statusChipStyle()
+    val textStyle = MaterialTheme.typography.bodySmall
+    val times = departures.map {
+        val platform = if (it.platform.isEmpty()) 0.dp else DEPARTURE_GAP + pill(it.platform)
+        val status = statusLabel(TransitPolicy.legStatus(it)).text
+        time + TIME_GAP + chip(it.line, it.replacementBus) + platform + BADGE_GAP + textWidth(status, pillStyle) + STATUS_CHIP_PADDING * 2
+    }
+    val whole = departures.mapIndexed { i, it ->
+        val countdown = countdownText(it, now)?.let { text -> DEPARTURE_GAP + textWidth(text, textStyle) } ?: 0.dp
+        times[i] + DEPARTURE_GAP + textWidth(ARROW + it.frontText, textStyle) + countdown
+    }
+    return DepartureColumns(time, departures.zip(rowLayouts(width - ROUNDING, whole, times)).toMap())
 }
 
 /**
@@ -586,7 +738,7 @@ internal fun BoardsCard(
  * 一班车，用 [TransitRow] 排：[DepartureLine] 与时刻同一行，替代巴士在下面再注明。
  */
 @Composable
-private fun DepartureRow(departure: BoardDeparture, now: ZonedDateTime, timeWidth: Dp, divider: Boolean) {
+private fun DepartureRow(departure: BoardDeparture, now: ZonedDateTime, timeWidth: Dp, layout: RowLayout, divider: Boolean) {
     val status = TransitPolicy.legStatus(departure)
     val cancelled = status.state == LegState.CANCELLED
     TransitRow(
@@ -595,47 +747,58 @@ private fun DepartureRow(departure: BoardDeparture, now: ZonedDateTime, timeWidt
         cancelled = cancelled,
         now = now,
         divider = divider,
+        layout = layout,
         timeWidth = timeWidth,
         badge = { StatusBadge(status) },
-        head = { DepartureLine(departure, now, cancelled) },
+        head = { DepartureLine(departure, now, cancelled, whole = layout == RowLayout.ONE_LINE) },
+        detail = { DepartureText(listOfNotNull(ARROW + departure.frontText, countdownText(departure, now)).joinToString(" "), cancelled) },
     ) {
         if (departure.replacementBus) Hint(stringResource(R.string.transit_replacement_bus))
     }
 }
 
 /**
- * The line, the platform as the same outlined pill as on the train card, the destination, and the countdown within the hour.
- * 线路、与火车卡片相同的描边站台胶囊、终点，一小时内再加倒计时。
+ * The line, the platform as the same outlined pill as on the train card, and, when the row is [whole] on one line, the
+ * destination and the countdown within the hour.
+ * 线路、与火车卡片相同的描边站台胶囊；整行 [whole] 排在一行时，再加终点和一小时内的倒计时。
  */
 @Composable
-private fun DepartureLine(departure: BoardDeparture, now: ZonedDateTime, cancelled: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        val color = if (cancelled) MaterialTheme.colorScheme.outline else LocalContentColor.current
+private fun DepartureLine(departure: BoardDeparture, now: ZonedDateTime, cancelled: Boolean, whole: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(DEPARTURE_GAP)) {
         LineChip(departure.line, departure.replacementBus)
-        if (departure.platform.isNotEmpty()) PlatformPill(departure.platform, color)
-        val decoration = if (cancelled) TextDecoration.LineThrough else null
-        // A long destination gives way first, so the countdown stays readable.
-        // 终点名太长时先省略它，倒计时始终看得见。
-        Text(
-            text = "→ ${departure.frontText}",
-            style = MaterialTheme.typography.bodySmall,
-            color = color,
-            textDecoration = decoration,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        TransitPolicy.minutesUntil(departure.expected, now)?.let { minutes ->
-            Text(
-                text = "· " + if (minutes < 1) stringResource(R.string.transit_now) else pluralStringResource(R.plurals.transit_minutes, minutes, minutes),
-                style = MaterialTheme.typography.bodySmall,
-                color = color,
-                textDecoration = decoration,
-                maxLines = 1,
-            )
+        if (departure.platform.isNotEmpty()) PlatformPill(departure.platform, departureColor(cancelled))
+        if (whole) {
+            // A long destination gives way first, so the countdown stays readable.
+            // 终点名太长时先省略它，倒计时始终看得见。
+            DepartureText(ARROW + departure.frontText, cancelled, Modifier.weight(1f, fill = false))
+            countdownText(departure, now)?.let { DepartureText(it, cancelled) }
         }
     }
 }
+
+@Composable
+private fun DepartureText(text: String, cancelled: Boolean, modifier: Modifier = Modifier) {
+    Text(
+        text = text.keepUnits(),
+        style = MaterialTheme.typography.bodySmall,
+        color = departureColor(cancelled),
+        textDecoration = if (cancelled) TextDecoration.LineThrough else null,
+        maxLines = linesOrAll(),
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun departureColor(cancelled: Boolean): Color = if (cancelled) MaterialTheme.colorScheme.outline else LocalContentColor.current
+
+/** "· 11 min", within the hour. / 「· 11 分钟」，一小时以内才有。 */
+@Composable
+private fun countdownText(departure: BoardDeparture, now: ZonedDateTime): String? = TransitPolicy.minutesUntil(departure.expected, now)?.let { minutes ->
+    "· " + if (minutes < 1) stringResource(R.string.transit_now) else pluralStringResource(R.plurals.transit_minutes, minutes, minutes)
+}
+
+private val DEPARTURE_GAP = 4.dp
 
 /** A status pill's text and colour. / 状态胶囊的文字与颜色。 */
 private class StatusLabel(val text: String, val color: Color)
@@ -669,7 +832,7 @@ private fun Hint(text: AnnotatedString, maxLines: Int = 1, color: Color = Materi
         text,
         style = MaterialTheme.typography.bodySmall,
         color = color,
-        maxLines = maxLines,
+        maxLines = linesOrAll(maxLines),
         overflow = TextOverflow.Ellipsis,
     )
 }

@@ -2,7 +2,6 @@ package io.github.lonemoonspace.dayloom.app
 
 import android.Manifest
 import android.app.Application
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.luminance
@@ -57,10 +56,7 @@ import io.github.lonemoonspace.dayloom.core.module.SettingsSection
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
 import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
 import io.github.lonemoonspace.dayloom.core.storage.StoredItem
-import io.github.lonemoonspace.dayloom.core.time.FixedClock
-import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.LocalBackgroundStop
-import io.github.lonemoonspace.dayloom.core.ui.theme.DayloomTheme
 import io.github.lonemoonspace.dayloom.core.ui.theme.ThemePreset
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.update.Release
@@ -131,6 +127,27 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.flow.flowOf
 import okhttp3.OkHttpClient
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import io.github.lonemoonspace.dayloom.app.nav.HomeBar
+import io.github.lonemoonspace.dayloom.core.ui.CompactTopBar
+import io.github.lonemoonspace.dayloom.feature.football.domain.FootballPolicy
+import io.github.lonemoonspace.dayloom.feature.football.domain.Scorer
+import io.github.lonemoonspace.dayloom.feature.football.domain.Scorers
+import io.github.lonemoonspace.dayloom.feature.football.domain.TableGroup
+import io.github.lonemoonspace.dayloom.feature.football.domain.TableRow
+import io.github.lonemoonspace.dayloom.feature.football.ui.TableContent
+import io.github.lonemoonspace.dayloom.feature.football.ui.leagueTable
+import io.github.lonemoonspace.dayloom.feature.football.ui.scorerTable
+import io.github.lonemoonspace.dayloom.feature.football.ui.tableColumns
+import io.github.lonemoonspace.dayloom.feature.football.ui.tableLines
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -140,15 +157,17 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Draws the home cards with made-up data, at the 384 dp width of a common phone, in both languages and in the dark; the
- * pictures in `src/test/screenshots/` double as mock-ups of the current look. Nothing is drawn in a plain test run:
- * `-Pscreenshots=record` rewrites the pictures, and `-Pscreenshots=compare` leaves them alone and writes
- * `build/outputs/roborazzi/<name>_compare.png` for each card that no longer looks like its picture, which CI uploads.
- * Record on Linux, where CI runs: another OS rasterises text slightly differently.
- * 用虚构数据画出首页卡片：宽度取常见手机的 384 dp，中英文各一份，外加深色；`src/test/screenshots/` 里的图片同时也是当前样子的
- * 效果图。普通的测试运行不画任何东西：`-Pscreenshots=record` 重写这些图片；`-Pscreenshots=compare` 不动它们，只给每张与图片
- * 不再一致的卡片写一张 `build/outputs/roborazzi/<名字>_compare.png`，由 CI 上传。请在 Linux（CI 所在的系统）上录制：其他系统的
- * 文字渲染略有差别。
+ * Draws the home cards with made-up data, at the 384 dp width of a common phone, in both languages, in the dark and, for the
+ * cards full of text, in the font sizes of [LARGE_TEXT]; the pictures in `src/test/screenshots/` double as mock-ups of the
+ * current look. `-Pscreenshots=record` rewrites the pictures, and `-Pscreenshots=compare` leaves them alone and writes
+ * `build/outputs/roborazzi/<name>_compare.png` for each card that no longer looks like its picture, which CI uploads. Record
+ * on Linux, where CI runs: another OS rasterises text slightly differently. A plain test run draws nothing. In every run each
+ * card must come through [largeTextProblems], so that no text is cut in large text.
+ * 用虚构数据画出首页卡片：宽度取常见手机的 384 dp，中英文各一份，外加深色；文字多的卡片还画 [LARGE_TEXT] 里的各档字号。
+ * `src/test/screenshots/` 里的图片同时也是当前样子的效果图。`-Pscreenshots=record` 重写这些图片；`-Pscreenshots=compare` 不动
+ * 它们，只给每张与图片不再一致的卡片写一张 `build/outputs/roborazzi/<名字>_compare.png`，由 CI 上传。请在 Linux（CI 所在的系统）上
+ * 录制：其他系统的文字渲染略有差别。普通的测试运行不画图。无论哪种运行，每张卡片都要通过 [largeTextProblems]：大字号下没有文字
+ * 看不全。
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -203,7 +222,7 @@ class CardScreenshotTest {
 
     @Test
     fun `train card`() {
-        shots("train") { TrainCard() }
+        shots("train", large = true) { TrainCard() }
     }
 
     @Composable
@@ -243,7 +262,7 @@ class CardScreenshotTest {
 
     @Test
     fun `departure board card`() {
-        shots("boards", variants = listOf("en", "zh")) { BoardsCard() }
+        shots("boards", variants = listOf("en", "zh"), large = true) { BoardsCard() }
         // One stop with nothing to show, one the provider sent nothing for. / 一个站没有班次，另一个站没取到数据。
         val stops = listOf("Lindvik", "Nordby", "Vestby").mapIndexed { i, name -> FavouriteBoard("board$i", TransitStop("stop:$i", name)) }
         val quiet = Boards(
@@ -315,7 +334,7 @@ class CardScreenshotTest {
     @Test
     fun `weather card`() {
         val forecast = forecast()
-        shots("weather", variants = listOf("en", "zh")) {
+        shots("weather", variants = listOf("en", "zh"), large = true) {
             WeatherCard(snapshot(forecast), null, { _, _ -> false }, warnings = listOf(windWarning), coordinates = sunSpot)
         }
         // Any place but Home is named in front of the condition. / 不是家的地点，名字写在天气状况前面。
@@ -340,7 +359,7 @@ class CardScreenshotTest {
         val status = TrafficStatus(durationSec = 1_560, staticDurationSec = 1_260, delaySec = 300, distanceMeters = 23_400, level = TrafficLevel.SLIGHT, direction = Direction.TO_WORK)
         val home = Place(id = Place.HOME, name = "Lindvik", lat = 60.0, lon = 10.0)
         val work = Place(id = Place.WORK, name = "Nordby", lat = 60.1, lon = 10.2)
-        shots("traffic", variants = listOf("en", "zh")) { TrafficCard(snapshot(status), null, { _, _ -> false }, home, work, 0) {} }
+        shots("traffic", variants = listOf("en", "zh"), large = true) { TrafficCard(snapshot(status), null, { _, _ -> false }, home, work, 0) {} }
     }
 
     /**
@@ -377,7 +396,7 @@ class CardScreenshotTest {
 
     @Test
     fun `reminders card`() {
-        shots("reminders", variants = listOf("en", "zh")) { RemindersCard(flowOf(reminders)) }
+        shots("reminders", variants = listOf("en", "zh"), large = true) { RemindersCard(flowOf(reminders)) }
     }
 
     /**
@@ -390,7 +409,7 @@ class CardScreenshotTest {
             Anniversary(id = "day1", name = "Wedding anniversary", kind = AnniversaryKind.ANNIVERSARY, month = 10, day = 20, year = 2022),
             Anniversary(id = "day2", name = "Mum's birthday", calendar = CalendarSystem.LUNAR, month = 9, day = 16, year = 1965),
         )
-        shots("calendar-header", variants = listOf("en", "zh")) {
+        shots("calendar-header", variants = listOf("en", "zh"), large = true) {
             CalendarHeader(showLunar = true, countries = setOf(HolidayCountry.CN), anniversaries = days, lunar = LunarJavaProvider())
         }
     }
@@ -423,7 +442,7 @@ class CardScreenshotTest {
 
     @Test
     fun `blanket card`() {
-        shots("blanket") { BlanketCard(snapshot(blanketYear), null, { _, _ -> false }) {} }
+        shots("blanket", large = true) { BlanketCard(snapshot(blanketYear), null, { _, _ -> false }) {} }
     }
 
     /** The whole year as the sheet shows it. / 面板里显示的全年。 */
@@ -435,7 +454,7 @@ class CardScreenshotTest {
 
     @Test
     fun `todo card`() {
-        shots("todo") { TodoCard(flowOf(todos)) {} }
+        shots("todo", large = true) { TodoCard(flowOf(todos)) {} }
     }
 
     /**
@@ -489,7 +508,7 @@ class CardScreenshotTest {
                 Headline(3, "Short one", "Example Blog", at(6, 15)),
             ),
         )
-        shots("news", variants = listOf("en", "zh")) { NewsCard(summary, configured = true, feeds = true, error = null, stale = false, pushRejected = false) }
+        shots("news", variants = listOf("en", "zh"), large = true) { NewsCard(summary, configured = true, feeds = true, error = null, stale = false, pushRejected = false) }
     }
 
     private val article = StoredArticle(
@@ -555,17 +574,18 @@ class CardScreenshotTest {
         }
     }
 
+    /** Teams without a crest, so their letters stand in for it and nothing is loaded. / 没有队徽地址的球队，用字母代替，不加载任何东西。 */
+    private val teams = listOf("Nordby", "Racing de Lindvik", "Vestby United", "Sentrum", "Union Saint-Gilloise").mapIndexed { i, name ->
+        TeamRef(id = i + 1, name = name, shortName = name, tla = name.take(3).uppercase())
+    }
+
     /**
-     * The fixtures: the next match large, with one team's name on two lines, then a coming one and two results. The teams
-     * have no crest, so their letters stand in for it and nothing is loaded.
-     * 赛程：下一场用大卡片，其中一队的名字占两行；下面是一场后面的比赛和两场赛果。球队没有队徽地址，用字母代替，不加载任何东西。
+     * The fixtures: the next match large, with one team's name on two lines, then a coming one and two results.
+     * 赛程：下一场用大卡片，其中一队的名字占两行；下面是一场后面的比赛和两场赛果。
      */
     @Test
     @Config(qualifiers = "w384dp-h760dp-xhdpi")
     fun `football fixtures`() {
-        val teams = listOf("Nordby", "Racing de Lindvik", "Vestby United", "Sentrum").mapIndexed { i, name ->
-            TeamRef(id = i + 1, name = name, shortName = name, tla = name.take(3).uppercase())
-        }
         fun match(id: Long, days: Long, hour: Int, status: MatchStatus, home: Int, away: Int, goals: Pair<Int, Int>? = null) = Match(
             id = id,
             kickoff = now.plusDays(days).withHour(hour).withMinute(0).toInstant().toEpochMilli(),
@@ -588,7 +608,44 @@ class CardScreenshotTest {
             scorers = null, scorersFetchedAt = null, scorersError = null, scorersStale = false,
             tableMaxAge = Duration.ofHours(12),
         )
-        shots("football-fixtures", variants = listOf("en", "zh"), margin = false) { FootballTab(data, now, CrestLoader(OkHttpClient())) }
+        shots("football-fixtures", variants = listOf("en", "zh"), margin = false, large = true) { FootballTab(data, now, CrestLoader(OkHttpClient())) }
+    }
+
+    /** A league-phase table with its zones, and the top scorers. / 联赛阶段的积分榜（带晋级区色条），以及射手榜。 */
+    @Test
+    fun `football tables`() {
+        val rows = teams.mapIndexed { i, team ->
+            TableRow(position = i * 8 + 1, team = team, played = 8, won = 8 - 2 * i, draw = i % 2, lost = 2 * i - i % 2, goalDifference = 17 - 9 * i, points = 24 - 6 * i + i % 2)
+        }
+        shots("football-table", variants = listOf("en", "zh"), large = true) { Table(leagueTable(FootballPolicy.LEAGUE_STAGE, TableGroup(rows = rows))) }
+        val scorers = teams.mapIndexed { i, team ->
+            Scorer(player = listOf("K. Nordmann", "Pierre-Emerick Lindvikstad", "A. Example")[i % 3], team = team, playedMatches = 38 - i, goals = 31 - 4 * i, penalties = (10 - i).takeIf { i != 2 })
+        }
+        shots("football-scorers", variants = listOf("en", "zh"), large = true) { Table(scorerTable(Scorers(scorers = scorers))) }
+    }
+
+    @Composable
+    private fun Table(content: TableContent) = BoxWithConstraints {
+        val columns = tableColumns(content, maxWidth)
+        LazyColumn { tableLines(content, columns, teamId = 1, CrestLoader(OkHttpClient())) }
+    }
+
+    /**
+     * The home page's bar with the slogan, one of a module's tab, and one of a settings page with a long title.
+     * 首页带标语的顶栏、模块标签页的顶栏，以及标题很长的设置页的顶栏。
+     */
+    @Test
+    fun `top bars`() {
+        shots("top-bars", variants = listOf("en", "zh"), margin = false, large = true) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HomeBar {
+                    IconButton(onClick = {}) { Icon(Icons.Default.Edit, contentDescription = null) }
+                    IconButton(onClick = {}) { Icon(Icons.Default.Refresh, contentDescription = null) }
+                }
+                CompactTopBar(title = stringResource(R.string.football_title)) { IconButton(onClick = {}) { Icon(Icons.Default.Settings, contentDescription = null) } }
+                CompactTopBar(title = stringResource(SettingsPage.LANGUAGE.title), onBack = {})
+            }
+        }
     }
 
     /** A newer version as GitHub would describe it; the notes follow the CHANGELOG layout. / GitHub 描述的新版本；说明按 CHANGELOG 的格式。 */
@@ -679,13 +736,6 @@ class CardScreenshotTest {
         }
     }
 
-    /**
-     * One picture per variant: Robolectric resource qualifiers joined by `-` (`zh`, `en-night`), which is also the file suffix.
-     * English is drawn with a 12-hour clock and Chinese with a 24-hour one, set explicitly: left unset, Android asks the JDK
-     * what the language prefers, and JDK versions disagree about Chinese.
-     * 每个变体一张图：变体是用 `-` 连起来的 Robolectric 资源限定符（`zh`、`en-night`），同时也是文件名后缀。英文用 12 小时制、
-     * 中文用 24 小时制，并且显式设定：不设的话 Android 会去问 JDK 这种语言习惯用哪种，而不同版本的 JDK 对中文的回答不一样。
-     */
     /**
      * The settings list, which brings its own margins and is taller than one card, so the picture is the whole list.
      * 设置列表：它自带边距、也比一张卡片高，所以图片是整个列表。
@@ -792,30 +842,31 @@ class CardScreenshotTest {
         onWeaveBackground = {},
     )
 
+    /**
+     * One picture per variant: Robolectric resource qualifiers joined by `-` (`zh`, `en-night`), which is also the file suffix.
+     * With [large], also one per language at each of the [LARGE_TEXT] sizes. Drawn or not, no text may be cut at those sizes.
+     * 每个变体一张图：变体是用 `-` 连起来的 Robolectric 资源限定符（`zh`、`en-night`），同时也是文件名后缀。[large] 时，每种语言在
+     * [LARGE_TEXT] 的每一档字号下再各画一张。不管画不画，这几档字号下都不许有看不全的文字。
+     */
     private fun shots(
         name: String,
         variants: List<String> = listOf("en", "zh", "en-night"),
         margin: Boolean = true,
+        large: Boolean = false,
         content: @Composable () -> Unit,
     ) {
-        for (variant in variants) {
-            shot(variant, "src/test/screenshots/$name-$variant.png") {
-                Surface(color = MaterialTheme.colorScheme.background) { Column(Modifier.padding(if (margin) 12.dp else 0.dp)) { content() } }
-            }
+        val page = @Composable {
+            Surface(color = MaterialTheme.colorScheme.background) { Column(Modifier.padding(if (margin) 12.dp else 0.dp)) { content() } }
         }
+        for (variant in variants) shot(variant, "src/test/screenshots/$name-$variant.png", content = page)
+        if (large) {
+            for (language in listOf("en", "zh")) for (scale in LARGE_TEXT) shot(language, "src/test/screenshots/$name-$language-${scale}x.png", scale, page)
+        }
+        assertEquals(emptyList<String>(), largeTextProblems(name, now, page))
     }
 
-    private fun shot(variant: String, path: String, content: @Composable () -> Unit) {
-        // Qualifiers add up, so a night picture would leave the ones after it dark. / 限定符是累加的，画过一张深色之后，后面的图也会跟着变深。
-        RuntimeEnvironment.setQualifiers("+notnight")
-        RuntimeEnvironment.setQualifiers("+$variant")
-        val clock = if (variant.startsWith("en")) "12" else "24"
-        Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, clock)
-        captureRoboImage(path) {
-            CompositionLocalProvider(LocalAppClock provides FixedClock(now)) {
-                // A fixed preset: the default follows the wallpaper, which a test has none of. / 固定用一个预设：默认配色跟随壁纸，而测试里没有壁纸。
-                DayloomTheme(preset = ThemePreset.NORDIC_DAWN.id) { content() }
-            }
-        }
+    private fun shot(variant: String, path: String, fontScale: Float = 1f, content: @Composable () -> Unit) {
+        setPhone(variant, fontScale)
+        captureRoboImage(path) { TestTheme(now, content) }
     }
 }

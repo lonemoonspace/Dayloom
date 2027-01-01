@@ -24,11 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -46,18 +42,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.asString
+import io.github.lonemoonspace.dayloom.core.ui.DialogColumn
+import io.github.lonemoonspace.dayloom.core.ui.EndRow
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
+import io.github.lonemoonspace.dayloom.core.ui.Segments
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
 import io.github.lonemoonspace.dayloom.core.ui.hourText
+import io.github.lonemoonspace.dayloom.core.ui.keepUnits
+import io.github.lonemoonspace.dayloom.core.ui.largeText
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
@@ -85,39 +92,52 @@ internal fun AnniversaryLine(o: Occurrence) {
     val accent = if (today) MaterialTheme.statusColors.red else null
     // Same text size on both sides, so centring lines them up; the name gives way first, so the countdown is never cut.
     // 两边字号相同，居中即对齐；名字先让位，倒计时永远完整。
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
+    EndRow(
+        gap = 12.dp,
+        end = {
             Text(
-                text = o.entry.name,
+                text = if (today) {
+                    stringResource(R.string.calendar_anniv_today)
+                } else {
+                    stringResource(R.string.calendar_anniv_when, keptText(o), countdown(o.daysUntil)).keepUnits()
+                },
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.SemiBold,
-                color = accent ?: MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
+                color = accent ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = linesOrAll(),
             )
-            yearsText(o)?.let {
+        },
+    ) {
+        val years = yearsText(o)?.asString()
+        val nameColor = accent ?: MaterialTheme.colorScheme.onSurface
+        val yearsColor = accent ?: MaterialTheme.colorScheme.onSurfaceVariant
+        if (largeText()) {
+            // One text, so the age follows the last word of a name that wraps. / 写成一段文字，名字换行时岁数紧跟在最后一个字后面。
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = nameColor)) { append(o.entry.name) }
+                    if (years != null) append("  ${years.keepUnits()}")
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = yearsColor,
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = it.asString(),
+                    text = o.entry.name,
                     style = MaterialTheme.typography.bodySmall,
-                    color = accent ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    color = nameColor,
                     maxLines = 1,
-                    modifier = Modifier.padding(start = 6.dp),
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                if (years != null) {
+                    Text(years, style = MaterialTheme.typography.bodySmall, color = yearsColor, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+                }
             }
         }
-        Text(
-            text = if (today) {
-                stringResource(R.string.calendar_anniv_today)
-            } else {
-                stringResource(R.string.calendar_anniv_when, keptText(o), countdown(o.daysUntil))
-            },
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = accent ?: MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 12.dp),
-        )
     }
 }
 
@@ -299,13 +319,11 @@ private fun Editor(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            OutlinedTextField(
+            LabeledField(
                 value = name,
                 onValueChange = { name = it.take(AnniversaryPolicy.NAME_MAX) },
-                singleLine = true,
-                label = { Text(stringResource(R.string.calendar_anniv_name)) },
+                label = stringResource(R.string.calendar_anniv_name),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth(),
             )
             Segments(
                 labels = listOf(stringResource(R.string.calendar_anniv_birthday), stringResource(R.string.calendar_anniv_anniversary)),
@@ -340,19 +358,13 @@ private fun Editor(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedTextField(
+            LabeledField(
                 value = year,
                 onValueChange = { year = it.filter(Char::isDigit).take(4) },
-                singleLine = true,
+                label = stringResource(R.string.calendar_anniv_year),
                 isError = !yearOk,
-                label = { Text(stringResource(R.string.calendar_anniv_year)) },
-                supportingText = if (calendar == CalendarSystem.LUNAR) {
-                    { Text(stringResource(R.string.calendar_anniv_year_lunar_hint)) }
-                } else {
-                    null
-                },
+                supporting = if (calendar == CalendarSystem.LUNAR) stringResource(R.string.calendar_anniv_year_lunar_hint) else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
             )
             Text(
                 text = stringResource(R.string.calendar_anniv_remind),
@@ -408,7 +420,7 @@ private fun WhichDayDialog(
             Text(stringResource(if (draft.kind == AnniversaryKind.BIRTHDAY) R.string.calendar_anniv_which_birthday else R.string.calendar_anniv_which))
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DialogColumn {
                 born?.let {
                     Text(stringResource(R.string.calendar_anniv_same_day, it.format(rememberPatternFormatter("yMMMd")), lunarText, lunarEntry.year))
                 }
@@ -469,28 +481,13 @@ private fun remindChoice(days: Int): String = when {
     else -> pluralStringResource(R.plurals.calendar_anniv_choice_days, days, days)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Segments(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        labels.forEachIndexed { index, label ->
-            SegmentedButton(
-                selected = selected == index,
-                onClick = { onSelect(index) },
-                shape = SegmentedButtonDefaults.itemShape(index, labels.size),
-                icon = {},
-            ) { Text(label, maxLines = 1) }
-        }
-    }
-}
-
 /** A button that opens a menu of [options]. / 点开是 [options] 菜单的按钮。 */
 @Composable
 private fun Choice(options: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(options.getOrElse(selected) { "" }, maxLines = 1)
+            Text(options.getOrElse(selected) { "" }, maxLines = linesOrAll())
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEachIndexed { index, option ->

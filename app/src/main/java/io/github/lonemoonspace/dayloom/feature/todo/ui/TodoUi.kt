@@ -26,18 +26,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,19 +62,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
+import io.github.lonemoonspace.dayloom.core.ui.DateDialog
+import io.github.lonemoonspace.dayloom.core.ui.EndRow
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
 import io.github.lonemoonspace.dayloom.core.ui.dateText
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
+import io.github.lonemoonspace.dayloom.core.ui.withText
 import io.github.lonemoonspace.dayloom.feature.todo.TodoSettings
 import io.github.lonemoonspace.dayloom.feature.todo.domain.TodoItem
 import io.github.lonemoonspace.dayloom.feature.todo.domain.TodoPolicy
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 
@@ -156,7 +155,7 @@ internal fun TodoCard(settings: Flow<TodoSettings>, update: TodoUpdate) {
             // The "+" lines up with the circles and the arrow with the chips. / 「+」对齐圆圈，箭头对齐标签。
             Box(Modifier.weight(1f)) {
                 FlushTextButton(onClick = { editing = NEW }) {
-                    Box(Modifier.width(CHECK_WIDTH)) { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp)) }
+                    Box(Modifier.width(CHECK_WIDTH.withText())) { Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp.withText())) }
                     Text(stringResource(R.string.todo_add))
                 }
             }
@@ -167,7 +166,7 @@ internal fun TodoCard(settings: Flow<TodoSettings>, update: TodoUpdate) {
                         Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(18.dp.withText()),
                     )
                 }
             }
@@ -315,25 +314,30 @@ private fun TodoRow(
     val item = entry.item
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.heightIn(min = ROW_HEIGHT)) {
         Check(item.done, onToggle)
-        Text(
-            item.title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (item.done) FontWeight.Normal else FontWeight.SemiBold,
-            color = if (item.done) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
-            textDecoration = if (item.done) TextDecoration.LineThrough else null,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .clickable(role = Role.Button, onClick = onOpen)
-                .padding(vertical = 6.dp),
-        )
-        when {
-            trailing != null -> trailing()
-            !item.done && entry.date != null -> {
-                Spacer(Modifier.width(8.dp))
-                StatusChip(dueText(entry), dueColor(entry.group))
-            }
+        EndRow(
+            Modifier.weight(1f),
+            // An undo button brings its own gap. / 撤销按钮自带间距。
+            gap = if (trailing != null) 0.dp else 8.dp,
+            end = {
+                when {
+                    trailing != null -> trailing()
+                    !item.done && entry.date != null -> StatusChip(dueText(entry), dueColor(entry.group))
+                }
+            },
+        ) {
+            Text(
+                item.title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (item.done) FontWeight.Normal else FontWeight.SemiBold,
+                color = if (item.done) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.onSurface,
+                textDecoration = if (item.done) TextDecoration.LineThrough else null,
+                maxLines = linesOrAll(),
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onOpen)
+                    .padding(vertical = 6.dp),
+            )
         }
     }
 }
@@ -349,12 +353,12 @@ private fun Check(done: Boolean, onToggle: () -> Unit) {
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = Modifier
-            .size(CHECK_WIDTH, ROW_HEIGHT)
+            .size(CHECK_WIDTH.withText(), ROW_HEIGHT)
             .toggleable(value = done, role = Role.Checkbox, onValueChange = { onToggle() })
             .semantics { contentDescription = label },
     ) {
         val circle = Modifier
-            .size(20.dp)
+            .size(20.dp.withText())
             .then(
                 if (done) {
                     Modifier.background(primary, CircleShape)
@@ -363,7 +367,7 @@ private fun Check(done: Boolean, onToggle: () -> Unit) {
                 },
             )
         Box(circle, contentAlignment = Alignment.Center) {
-            if (done) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp))
+            if (done) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(14.dp.withText()))
         }
     }
 }
@@ -401,16 +405,13 @@ private fun Editor(initial: TodoItem?, today: LocalDate, update: TodoUpdate, onC
                 .padding(bottom = 12.dp)
                 .navigationBarsPadding(),
         ) {
-            OutlinedTextField(
+            LabeledField(
                 value = title,
                 onValueChange = { title = it.take(TodoPolicy.TITLE_MAX) },
-                singleLine = true,
-                label = { Text(stringResource(R.string.todo_title_hint)) },
+                label = stringResource(R.string.todo_title_hint),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focus),
+                modifier = Modifier.focusRequester(focus),
             )
             // Wraps on a narrow screen or with large text, like the other chip rows. / 窄屏或大字号时换行，与其他按钮行一致。
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -449,20 +450,14 @@ private fun Editor(initial: TodoItem?, today: LocalDate, update: TodoUpdate, onC
     }
 
     if (picking) {
-        // The picker works in UTC midnights; converting through UTC keeps the chosen calendar day. / 日期选择器以 UTC 零点计；经 UTC 换算才能保持所选的日历日。
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = (date ?: today).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        )
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { due = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }
-                    picking = false
-                }) { Text(stringResource(R.string.common_save)) }
+        DateDialog(
+            initial = date ?: today,
+            onDismiss = { picking = false },
+            onConfirm = {
+                due = it.toString()
+                picking = false
             },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.common_cancel)) } },
-        ) { DatePicker(state) }
+        )
     }
 }
 

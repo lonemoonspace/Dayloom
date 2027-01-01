@@ -5,20 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -39,7 +35,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lonemoonspace.dayloom.R
+import io.github.lonemoonspace.dayloom.core.ui.DateDialog
+import io.github.lonemoonspace.dayloom.core.ui.DialogColumn
+import io.github.lonemoonspace.dayloom.core.ui.EndRow
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
 import io.github.lonemoonspace.dayloom.core.ui.NotifySwitch
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.STATUS_CHIP_PADDING
@@ -47,6 +47,7 @@ import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.StatusChip
 import io.github.lonemoonspace.dayloom.core.ui.TimeDialog
 import io.github.lonemoonspace.dayloom.core.ui.hourText
+import io.github.lonemoonspace.dayloom.core.ui.largeText
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.core.ui.rememberTimeFormatter
@@ -55,11 +56,9 @@ import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.feature.reminders.RemindersSettings
 import io.github.lonemoonspace.dayloom.feature.reminders.domain.ReminderItem
 import io.github.lonemoonspace.dayloom.feature.reminders.domain.ReminderPolicy
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneOffset
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -76,13 +75,17 @@ internal fun RemindersCard(settings: Flow<RemindersSettings>) {
             SetupHint(stringResource(R.string.reminders_empty))
         }
         // One row per item: name, its date, the remaining time. The dates and the chips each get one column as wide as their
-        // widest entry, so every date starts at the same place; the date column only narrows (and wraps) to leave the name room.
+        // widest entry, so every date starts at the same place; the date column only narrows (and wraps) to leave the name
+        // room. With large text, when some name does not fit next to them, every item puts its name on a line of its own.
         // 每个条目一行：名称、日期、剩余时间。日期和胶囊各占一列，宽度取各自最宽的那条，所以每行的日期都从同一处开始；
-        // 只有为了给名称留出空间，日期列才会变窄（并换行）。
+        // 只有为了给名称留出空间，日期列才会变窄（并换行）。大字号时只要有一个名称在它们旁边放不下，每个条目的名称都单独占一行。
         val dates = statuses.map { untilText(it.until) }
         val chips = statuses.map { remainingText(it) }
+        val names = statuses.map { it.item.name }
+        val nameStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
         val dateStyle = MaterialTheme.typography.bodySmall
         val chipStyle = statusChipStyle()
+        val large = largeText()
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
         fun widest(texts: List<String>, style: TextStyle) =
@@ -90,7 +93,21 @@ internal fun RemindersCard(settings: Flow<RemindersSettings>) {
         // Measured once per change of text or style, not on every recomposition. / 文字或样式变化时才重新测量，而不是每次重组都量。
         val chipColumn = remember(chips, chipStyle, density) { widest(chips, chipStyle) + STATUS_CHIP_PADDING * 2 + 1.dp }
         val widestDate = remember(dates, dateStyle, density) { widest(dates, dateStyle) }
+        val widestName = remember(names, nameStyle, density) { widest(names, nameStyle) }
         BoxWithConstraints {
+            if (large && widestName + widestDate + 2.dp + chipColumn + COLUMN_GAP * 2 > maxWidth) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    statuses.forEachIndexed { index, status ->
+                        Column(Modifier.padding(vertical = 3.dp)) {
+                            Text(status.item.name, style = nameStyle)
+                            EndRow(end = { StatusChip(chips[index], chipColor(status.state)) }) {
+                                Text(dates[index], style = dateStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                return@BoxWithConstraints
+            }
             val dateColumn = minOf(widestDate + 1.dp, maxWidth - chipColumn - COLUMN_GAP * 2 - NAME_MIN_WIDTH)
                 .coerceAtLeast(0.dp)
             Column {
@@ -98,8 +115,7 @@ internal fun RemindersCard(settings: Flow<RemindersSettings>) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 3.dp)) {
                         Text(
                             status.item.name,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            style = nameStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -184,7 +200,6 @@ internal fun RemindersSettingsSection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ItemDialog(
     initial: ReminderItem?,
@@ -206,15 +221,9 @@ private fun ItemDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) R.string.reminders_add else R.string.reminders_edit)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.reminders_name)) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            DialogColumn {
+                LabeledField(value = name, onValueChange = { name = it }, label = stringResource(R.string.reminders_name))
+                FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                     FlushTextButton(onClick = { picking = DATE }) {
                         Text(parsedDate?.let { untilDate(it) } ?: stringResource(R.string.reminders_pick_date))
                     }
@@ -222,23 +231,17 @@ private fun ItemDialog(
                         Text(LocalTime.parse(time).format(rememberTimeFormatter()))
                     }
                 }
-                OutlinedTextField(
+                LabeledField(
                     value = warnDays,
                     onValueChange = { warnDays = it.filter(Char::isDigit).take(2) },
-                    singleLine = true,
+                    label = stringResource(R.string.reminders_warn_days),
                     isError = parsedWarn == null,
-                    label = { Text(stringResource(R.string.reminders_warn_days)) },
-                    supportingText = {
-                        Text(
-                            pluralStringResource(
-                                R.plurals.reminders_warn_days_range,
-                                ReminderPolicy.WARN_DAYS_RANGE.last,
-                                ReminderPolicy.WARN_DAYS_RANGE.first,
-                                ReminderPolicy.WARN_DAYS_RANGE.last,
-                            ),
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                    supporting = pluralStringResource(
+                        R.plurals.reminders_warn_days_range,
+                        ReminderPolicy.WARN_DAYS_RANGE.last,
+                        ReminderPolicy.WARN_DAYS_RANGE.first,
+                        ReminderPolicy.WARN_DAYS_RANGE.last,
+                    ),
                 )
             }
         },
@@ -257,22 +260,14 @@ private fun ItemDialog(
     )
 
     when (picking) {
-        DATE -> {
-            // The picker works in UTC midnights; converting through UTC keeps the chosen calendar day. / 日期选择器以 UTC 零点计；经 UTC 换算才能保持所选的日历日。
-            val state = rememberDatePickerState(
-                initialSelectedDateMillis = parsedDate?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
-            )
-            DatePickerDialog(
-                onDismissRequest = { picking = null },
-                confirmButton = {
-                    TextButton(onClick = {
-                        state.selectedDateMillis?.let { date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }
-                        picking = null
-                    }) { Text(stringResource(R.string.common_save)) }
-                },
-                dismissButton = { TextButton(onClick = { picking = null }) { Text(stringResource(R.string.common_cancel)) } },
-            ) { DatePicker(state) }
-        }
+        DATE -> DateDialog(
+            initial = parsedDate,
+            onDismiss = { picking = null },
+            onConfirm = {
+                date = it.toString()
+                picking = null
+            },
+        )
         TIME -> TimeDialog(
             initialMinute = LocalTime.parse(time).toSecondOfDay() / 60,
             onDismiss = { picking = null },
@@ -299,15 +294,11 @@ private fun chipColor(state: ReminderPolicy.State): Color = when (state) {
     ReminderPolicy.State.EXPIRED -> MaterialTheme.statusColors.red
 }
 
-/**
- * The date, with the time only when the item does not last until the end of its day. The time keeps its "PM" on the same
- * line (no-break space), so a narrow column breaks between date and time.
- * 日期；只有不是到当天结束才过期的条目才带上时间。时间和它的「PM」之间用不换行空格连着，窄列里只会在日期与时间之间换行。
- */
+/** The date, with the time only when the item does not last until the end of its day. / 日期；只有不是到当天结束才过期的条目才带上时间。 */
 @Composable
 private fun untilText(until: LocalDateTime): String {
     val date = untilDate(until.toLocalDate())
-    val time = until.format(rememberTimeFormatter()).replace(' ', '\u00A0')
+    val time = until.format(rememberTimeFormatter())
     return if (ReminderPolicy.lastsAllDay(until)) date else "$date $time"
 }
 

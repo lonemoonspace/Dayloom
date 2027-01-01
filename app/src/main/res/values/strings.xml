@@ -995,7 +995,7 @@
     <string name="blanket_attribution">Temperatures: Open-Meteo.com, under CC BY 4.0.</string>
     <string name="blanket_setup_home">Home location</string>
     <string name="blanket_off_season">shown from 20 December</string>
-    <string name="blanket_settings_body">From 20 December to 10 January, a card under the date shows the year woven day by day: one short thread per day, dyed by that day\'s mean temperature at Home, a new colour every 5 °C. Until 10 January it shows the year just finished. Temperatures come from Open-Meteo; only Home\'s coordinates, rounded to about a kilometre, are sent.</string>
+    <string name="blanket_settings_body">From 20 December to 10 January, a card under the date shows the year woven day by day: one short thread per day, dyed by that day\'s mean temperature at Home, a new colour every 5\u00A0°C. Until 10 January it shows the year just finished. Temperatures come from Open-Meteo; only Home\'s coordinates, rounded to about a kilometre, are sent.</string>
     <string name="blanket_open">Open the blanket</string>
     <plurals name="blanket_days">
         <item quantity="one">%d day</item>

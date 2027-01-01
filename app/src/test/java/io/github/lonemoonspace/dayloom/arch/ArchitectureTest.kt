@@ -85,11 +85,22 @@ class ArchitectureTest {
         assertEquals(emptyList<String>(), violations)
     }
 
+    @Test
+    fun `text fields go through LabeledField`() {
+        // With large text, a Material field whose label is on the border can keep a dialog laying itself out for ever.
+        // 大字号时，标签写在边框上的 Material 输入框可能让对话框不停地重新布局。
+        val violations = sources.filterNot { it.path.endsWith("/core/ui/Fields.kt") }.flatMap { s ->
+            MATERIAL_FIELD.findAll(s.text).map { "${s.path}: ${it.value}" }.toList()
+        }
+        assertEquals(emptyList<String>(), violations)
+    }
+
     private companion object {
         const val ROOT = "io.github.lonemoonspace.dayloom"
         const val ROOT_PATH = "io/github/lonemoonspace/dayloom"
         val REFERENCE = Regex("""io\.github\.lonemoonspace\.dayloom(\.[A-Za-z_][A-Za-z0-9_]*)+""")
         val REGISTRY_FILES = setOf("ModuleRegistry.kt", "VariantModules.kt")
+        val MATERIAL_FIELD = Regex("""material3\.\w*TextField\b""")
         val SYSTEM_TIME = Regex(
             """(ZonedDateTime|LocalDateTime|LocalDate|LocalTime|Instant|OffsetDateTime)\.now\(|ZoneId\.systemDefault\(|System\.currentTimeMillis\(""",
         )

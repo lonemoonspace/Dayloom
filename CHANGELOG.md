@@ -4,6 +4,32 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
+## Unreleased
+
+- Large text: with a larger font size in the phone's settings, nothing is cut any more. What does not fit goes on in the
+  next line, and the card grows with it. Before, stations, dates and headlines were cut or gone altogether, and with the
+  largest fonts the weather curve stood on its head. This goes for the cards, the football and news pages, the settings and
+  every dialog. At the usual font size the cards are as compact as they were.
+- The quietest small texts (sources, "2 min ago", struck-out times) are now easy to read in every theme: darker in the light
+  themes, brighter in the dark ones.
+- Train, bus and traffic: the button that turns the direction round is easier to hit. It looks the same, but a tap right next
+  to it counts too. A screen reader now says which direction is shown, and also what the weather will be on each of the next
+  four days.
+- Dialogs can be scrolled when not everything fits, for example while the keyboard is open. With large text some dialogs kept
+  rearranging themselves for as long as they were open, which cost battery; that is fixed.
+- At the usual font size: a number stays on the same line as its unit, and explanations in the train, bus and departures
+  settings are no longer cut after two lines.
+- Build: every check also makes sure that no text is cut at 1.3 and 2 times the usual font size.
+
+- 大字号：手机设置里把字体调大后，文字不再看不全。放不下的换到下一行，卡片跟着变高。以前车站、日期、标题会被省略，甚至整个不见；
+  字体调到很大时，天气曲线还会上下颠倒。首页卡片、足球和新闻页、设置和所有弹窗都改好了。平时字号下，卡片和以前一样紧凑。
+- 最淡的小字（来源、「2 分钟前」、划掉的时刻）在每个主题里都看得清了：浅色主题里加深，深色主题里调亮。
+- 火车、公交、路况：掉头按钮更好点了。样子没变，但点在它旁边一点也算。读屏会念出现在显示的是哪个方向，也会念出后四天每天是什么
+  天气。
+- 弹窗里放不下的内容可以滚动，比如键盘弹出来时。以前在大字号下，有些弹窗只要开着就不停地重新排版，白白耗电，已修好。
+- 平时字号下：数字和单位不再分到两行；火车、公交、发车板设置里的说明不再只显示两行。
+- 构建：每次检查都会确认，1.3 倍和 2 倍字号下没有文字看不全。
+
 ## 0.3.8
 
 - Train and bus: one delay no longer rings again and again. The phone rings when a train is cancelled or first at least 5

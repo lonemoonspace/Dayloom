@@ -16,9 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.sp
 import io.github.lonemoonspace.dayloom.feature.football.domain.TeamRef
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -117,9 +117,12 @@ internal fun Crest(team: TeamRef, loader: CrestLoader, size: Dp, modifier: Modif
                 .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
+            // Sized by the circle, not by the system font size: it has to fit inside. / 大小取决于圆圈而不是系统字号：必须放得进去。
+            val fontSize = with(LocalDensity.current) { (size * 0.3f).toSp() }
             Text(
                 team.tla.take(3),
-                fontSize = (size.value * 0.3f).sp,
+                fontSize = fontSize,
+                lineHeight = fontSize * 1.2f,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 maxLines = 1,

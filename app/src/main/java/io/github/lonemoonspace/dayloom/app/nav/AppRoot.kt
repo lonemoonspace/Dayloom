@@ -3,6 +3,7 @@ package io.github.lonemoonspace.dayloom.app.nav
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -153,6 +154,18 @@ private val LatinSloganFont = FontFamily(Font(R.font.slogan_parisienne))
 
 private fun sloganFont(slogan: String): FontFamily =
     if (slogan.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN }) ChineseSloganFont else LatinSloganFont
+
+/** The home page's top bar: the app's name and its slogan. / 首页的顶栏：应用名和标语。 */
+@Composable
+internal fun HomeBar(actions: @Composable RowScope.() -> Unit) {
+    val slogan = stringResource(R.string.app_slogan)
+    CompactTopBar(
+        title = stringResource(R.string.app_name),
+        subtitle = slogan,
+        subtitleStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = sloganFont(slogan), fontWeight = FontWeight.Normal, fontSize = 18.sp),
+        actions = actions,
+    )
+}
 
 /**
  * Shows the onboarding until it has been finished once, then the app. Nothing is drawn before the settings are read, so a
@@ -306,15 +319,7 @@ private fun MainShell(graph: AppGraph, pendingIntent: Intent?, weave: Boolean, s
             snackbarHost = { SnackbarHost(snackbars) },
             topBar = {
                 when (route) {
-                    Routes.HOME -> CompactTopBar(
-                        title = stringResource(R.string.app_name),
-                        subtitle = stringResource(R.string.app_slogan),
-                        subtitleStyle = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = sloganFont(stringResource(R.string.app_slogan)),
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 18.sp,
-                        ),
-                    ) {
+                    Routes.HOME -> HomeBar {
                         if (homeState.userOrder.isNotEmpty()) {
                             IconButton(onClick = { editing = !editing }) {
                                 Icon(

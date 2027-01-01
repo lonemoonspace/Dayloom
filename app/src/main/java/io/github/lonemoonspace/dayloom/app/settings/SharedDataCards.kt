@@ -1,21 +1,17 @@
 package io.github.lonemoonspace.dayloom.app.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,8 +29,10 @@ import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.location.Place
 import io.github.lonemoonspace.dayloom.core.location.PlaceCandidate
+import io.github.lonemoonspace.dayloom.core.ui.DialogColumn
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
 import io.github.lonemoonspace.dayloom.core.ui.SecretInput
 import io.github.lonemoonspace.dayloom.core.ui.placeTitle
 import io.github.lonemoonspace.dayloom.core.ui.notSavedMessage
@@ -128,24 +126,16 @@ private fun PlaceEditorDialog(editor: PlaceEditor, existing: Place?, vm: SharedD
         onDismissRequest = vm::closeEditor,
         title = { Text(title) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DialogColumn {
                 if (custom) {
-                    OutlinedTextField(
-                        value = editor.label,
-                        onValueChange = vm::setLabel,
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.places_label)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    LabeledField(value = editor.label, onValueChange = vm::setLabel, label = stringResource(R.string.places_label))
                 }
-                OutlinedTextField(
+                LabeledField(
                     value = query,
                     onValueChange = { query = it },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.places_search_hint)) },
+                    label = stringResource(R.string.places_search_hint),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { vm.search(query, locale) }),
-                    modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FlushTextButton(onClick = { vm.search(query, locale) }, enabled = query.trim().length >= 2 && !editor.saving) {

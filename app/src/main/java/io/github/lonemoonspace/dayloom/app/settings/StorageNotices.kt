@@ -40,6 +40,7 @@ import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.i18n.uiText
 import io.github.lonemoonspace.dayloom.core.storage.StorageProblem
 import io.github.lonemoonspace.dayloom.core.storage.StoredItem
+import io.github.lonemoonspace.dayloom.core.ui.DialogColumn
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.notSavedMessage
@@ -140,7 +141,7 @@ fun StorageNoticeCard(problem: StorageProblem, texts: StorageTexts, onStartOver:
         AlertDialog(
             onDismissRequest = { confirming = false },
             title = { Text(texts.confirmTitle(problem.item).asString()) },
-            text = { Text(texts.confirmBody(problem.item).asString()) },
+            text = { DialogColumn { Text(texts.confirmBody(problem.item).asString()) } },
             confirmButton = {
                 TextButton(
                     onClick = {

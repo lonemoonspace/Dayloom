@@ -6,12 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,12 +66,17 @@ import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SetupHint
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
+import io.github.lonemoonspace.dayloom.core.ui.keepUnits
+import io.github.lonemoonspace.dayloom.core.ui.largeText
+import io.github.lonemoonspace.dayloom.core.ui.line
+import io.github.lonemoonspace.dayloom.core.ui.linesOrAll
 import io.github.lonemoonspace.dayloom.core.ui.momentText
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.theme.appSurfaces
 import io.github.lonemoonspace.dayloom.core.ui.theme.cardSurface
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
+import io.github.lonemoonspace.dayloom.core.ui.withText
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleFilter
 import io.github.lonemoonspace.dayloom.feature.news.domain.ArticleItem
 import io.github.lonemoonspace.dayloom.feature.news.domain.Headline
@@ -127,7 +133,7 @@ private fun setupHint(feeds: Boolean) = if (feeds) R.string.news_tab_setup_feeds
 @Composable
 private fun HeadlineRow(headline: Headline, now: ZonedDateTime) {
     Column(Modifier.padding(vertical = 3.dp)) {
-        Text(headline.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(headline.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = linesOrAll(), overflow = TextOverflow.Ellipsis)
         Hint(headline.feed + " · " + ago(headline.publishedAt, now))
     }
 }
@@ -176,7 +182,7 @@ internal fun NewsTab(
             return@LazyColumn
         }
         item(key = "filters") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterButton(filter == ArticleFilter.ALL, stringResource(R.string.news_filter_all), counts?.total?.coerceAtMost(NewsSyncPolicy.RECENT_LIMIT)) { onFilter(ArticleFilter.ALL) }
                 FilterButton(filter == ArticleFilter.UNREAD, stringResource(R.string.news_filter_unread), counts?.unread) { onFilter(ArticleFilter.UNREAD) }
                 FilterButton(filter == ArticleFilter.STARRED, stringResource(R.string.news_filter_starred), counts?.starred, star = true) {
@@ -226,8 +232,9 @@ private fun FilterButton(selected: Boolean, label: String, count: Int?, star: Bo
 }
 
 /**
- * A compact 44dp search bar; Material's outlined field with its floating label is too tall above a list.
- * 紧凑的 44dp 搜索条；Material 带浮动标签的输入框放在列表上方太高。
+ * A compact 44dp search bar, taller only for large text; Material's outlined field with its floating label is too tall above
+ * a list.
+ * 紧凑的 44dp 搜索条，只有大字号时更高；Material 带浮动标签的输入框放在列表上方太高。
  */
 @Composable
 private fun SearchField(query: String, onQuery: (String) -> Unit) {
@@ -236,14 +243,14 @@ private fun SearchField(query: String, onQuery: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .heightIn(min = 44.dp)
             .cardSurface(MaterialTheme.appSurfaces, MaterialTheme.shapes.small)
             .padding(start = 12.dp),
     ) {
-        Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp.withText()))
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            if (query.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = linesOrAll())
             BasicTextField(
                 value = query,
                 onValueChange = onQuery,
@@ -287,8 +294,9 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
                 if (!read) {
                     Box(
                         Modifier
-                            .padding(top = 8.dp, end = 8.dp)
-                            .size(8.dp)
+                            // Centred on the first line. / 与第一行居中对齐。
+                            .padding(top = (MaterialTheme.typography.titleMedium.line() - UNREAD_DOT) / 2, end = 8.dp)
+                            .size(UNREAD_DOT)
                             .background(MaterialTheme.colorScheme.primary, CircleShape),
                     )
                 }
@@ -297,7 +305,7 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = if (read) FontWeight.Normal else FontWeight.SemiBold,
                     color = if (read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
+                    maxLines = linesOrAll(2),
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -311,21 +319,26 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+            val meta = @Composable { feedModifier: Modifier ->
                 Text(
                     article.feedTitle,
                     style = MaterialTheme.typography.labelLarge,
                     color = if (read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
+                    maxLines = linesOrAll(),
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = feedModifier,
                 )
-                Spacer(Modifier.width(10.dp))
-                Text(momentText(article.publishedAt, now), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(momentText(article.publishedAt, now), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = linesOrAll())
                 if (showFullText && item.fullText) {
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.news_full_text), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.statusColors.amber, maxLines = 1)
+                    Text(stringResource(R.string.news_full_text), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.statusColors.amber, maxLines = linesOrAll())
                 }
+            }
+            // At the usual text size one line, where a long source name shortens. / 平时只占一行，来源名太长就省略。
+            val spacing = Arrangement.spacedBy(10.dp)
+            if (largeText()) {
+                FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = spacing) { meta(Modifier) }
+            } else {
+                Row(Modifier.padding(top = 6.dp), horizontalArrangement = spacing, verticalAlignment = Alignment.CenterVertically) { meta(Modifier.weight(1f, fill = false)) }
             }
         }
         // Floats over the corner so its 48dp touch target does not make the title row taller. / 浮在角上，48dp 的触控区不会把标题行撑高。
@@ -333,7 +346,7 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
             Icon(
                 Icons.Default.Star,
                 contentDescription = stringResource(if (article.starred) R.string.news_unstar else R.string.news_star),
-                tint = if (article.starred) MaterialTheme.statusColors.amber else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                tint = if (article.starred) MaterialTheme.statusColors.amber else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNSTARRED_ALPHA),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -377,7 +390,7 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
             // The arrow sits 12 dp inside its touch target; moved out, it lines up with the title below. / 箭头在触摸区域里缩进 12dp，往外移后与下面的标题对齐。
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.offset(x = (-12).dp)) {
                 IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.news_back)) }
-                Text(article.feedTitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(article.feedTitle, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, maxLines = linesOrAll(), overflow = TextOverflow.Ellipsis)
             }
             Text(article.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Hint(
@@ -385,9 +398,9 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
                     article.author.takeIf { it.isNotBlank() },
                     momentText(article.publishedAt, now, dateToday = true),
                     article.readingMinutes.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.news_reading_minutes, it, it) },
-                ).joinToString(" · "),
+                ).joinToString(" · ").keepUnits(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 val toggleStar = { actions.setStarred(article.id, !article.starred) }
                 val starLabel = stringResource(if (article.starred) R.string.news_unstar else R.string.news_star)
                 if (link != null) {
@@ -441,6 +454,11 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
         item { ArticleText(paragraphs) }
     }
 }
+
+private val UNREAD_DOT = 8.dp
+
+/** An icon may be fainter than text: this is at least 3:1 on a card in every theme. / 图标可以比文字淡：这样在每个主题的卡片上都至少有 3:1。 */
+internal const val UNSTARRED_ALPHA = 0.75f
 
 /** "5 min", "3 h", "2 d" ago. / 「5 分钟前」「3 小时前」「2 天前」。 */
 @Composable

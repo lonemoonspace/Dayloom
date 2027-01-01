@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -50,12 +48,14 @@ import androidx.compose.ui.unit.dp
 import io.github.lonemoonspace.dayloom.R
 import io.github.lonemoonspace.dayloom.core.error.AppError
 import io.github.lonemoonspace.dayloom.core.storage.Snapshot
+import io.github.lonemoonspace.dayloom.core.ui.EndRow
 import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
 import io.github.lonemoonspace.dayloom.core.ui.SetupPage
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.currentLocale
+import io.github.lonemoonspace.dayloom.core.ui.keepUnits
 import io.github.lonemoonspace.dayloom.core.ui.rememberMinuteTick
 import io.github.lonemoonspace.dayloom.core.ui.rememberPatternFormatter
 import io.github.lonemoonspace.dayloom.feature.blanket.domain.BlanketPolicy
@@ -222,9 +222,11 @@ private fun Stats(stats: BlanketStats) {
     )
     rows.forEachIndexed { i, (label, value) ->
         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        EndRow(
+            Modifier.padding(vertical = 8.dp),
+            end = { Text(value.keepUnits(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium) },
+        ) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -259,21 +261,24 @@ private fun Legend(modifier: Modifier = Modifier) {
             )
         }
         val top = bar + 4.dp.toPx()
+        val unitLayout = measurer.measure(unit, style)
+        val unitLeft = size.width - unitLayout.size.width
         BlanketPolicy.BAND_EDGES.forEachIndexed { i, edge ->
             val layout = measurer.measure(edge.toString(), style)
             val centre = (i + 1) * (width + gap) - gap / 2
-            drawText(layout, topLeft = Offset(centre - layout.size.width / 2f, top))
+            // With large text the last number moves over a little, or it would run into the unit. / 大字号时最后一个数字往左让一点，不然会和单位连在一起。
+            drawText(layout, topLeft = Offset((centre - layout.size.width / 2f).coerceAtMost(unitLeft - gap - layout.size.width), top))
         }
-        val unitLayout = measurer.measure(unit, style)
-        drawText(unitLayout, topLeft = Offset(size.width - unitLayout.size.width, top))
+        drawText(unitLayout, topLeft = Offset(unitLeft, top))
     }
 }
 
 /**
  * The woven year: twelve rows (months) of up to 31 short floats (days), crossing over and under like the app's plain-weave
- * background, each float dyed by its day's band. With [labels], odd months are named at the left and a few days on top.
+ * background, each float dyed by its day's band. With [labels], odd months (fewer with large text) are named at the left and
+ * a few days on top.
  * 织好的一年：十二行（月份），每行最多 31 段短浮线（日子），像 App 背景的平纹一样一横一竖交替，每段按当天的色档染色。
- * [labels] 为 true 时，左边标出单数月份，上方标出几个日期。
+ * [labels] 为 true 时，左边标出单数月份（大字号时更少），上方标出几个日期。
  */
 @Composable
 private fun WovenYear(
@@ -359,9 +364,10 @@ private fun DrawScope.drawLabels(
     top: Float,
     cell: Float,
 ) {
-    for (row in 0 until MONTHS step 2) {
-        val layout = measurer.measure(monthNames[row], style)
-        drawText(layout, topLeft = Offset(0f, top + (row + 0.5f) * cell - layout.size.height / 2f))
+    val names = monthNames.map { measurer.measure(it, style) }
+    val step = MONTH_STEPS.firstOrNull { it * cell >= names.maxOf { name -> name.size.height } } ?: MONTHS
+    for (row in 0 until MONTHS step step) {
+        drawText(names[row], topLeft = Offset(0f, top + (row + 0.5f) * cell - names[row].size.height / 2f))
     }
     for (day in HEADER_DAYS) {
         val layout = measurer.measure(day.toString(), style)
@@ -372,6 +378,9 @@ private fun DrawScope.drawLabels(
 private const val DAYS = 31
 private const val MONTHS = 12
 private val HEADER_DAYS = listOf(1, 5, 10, 15, 20, 25, 31)
+
+/** Every how many months one is named, so the names never touch. / 隔几个月标一个月份，名字之间才不会碰到。 */
+private val MONTH_STEPS = listOf(2, 3, 4, 6)
 private val LEGEND_BAR = 8.dp
 
 /**

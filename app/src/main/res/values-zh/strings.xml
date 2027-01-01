@@ -953,7 +953,7 @@
     <string name="blanket_attribution">气温数据：Open-Meteo.com，CC BY 4.0 许可。</string>
     <string name="blanket_setup_home">家的位置</string>
     <string name="blanket_off_season">12 月 20 日起显示</string>
-    <string name="blanket_settings_body">每年 12 月 20 日到次年 1 月 10 日，日期下面会多一张卡片，把这一年按天织出来：每天一小段线，按家所在位置当天的平均气温染色，每 5 °C 换一种颜色。1 月 10 日之前显示刚过完的那一年。气温来自 Open-Meteo，只发送家的坐标，精确到约一公里。</string>
+    <string name="blanket_settings_body">每年 12 月 20 日到次年 1 月 10 日，日期下面会多一张卡片，把这一年按天织出来：每天一小段线，按家所在位置当天的平均气温染色，每 5\u00A0°C 换一种颜色。1 月 10 日之前显示刚过完的那一年。气温来自 Open-Meteo，只发送家的坐标，精确到约一公里。</string>
     <string name="blanket_open">打开织毯</string>
     <plurals name="blanket_days">
         <item quantity="other">%d 天</item>

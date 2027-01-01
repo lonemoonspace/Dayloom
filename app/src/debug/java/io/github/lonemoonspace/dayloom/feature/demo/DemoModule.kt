@@ -3,11 +3,9 @@ package io.github.lonemoonspace.dayloom.feature.demo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +36,7 @@ import io.github.lonemoonspace.dayloom.core.storage.ValueStore
 import io.github.lonemoonspace.dayloom.core.time.AppClock
 import io.github.lonemoonspace.dayloom.core.ui.ErrorLine
 import io.github.lonemoonspace.dayloom.core.ui.InfoCard
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
 import io.github.lonemoonspace.dayloom.core.ui.LocalAppClock
 import io.github.lonemoonspace.dayloom.core.ui.SkeletonLines
 import io.github.lonemoonspace.dayloom.core.ui.plusBars
@@ -166,13 +165,7 @@ private class DemoInstance(private val ctx: ModuleContext) : ModuleInstance {
     private fun DemoSettingsSection() {
         val saved by settingsStore.flow.collectAsStateWithLifecycle(initialValue = DemoSettings())
         var input by rememberSaveable(saved.name) { mutableStateOf(saved.name) }
-        OutlinedTextField(
-            value = input,
-            onValueChange = { input = it },
-            singleLine = true,
-            label = { Text(stringResource(R.string.demo_name_label)) },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        LabeledField(value = input, onValueChange = { input = it }, label = stringResource(R.string.demo_name_label))
         // Saved in appScope, not the screen's scope: leaving the screen right after tapping Save must not cancel the write.
         // 在 appScope 而不是页面作用域里保存：点完保存立刻离开页面，也不能取消这次写入。
         TextButton(onClick = { ctx.appScope.launch { settingsStore.update { it.copy(name = input.trim()) } } }) {

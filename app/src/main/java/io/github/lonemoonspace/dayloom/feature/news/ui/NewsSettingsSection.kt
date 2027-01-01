@@ -2,14 +2,12 @@ package io.github.lonemoonspace.dayloom.feature.news.ui
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +30,7 @@ import io.github.lonemoonspace.dayloom.core.i18n.asString
 import io.github.lonemoonspace.dayloom.core.secret.SecretField
 import io.github.lonemoonspace.dayloom.core.secret.SecretState
 import io.github.lonemoonspace.dayloom.core.ui.FlushTextButton
+import io.github.lonemoonspace.dayloom.core.ui.LabeledField
 import io.github.lonemoonspace.dayloom.core.ui.SecretInput
 import io.github.lonemoonspace.dayloom.core.ui.theme.statusColors
 import io.github.lonemoonspace.dayloom.core.ui.userMessage
@@ -73,13 +72,7 @@ internal fun NewsSettingsSection(
     Hint(stringResource(R.string.news_llm_note))
     UrlField(stringResource(R.string.news_llm_url), saved.llmUrl) { url -> update { it.copy(llmUrl = url) } }
     var model by rememberSaveable(saved.llmModel) { mutableStateOf(saved.llmModel) }
-    OutlinedTextField(
-        value = model,
-        onValueChange = { model = it },
-        singleLine = true,
-        label = { Text(stringResource(R.string.news_llm_model)) },
-        modifier = Modifier.fillMaxWidth(),
-    )
+    LabeledField(value = model, onValueChange = { model = it }, label = stringResource(R.string.news_llm_model))
     FlushTextButton(onClick = { update { it.copy(llmModel = model.trim()) } }, enabled = model.trim() != saved.llmModel) {
         Text(stringResource(R.string.common_save))
     }
@@ -114,30 +107,26 @@ private fun ServerForm(savedUrl: String, token: SecretState, connect: suspend (u
         else -> null
     }
     val tokenRejected = SecretField.isCiphertext(tokenInput.trim())
-    OutlinedTextField(
+    LabeledField(
         value = url,
         onValueChange = { url = it; result = null },
-        singleLine = true,
-        label = { Text(stringResource(R.string.news_server_url)) },
+        label = stringResource(R.string.news_server_url),
         isError = urlProblem != null,
-        supportingText = urlProblem?.let { { Text(stringResource(it)) } },
+        supporting = urlProblem?.let { stringResource(it) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        modifier = Modifier.fillMaxWidth(),
     )
-    OutlinedTextField(
+    LabeledField(
         value = tokenInput,
         onValueChange = { tokenInput = it; result = null },
-        singleLine = true,
-        label = { Text(stringResource(R.string.news_token)) },
+        label = stringResource(R.string.news_token),
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         isError = tokenRejected,
-        supportingText = when {
-            tokenRejected -> { { Text(stringResource(R.string.secret_ciphertext_rejected)) } }
-            token.unreadable -> { { Text(stringResource(R.string.secret_unreadable_hint)) } }
+        supporting = when {
+            tokenRejected -> stringResource(R.string.secret_ciphertext_rejected)
+            token.unreadable -> stringResource(R.string.secret_unreadable_hint)
             else -> null
         },
-        modifier = Modifier.fillMaxWidth(),
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
         FlushTextButton(onClick = { visible = !visible }) {
@@ -183,19 +172,13 @@ private fun UrlField(label: String, saved: String, onSave: (String) -> Unit) {
     var input by rememberSaveable(saved) { mutableStateOf(saved) }
     val normalized = NewsSyncPolicy.normalizeBaseUrl(input)
     val invalid = input.isNotBlank() && normalized == null
-    OutlinedTextField(
+    LabeledField(
         value = input,
         onValueChange = { input = it },
-        singleLine = true,
-        label = { Text(label) },
+        label = label,
         isError = invalid,
-        supportingText = if (invalid) {
-            { Text(stringResource(R.string.news_url_invalid)) }
-        } else {
-            null
-        },
+        supporting = if (invalid) stringResource(R.string.news_url_invalid) else null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        modifier = Modifier.fillMaxWidth(),
     )
     FlushTextButton(onClick = { onSave(normalized.orEmpty()) }, enabled = !invalid && normalized.orEmpty() != saved) {
         Text(stringResource(R.string.common_save))

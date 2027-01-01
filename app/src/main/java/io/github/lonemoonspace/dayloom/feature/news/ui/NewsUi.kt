@@ -333,7 +333,7 @@ private fun ArticleCard(item: ArticleItem, now: ZonedDateTime, showFullText: Boo
             Icon(
                 Icons.Default.Star,
                 contentDescription = stringResource(if (article.starred) R.string.news_unstar else R.string.news_star),
-                tint = if (article.starred) MaterialTheme.statusColors.amber else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                tint = if (article.starred) MaterialTheme.statusColors.amber else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = UNSTARRED_ALPHA),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -441,6 +441,9 @@ private fun ArticleDetail(article: StoredArticle, now: ZonedDateTime, feeds: Boo
         item { ArticleText(paragraphs) }
     }
 }
+
+/** An icon may be fainter than text: this is at least 3:1 on a card in every theme. / 图标可以比文字淡：这样在每个主题的卡片上都至少有 3:1。 */
+internal const val UNSTARRED_ALPHA = 0.75f
 
 /** "5 min", "3 h", "2 d" ago. / 「5 分钟前」「3 小时前」「2 天前」。 */
 @Composable

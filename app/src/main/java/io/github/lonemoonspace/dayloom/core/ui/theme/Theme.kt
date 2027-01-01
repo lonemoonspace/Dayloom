@@ -11,6 +11,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -80,5 +81,14 @@ fun DayloomTheme(preset: String = "", content: @Composable () -> Unit) {
  */
 fun wallpaperScheme(context: Context, dark: Boolean): ColorScheme {
     val wallpaper = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    return wallpaper.copy(background = if (dark) wallpaper.surface else wallpaper.surfaceContainer)
+    return wallpaper.asAppScheme(dark)
 }
+
+/**
+ * Separate from the wallpaper so that it can be tested. In light mode Material's `outline` is meant for lines and too faint
+ * for the quiet texts drawn in it (sources, "1 min ago"), so it moves towards the muted text colour just far enough.
+ * 与壁纸分开，便于测试。浅色时 Material 的 `outline` 是给线条用的，拿来写那些不起眼的小字（来源、「1 分钟前」）太淡，所以往浅一级的
+ * 文字颜色靠，够用为止。
+ */
+internal fun ColorScheme.asAppScheme(dark: Boolean): ColorScheme =
+    if (dark) copy(background = surface) else copy(background = surfaceContainer, outline = lerp(outline, onSurfaceVariant, 0.3f))

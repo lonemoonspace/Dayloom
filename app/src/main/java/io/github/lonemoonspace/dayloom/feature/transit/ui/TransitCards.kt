@@ -1,6 +1,7 @@
 package io.github.lonemoonspace.dayloom.feature.transit.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextAlign
@@ -31,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -219,7 +219,10 @@ private fun OptionRow(row: CommuteRow, columns: RouteColumns, now: ZonedDateTime
         head = { RouteLine(row.option, columns, now, struck = row.cancelled) },
     ) {
         if (row.folded != null) {
-            RouteLine(row.folded, columns, now, struck = false, modifier = Modifier.alpha(FOLDED_ALPHA))
+            // In the muted text colour it reads as the alternative. Fading the whole line would take its small texts far below 4.5:1. / 用浅一级的文字颜色，看得出是备选。若把整行变淡，里面的小字会远低于 4.5:1。
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                RouteLine(row.folded, columns, now, struck = false)
+            }
         }
         if (row.hint != null) Hint(opposingText(row.hint), maxLines = 2, color = MaterialTheme.statusColors.amber)
     }
@@ -233,9 +236,6 @@ private fun OptionRow(row: CommuteRow, columns: RouteColumns, now: ZonedDateTime
 @Composable
 private fun opposingText(hint: OpposingHint): String =
     pluralStringResource(R.plurals.transit_opposing, hint.delayMinutes, hint.line, hint.delayMinutes)
-
-/** Dimmed enough to read as the alternative, still about 4.5:1 on the card. / 淡到看得出是备选，在卡片上仍约有 4.5:1 的对比度。 */
-private const val FOLDED_ALPHA = 0.7f
 
 /**
  * Column widths for one card, measured from the texts it shows: the departure time, the arrival and the status pill each
@@ -306,7 +306,7 @@ private fun timeStyle(): TextStyle = LocalTextStyle.current.copy(fontSize = TIME
  * 时刻已经说明。
  */
 @Composable
-private fun RouteLine(option: TripOption, columns: RouteColumns, now: ZonedDateTime, struck: Boolean, modifier: Modifier = Modifier) {
+private fun RouteLine(option: TripOption, columns: RouteColumns, now: ZonedDateTime, struck: Boolean) {
     val time = rememberTimeFormatter()
     val color = if (struck) MaterialTheme.colorScheme.outline else LocalContentColor.current
     val decoration = if (struck) TextDecoration.LineThrough else null
@@ -315,7 +315,7 @@ private fun RouteLine(option: TripOption, columns: RouteColumns, now: ZonedDateT
     val arrival = Instant.ofEpochMilli(option.arrival).atZone(now.zone).format(time)
     val arrivalDescription = stringResource(R.string.transit_arrives, arrival)
     // One focus stop for the whole route. / 整条路线是一个读屏焦点。
-    Row(modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ROUTE_GAP)) {
             LineChip(first.line, first.replacementBus, compact = true)
             if (columns.platforms && first.platform.isNotEmpty()) PlatformPill(first.platform, color)
@@ -684,7 +684,7 @@ private fun Attribution() {
     Text(
         stringResource(R.string.transit_attribution_short),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        color = MaterialTheme.colorScheme.outline,
         modifier = Modifier.padding(top = 6.dp),
     )
 }

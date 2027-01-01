@@ -4,6 +4,13 @@ Each version has an English section followed by a Chinese one. The heading must 
 looks it up literally.
 每个版本先写英文、再写中文。标题必须恰好是 `## X.Y.Z`：发版 workflow 按字面查找。
 
+## Unreleased
+
+- The quietest small texts (sources, "2 min ago", struck-out times) are now easy to read in every theme: darker in the light
+  themes, brighter in the dark ones.
+
+- 最淡的小字（来源、「2 分钟前」、划掉的时刻）在每个主题里都看得清了：浅色主题里加深，深色主题里调亮。
+
 ## 0.3.8
 
 - Train and bus: one delay no longer rings again and again. The phone rings when a train is cancelled or first at least 5

@@ -164,7 +164,7 @@ private fun SolarTermText(date: LocalDate, lunar: LunarProvider) {
         ?: next?.let { countdown(terms[it.term.ordinal], ChronoUnit.DAYS.between(date, it.date).toInt()) }
         ?: return
     // Today's term is highlighted. / 当天的节气高亮。
-    HeaderPill(text, if (termToday != null) MaterialTheme.statusColors.green else MaterialTheme.colorScheme.onSurfaceVariant)
+    if (termToday != null) HeaderPill(text, MaterialTheme.statusColors.green) else HeaderPill(text, MaterialTheme.colorScheme.onSurfaceVariant, COUNTDOWN_TINT)
 }
 
 /**
@@ -172,7 +172,7 @@ private fun SolarTermText(date: LocalDate, lunar: LunarProvider) {
  * 节日与节气用同一种胶囊样式和字号，两个倒计时看起来是一组。
  */
 @Composable
-private fun HeaderPill(text: String, color: Color) {
+private fun HeaderPill(text: String, color: Color, tint: Float = HIGHLIGHT_TINT) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelMedium,
@@ -183,10 +183,15 @@ private fun HeaderPill(text: String, color: Color) {
         textAlign = TextAlign.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .background(color.copy(alpha = 0.12f), CircleShape)
+            .background(color.copy(alpha = tint), CircleShape)
             .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
+
+internal const val HIGHLIGHT_TINT = 0.12f
+
+/** How much of the muted text colour a countdown pill takes; any more and its own text no longer stands out enough (FeatureContrastTest). / 倒计时胶囊的底色取多少浅色文字的颜色；再多，上面的字就不够清楚了（FeatureContrastTest）。 */
+internal const val COUNTDOWN_TINT = 0.08f
 
 /**
  * Today's holidays as a red chip; the next one as a countdown when it is within [HolidayPolicy.COUNTDOWN_DAYS]. Takes no
@@ -202,6 +207,7 @@ private fun HolidayPills(date: LocalDate, countries: Set<HolidayCountry>, lunar:
         HeaderPill(
             countdown(next.holidays.map { stringResource(it.nameRes()) }.joinToString(" · "), next.daysUntil),
             MaterialTheme.colorScheme.onSurfaceVariant,
+            COUNTDOWN_TINT,
         )
     }
 }

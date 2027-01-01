@@ -149,7 +149,7 @@ internal fun WeatherCard(
     val strip = remember(forecast, stripStart, now.zone) {
         DailyForecastBuilder.build(forecast.points, stripStart, now.zone, days = STRIP_DAYS)
     }
-    val tint = skyTint(WeatherSymbolPolicy.sky(current.symbol))
+    val tint = skyTint(WeatherSymbolPolicy.sky(current.symbol), isSystemInDarkTheme())
     val surfaces = MaterialTheme.appSurfaces
     val shape = MaterialTheme.shapes.medium
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -201,7 +201,7 @@ internal fun WeatherCard(
             Text(
                 text = stringResource(R.string.weather_attribution),
                 style = MaterialTheme.typography.labelSmall,
-                color = LocalContentColor.current.copy(alpha = 0.6f),
+                color = MaterialTheme.colorScheme.outline,
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
@@ -213,16 +213,12 @@ internal fun WeatherCard(
  * sits among the other cards instead of outshining them; the temperature curve carries the theme colour.
  * 卡片按所描述的天空着色，而不是按主题色；浅色时压得很淡、深色时压得很深，和其他卡片站在一起而不是盖过它们；温度曲线用主题色。
  */
-@Composable
-private fun skyTint(sky: SkyTone): Color {
-    val dark = isSystemInDarkTheme()
-    return when (sky) {
-        SkyTone.DAY -> if (dark) Color(0xFF15334F) else Color(0xFFCDE4F8)
-        SkyTone.NIGHT -> if (dark) Color(0xFF181F3D) else Color(0xFFD6DAEE)
-        SkyTone.OVERCAST -> if (dark) Color(0xFF1D242D) else Color(0xFFDDE3EA)
-        SkyTone.RAIN -> if (dark) Color(0xFF17232F) else Color(0xFFD3DDE8)
-        SkyTone.SNOW -> if (dark) Color(0xFF1B2634) else Color(0xFFE4ECF5)
-    }
+internal fun skyTint(sky: SkyTone, dark: Boolean): Color = when (sky) {
+    SkyTone.DAY -> if (dark) Color(0xFF15334F) else Color(0xFFCDE4F8)
+    SkyTone.NIGHT -> if (dark) Color(0xFF181F3D) else Color(0xFFD6DAEE)
+    SkyTone.OVERCAST -> if (dark) Color(0xFF1D242D) else Color(0xFFDDE3EA)
+    SkyTone.RAIN -> if (dark) Color(0xFF17232F) else Color(0xFFD3DDE8)
+    SkyTone.SNOW -> if (dark) Color(0xFF1B2634) else Color(0xFFE4ECF5)
 }
 
 @Composable
@@ -410,7 +406,6 @@ private fun WarningBar(warning: WeatherWarning, now: ZonedDateTime) {
                 Text(
                     stringResource(R.string.weather_warning_source),
                     style = MaterialTheme.typography.labelSmall,
-                    color = content.copy(alpha = 0.7f),
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
@@ -430,7 +425,7 @@ private fun Chevron(open: Boolean) = Text(
  * MET's warning colours, with dark text on yellow and orange and white on red, as MET prints them.
  * MET 的预警颜色；黄与橙上用深色字，红上用白字，与 MET 自己的样式一致。
  */
-private fun warningColors(level: WarningLevel?): Pair<Color, Color> = when (level) {
+internal fun warningColors(level: WarningLevel?): Pair<Color, Color> = when (level) {
     WarningLevel.RED -> Color(0xFFD7302A) to Color.White
     WarningLevel.ORANGE -> Color(0xFFF28C28) to Color(0xFF2B1A05)
     WarningLevel.YELLOW, null -> Color(0xFFF7CB3C) to Color(0xFF2B2205)
@@ -538,7 +533,7 @@ private fun DayChart(outlook: DayOutlook) {
     val measurer = rememberTextMeasurer()
     val hourFormat = rememberHourFormatter()
     val time = rememberTimeFormatter()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = content.copy(alpha = 0.75f))
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = content.copy(alpha = QUIET_ALPHA))
     val valueStyle = MaterialTheme.typography.labelMedium.copy(color = content, fontWeight = FontWeight.SemiBold)
     val rainStyle = MaterialTheme.typography.labelSmall.copy(color = content.copy(alpha = 0.9f), fontWeight = FontWeight.SemiBold)
     val rainLabel = precipAmounts(outlook).joinToString(" · ").takeIf { outlook.wetSpells.isNotEmpty() }
@@ -662,7 +657,7 @@ private fun DayCell(day: DailyForecast, withChance: Boolean, modifier: Modifier)
     val label = day.date.format(rememberPatternFormatter("EEE"))
     val content = LocalContentColor.current
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = content.copy(alpha = 0.75f), maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = content.copy(alpha = QUIET_ALPHA), maxLines = 1)
         WeatherIconImage(day.symbolCode, size = 22.dp, modifier = Modifier.padding(vertical = 1.dp))
         Text(
             "${day.maxTemp.roundToInt()}°/${day.minTemp.roundToInt()}°",
@@ -676,8 +671,8 @@ private fun DayCell(day: DailyForecast, withChance: Boolean, modifier: Modifier)
             Text(
                 text = chance?.let { stringResource(R.string.weather_day_rain_chance, it) }.orEmpty(),
                 style = MaterialTheme.typography.labelSmall,
-                // A low chance fades so the wet days stand out at a glance. / 概率低的淡显，一眼就能看出哪天会下雨。
-                color = content.copy(alpha = if ((chance ?: 0) >= LIKELY_RAIN_PERCENT) 0.95f else 0.5f),
+                // A low chance is quieter so the wet days stand out at a glance. / 概率低的颜色淡一些，一眼就能看出哪天会下雨。
+                color = if ((chance ?: 0) >= LIKELY_RAIN_PERCENT) content.copy(alpha = 0.95f) else MaterialTheme.colorScheme.outline,
                 maxLines = 1,
                 modifier = if (description == null) Modifier else Modifier.semantics { contentDescription = description },
             )
@@ -769,7 +764,7 @@ internal fun conditionText(condition: WeatherCondition): Int = when (condition) 
  * The sky colour at the top edge; a little of the weave still shows through, as on the other cards.
  * 顶边的天色不透明度；和其他卡片一样，仍能透出一点织纹。
  */
-private const val SKY_ALPHA = 0.95f
+internal const val SKY_ALPHA = 0.95f
 
 /** Fewer hours than this (late in the evening window) make no curve worth drawing. / 少于这么多小时（时间窗快结束时）画不出有意义的曲线。 */
 private const val MIN_CHART_HOURS = 3
@@ -777,6 +772,12 @@ private const val MIN_CHART_HOURS = 3
 private val CHART_HEIGHT_WET = 118.dp
 private val CHART_HEIGHT_DRY = 100.dp
 private val RAIN_BAND = 20.dp
+
+/**
+ * Hours and weekdays, quieter than the values next to them and still readable on every sky (FeatureContrastTest).
+ * 钟点与星期，比旁边的数值淡一些，在各种天色上仍看得清（FeatureContrastTest）。
+ */
+internal const val QUIET_ALPHA = 0.8f
 
 /** The curve spans at least this many degrees. / 曲线至少覆盖这么多度。 */
 private const val MIN_RANGE_C = 6.0
